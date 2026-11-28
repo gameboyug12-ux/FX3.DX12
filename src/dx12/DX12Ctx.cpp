@@ -1,5 +1,6 @@
 #include "XWe/DX/DX12/DX12Ctx.hpp"
 #include <dxgi.h>
+#include <limits>
 namespace XWe::DX::DX12 {
 DX12Ctx::~DX12Ctx() {
     if (fence_ && fence_event_) WaitForPreviousSubmission();
@@ -32,7 +33,7 @@ HRESULT DX12Ctx::CreateCommandObjects(D3D12_COMMAND_LIST_TYPE type) noexcept {
 HRESULT DX12Ctx::WaitForPreviousSubmission() noexcept {
     if(!fence_ || !fence_event_) return E_UNEXPECTED;
     const UINT64 completed=fence_->GetCompletedValue();
-    if(completed==UINT64_MAX) return DXGI_ERROR_DEVICE_REMOVED;
+    if(completed == (std::numeric_limits<UINT64>::max)()) return DXGI_ERROR_DEVICE_REMOVED;
     if(completed>=fence_value_) return S_OK;
     HRESULT hr=fence_->SetEventOnCompletion(fence_value_,fence_event_);
     if(FAILED(hr)) return hr;
