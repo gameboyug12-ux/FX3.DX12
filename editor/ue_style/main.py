@@ -1,0 +1,333 @@
+"""FX3 Editor 0.4.4 — UE-inspired desktop editor shell."""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QDockWidget,
+    QFileDialog, QMessageBox, QToolBar, QPushButton, QLabel, QSplitter, QMenu,
+    QStatusBar, QInputDialog
+)
+from .model import SceneDocument, SceneObject, AddObjectCommand, DeleteObjectCommand, CommandStack
+from .viewport import EditorViewport
+from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
+
+
+STYLE = """
+QMainWindow,QWidget { background:#252b33; color:#dce4ed; }
+QMenuBar,QMenu,QToolBar { background:#1b222a; color:#e0e6ed; border:0; }
+QMenu::item:selected { background:#36506b; }
+QDockWidget::title { background:#1b222a; padding:6px; font-weight:600; }
+QLineEdit,QComboBox,QDoubleSpinBox,QTreeWidget,QTreeView,QPlainTextEdit {
+ background:#171e25; color:#dce4ed; border:1px solid #3a4652; padding:4px;
+}
+QPushButton { background:#344454; border:1px solid #4b6073; padding:6px 10px; }
+QPushButton:hover { background:#45617a; }
+QPushButton:pressed { background:#263746; }
+QStatusBar { background:#1b222a; }
+"""
+
+
+class FX3Editor(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.scene = SceneDocument()
+        self.selected_id = None
+        self.project_dir = pathlib.Path.cwd()
+        self.commands = CommandStack(self._command_changed)
+        self.setWindowTitle("FX3 Editor 0.4.4")
+        self.resize(1600, 980)
+        self._create_panels()
+        self._create_actions()
+        self._create_layout()
+        self._connect()
+        self.refresh_all()
+        self.log("FX3 Editor 0.4.4 initialized")
+        self.log("Viewport is editor preview; native DX12 viewport integration is pending", "WARN")
+
+    def log(self, message, level="INFO"):
+        self.console.write(message, level)
+
+    def _create_panels(self):
+        self.outliner = OutlinerPanel()
+        self.inspector = InspectorPanel()
+        self.console = ConsolePanel()
+        self.content = ContentBrowserPanel()
+        self.viewport = EditorViewport(self.scene)
+
+    def _dock(self, title, widget, area):
+        dock = QDockWidget(title, self)
+        dock.setObjectName(title.replace(" ", "") + "Dock")
+        dock.setWidget(widget)
+        dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable |
+                         QDockWidget.DockWidgetFeature.DockWidgetFloatable |
+                         QDockWidget.DockWidgetFeature.DockWidgetClosable)
+        self.addDockWidget(area, dock)
+        return dock
+
+    def _create_layout(self):
+        self.setCentralWidget(self.viewport)
+        self._dock("World Outliner", self.outliner, Qt.DockWidgetArea.LeftDockWidgetArea)
+        self._dock("Details", self.inspector, Qt.DockWidgetArea.RightDockWidgetArea)
+        self._dock("Content Browser", self.content, Qt.DockWidgetArea.BottomDockWidgetArea)
+        self._dock("Output Log", self.console, Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.tabifyDockWidget(self.findChild(QDockWidget, "ContentBrowserDock"),
+                              self.findChild(QDockWidget, "OutputLogDock"))
+        self.findChild(QDockWidget, "ContentBrowserDock").raise_()
+        self.statusBar().showMessage("Ready")
+
+    def _action(self, menu, title, shortcut, callback):
+        action = QAction(title, self)
+        if shortcut: action.setShortcut(QKeySequence(shortcut))
+        action.triggered.connect(callback)
+        menu.addAction(action)
+        return action
+
+    def _create_actions(self):
+        bar = self.menuBar()
+        file_menu = bar.addMenu("&File")
+        self._action(file_menu, "New Scene", "Ctrl+N", self.new_scene)
+        self._action(file_menu, "Open Scene…", "Ctrl+O", self.open_scene)
+        self._action(file_menu, "Save Scene", "Ctrl+S", self.save_scene)
+        self._action(file_menu, "Save Scene As…", "Ctrl+Shift+S", lambda: self.save_scene(True))
+        file_menu.addSeparator()
+        self._action(file_menu, "Open Project Folder…", "", self.open_project)
+        self._action(file_menu, "Exit", "Alt+F4", self.close)
+        edit_menu = bar.addMenu("&Edit")
+        self.undo_action = self._action(edit_menu, "Undo", "Ctrl+Z", self.undo)
+        self.redo_action = self._action(edit_menu, "Redo", "Ctrl+Y", self.redo)
+        self._action(edit_menu, "Duplicate Actor", "Ctrl+D", self.duplicate_selected)
+        self._action(edit_menu, "Delete Actor", "Delete", self.delete_selected)
+        actor_menu = bar.addMenu("&Actor")
+        for label, kind in [("Add Empty Actor", "Empty"), ("Add Cube", "StaticMesh"),
+                            ("Add Camera", "Camera"), ("Add Directional Light", "DirectionalLight"),
+                            ("Add Point Light", "PointLight"), ("Add Spot Light", "SpotLight")]:
+            self._action(actor_menu, label, "", lambda _checked=False, k=kind: self.add_actor(k))
+        view_menu = bar.addMenu("&View")
+        self._action(view_menu, "Reset Viewport Camera", "F", self.viewport.reset_camera)
+        self._action(view_menu, "Refresh Content Browser", "F5", self.content.refresh)
+        tools_menu = bar.addMenu("&Tools")
+        self._action(tools_menu, "Validate Scene", "", self.validate_scene)
+        self._action(tools_menu, "Open Scene Folder", "", self.open_scene_folder)
+
+        toolbar = QToolBar("Main Toolbar")
+        toolbar.setMovable(False)
+        self.addToolBar(toolbar)
+        for text, callback in [("Save", self.save_scene), ("Undo", self.undo), ("Redo", self.redo),
+                               ("Add Actor", self.add_actor_dialog), ("Play", self.play),
+                               ("Pause", self.pause), ("Stop", self.stop)]:
+            button = QPushButton(text)
+            button.clicked.connect(callback)
+            toolbar.addWidget(button)
+        toolbar.addSeparator()
+        toolbar.addWidget(QLabel("  FX3 DX12  •  0.4.4  "))
+
+    def _connect(self):
+        self.outliner.selectionChanged.connect(self.select_actor)
+        self.outliner.renameRequested.connect(self.outliner_command)
+        self.inspector.propertyEdited.connect(self.edit_property)
+        self.inspector.renameEdited.connect(self.rename_actor)
+        self.viewport.objectPicked.connect(self.select_actor)
+        self.content.assetActivated.connect(self.open_asset)
+        self.scene.dirty = False
+
+    def _command_changed(self):
+        self.undo_action.setEnabled(self.commands.can_undo)
+        self.redo_action.setEnabled(self.commands.can_redo)
+        self.refresh_all()
+
+    def refresh_all(self):
+        self.outliner.set_scene(self.scene)
+        self.outliner.refresh(self.selected_id)
+        self.inspector.bind(self.scene.find(self.selected_id))
+        self.viewport.set_scene(self.scene)
+        self.viewport.set_selection(self.selected_id)
+        name = self.scene.path.name if self.scene.path else "Untitled"
+        self.setWindowTitle(f"FX3 Editor 0.4.4 — {name}{' *' if self.scene.dirty else ''}")
+        self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
+
+    def select_actor(self, object_id):
+        self.selected_id = object_id or None
+        self.inspector.bind(self.scene.find(self.selected_id))
+        self.viewport.set_selection(self.selected_id)
+        self.outliner.refresh(self.selected_id)
+
+    def add_actor(self, kind="StaticMesh"):
+        defaults = {"StaticMesh": "Cube", "Empty": "Empty Actor", "Camera": "Camera",
+                    "DirectionalLight": "Directional Light", "PointLight": "Point Light", "SpotLight": "Spot Light"}
+        obj = SceneObject(name=defaults.get(kind, kind), kind=kind)
+        self.commands.push(AddObjectCommand(self.scene, obj))
+        self.selected_id = obj.id
+        self.refresh_all()
+        self.log(f"Added actor: {obj.name}")
+
+    def add_actor_dialog(self):
+        kind, ok = QInputDialog.getItem(self, "Add Actor", "Actor type:", 
+            ["StaticMesh", "Empty", "Camera", "DirectionalLight", "PointLight", "SpotLight"], 0, False)
+        if ok: self.add_actor(kind)
+
+    def outliner_command(self, object_id, command):
+        if command == "__delete__":
+            self.selected_id = object_id
+            self.delete_selected()
+        elif command == "__duplicate__":
+            obj = self.scene.duplicate(object_id)
+            if obj:
+                self.selected_id = obj.id
+                self.refresh_all()
+                self.log(f"Duplicated actor: {obj.name}")
+
+    def delete_selected(self):
+        obj = self.scene.find(self.selected_id)
+        if not obj: return
+        self.commands.push(DeleteObjectCommand(self.scene, obj.id))
+        self.selected_id = None
+        self.log(f"Deleted actor: {obj.name}")
+
+    def duplicate_selected(self):
+        obj = self.scene.duplicate(self.selected_id) if self.selected_id else None
+        if obj:
+            self.selected_id = obj.id
+            self.refresh_all()
+            self.log(f"Duplicated actor: {obj.name}")
+
+    def rename_actor(self, object_id, name):
+        obj = self.scene.find(object_id)
+        if obj and name.strip():
+            obj.name = name.strip()
+            self.scene.dirty = True
+            self.refresh_all()
+
+    def edit_property(self, object_id, key, value):
+        obj = self.scene.find(object_id)
+        if not obj: return
+        if key in ("position", "rotation", "scale"):
+            setattr(obj, key, list(value))
+        elif key == "kind":
+            obj.kind = value
+        elif key.startswith("material."):
+            obj.material[key.split(".", 1)[1]] = value
+        elif key == "add_component":
+            from .model import Component
+            if not any(c.kind == value for c in obj.components):
+                obj.components.append(Component(value))
+        self.scene.dirty = True
+        self.viewport.update()
+        self.statusBar().showMessage("Actor properties modified")
+
+    def undo(self):
+        if self.commands.undo(): self.log("Undo")
+    def redo(self):
+        if self.commands.redo(): self.log("Redo")
+
+    def new_scene(self):
+        if not self._confirm_discard(): return
+        self.scene.new()
+        self.selected_id = None
+        self.commands = CommandStack(self._command_changed)
+        self.refresh_all()
+        self.log("New scene created")
+
+    def open_scene(self):
+        if not self._confirm_discard(): return
+        path, _ = QFileDialog.getOpenFileName(self, "Open FX3 Scene", str(self.project_dir),
+                                               "FX3 Scene (*.fx3scene *.json)")
+        if not path: return
+        try:
+            self.scene.load(path)
+            self.selected_id = None
+            self.commands = CommandStack(self._command_changed)
+            self.refresh_all()
+            self.log(f"Loaded scene: {path}")
+        except Exception as exc:
+            QMessageBox.critical(self, "Open Scene Failed", str(exc))
+            self.log(str(exc), "ERROR")
+
+    def save_scene(self, save_as=False):
+        path = self.scene.path
+        if save_as or path is None:
+            chosen, _ = QFileDialog.getSaveFileName(self, "Save FX3 Scene",
+                str(self.project_dir / "Main.fx3scene"), "FX3 Scene (*.fx3scene)")
+            if not chosen: return False
+            path = pathlib.Path(chosen)
+            if path.suffix.lower() != ".fx3scene": path = path.with_suffix(".fx3scene")
+        try:
+            self.scene.save(path)
+            self.refresh_all()
+            self.log(f"Saved scene: {path}")
+            return True
+        except Exception as exc:
+            QMessageBox.critical(self, "Save Scene Failed", str(exc))
+            self.log(str(exc), "ERROR")
+            return False
+
+    def _confirm_discard(self):
+        if not self.scene.dirty: return True
+        answer = QMessageBox.question(self, "Unsaved Changes", "Save changes before continuing?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel)
+        if answer == QMessageBox.StandardButton.Cancel: return False
+        if answer == QMessageBox.StandardButton.Save: return self.save_scene()
+        return True
+
+    def validate_scene(self):
+        try:
+            self.scene.validate()
+            self.log(f"Scene valid: {len(self.scene.objects)} actors")
+            QMessageBox.information(self, "Scene Validation", "Scene data is valid.")
+        except Exception as exc:
+            self.log(str(exc), "ERROR")
+            QMessageBox.critical(self, "Scene Validation", str(exc))
+
+    def open_project(self):
+        path = QFileDialog.getExistingDirectory(self, "Open Project Folder", str(self.project_dir))
+        if path:
+            self.project_dir = pathlib.Path(path)
+            self.content.set_root(self.project_dir)
+            self.log(f"Project folder: {path}")
+
+    def open_scene_folder(self):
+        folder = self.scene.path.parent if self.scene.path else self.project_dir
+        import os
+        os.startfile(str(folder)) if sys.platform == "win32" else self.log(f"Scene folder: {folder}")
+
+    def open_asset(self, path):
+        self.log(f"Selected asset: {path}")
+        suffix = pathlib.Path(path).suffix.lower()
+        if suffix in (".fx3scene", ".json"):
+            try:
+                self.scene.load(path)
+                self.selected_id = None
+                self.refresh_all()
+            except Exception as exc:
+                self.log(f"Could not open asset: {exc}", "ERROR")
+
+    def play(self):
+        self.log("Play requested. Engine process integration is not connected yet.", "WARN")
+        self.statusBar().showMessage("Play requested — engine runtime integration pending")
+
+    def pause(self):
+        self.log("Pause requested. No active engine session.", "WARN")
+
+    def stop(self):
+        self.log("Stop requested. No active engine session.", "WARN")
+
+    def closeEvent(self, event):
+        if self._confirm_discard(): event.accept()
+        else: event.ignore()
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setApplicationName("FX3 Editor")
+    app.setStyle("Fusion")
+    app.setStyleSheet(STYLE)
+    window = FX3Editor()
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
