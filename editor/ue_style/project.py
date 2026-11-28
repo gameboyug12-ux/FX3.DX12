@@ -1,0 +1,82 @@
+"""FX3 project descriptor, folder layout and recent-project helpers."""
+from __future__ import annotations
+
+import json
+import pathlib
+import uuid
+from dataclasses import dataclass, field
+
+
+PROJECT_FORMAT = "FX3Project"
+PROJECT_VERSION = 1
+
+
+@dataclass
+class ProjectSettings:
+    name: str = "New FX3 Project"
+    startup_scene: str = "Scenes/Main.fx3scene"
+    asset_directory: str = "Content"
+    script_directory: str = "Scripts"
+    target_platform: str = "Windows"
+    renderer: str = "DirectX12"
+    scripting_backend: str = "Mono"
+    window_width: int = 1280
+    window_height: int = 720
+    vsync: bool = True
+    physics_gravity: list[float] = field(default_factory=lambda: [0.0, -9.81, 0.0])
+
+
+class ProjectManager:
+    def __init__(self):
+        self.root: pathlib.Path | None = None
+        self.settings = ProjectSettings()
+
+    @property
+    def descriptor(self):
+        return self.root / (self.root.name + ".fx3proj") if self.root else None
+
+    def create(self, folder: str | pathlib.Path, name: str):
+        root = pathlib.Path(folder).expanduser().resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        self.root = root
+        self.settings = ProjectSettings(name=name.strip() or root.name)
+        for directory in ("Content/Models", "Content/Materials", "Content/Textures",
+                          "Scenes", "Scripts", "Config", "Build"):
+            (root / directory).mkdir(parents=True, exist_ok=True)
+        self.save()
+        return root
+
+    def open(self, descriptor_or_folder: str | pathlib.Path):
+        path = pathlib.Path(descriptor_or_folder).expanduser().resolve()
+        if path.is_dir():
+            candidates = sorted(path.glob("*.fx3proj"))
+            if not candidates:
+                raise FileNotFoundError(f"No .fx3proj descriptor in {path}")
+            path = candidates[0]
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("format") != PROJECT_FORMAT or data.get("version") != PROJECT_VERSION:
+            raise ValueError("Unsupported FX3 project descriptor")
+        self.root = path.parent
+        self.settings = ProjectSettings(**data.get("settings", {}))
+        return self.root
+
+    def save(self):
+        if not self.root:
+            raise ValueError("No project is open")
+        path = self.descriptor
+        payload = {"format": PROJECT_FORMAT, "version": PROJECT_VERSION,
+                   "project_id": str(uuid.uuid5(uuid.NAMESPACE_URL, str(self.root))),
+                   "settings": self.settings.__dict__}
+        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        return path
+
+    def resolve(self, relative: str):
+        if not self.root:
+            raise ValueError("No project is open")
+        candidate = (self.root / relative).resolve()
+        if self.root not in candidate.parents and candidate != self.root:
+            raise ValueError("Project path escapes the project directory")
+        return candidate
+
+    def startup_scene_path(self):
+        return self.resolve(self.settings.startup_scene)
