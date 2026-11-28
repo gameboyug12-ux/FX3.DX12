@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
 from .model import SceneDocument, SceneObject, AddObjectCommand, DeleteObjectCommand, CommandStack
 from .viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
+from .project import ProjectManager
+from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
 
 
 STYLE = """
@@ -37,6 +39,7 @@ class FX3Editor(QMainWindow):
         self.scene = SceneDocument()
         self.selected_id = None
         self.project_dir = pathlib.Path.cwd()
+        self.project = ProjectManager()
         self.commands = CommandStack(self._command_changed)
         self.setWindowTitle("FX3 Editor 0.4.4")
         self.resize(1600, 980)
@@ -112,6 +115,10 @@ class FX3Editor(QMainWindow):
         tools_menu = bar.addMenu("&Tools")
         self._action(tools_menu, "Validate Scene", "", self.validate_scene)
         self._action(tools_menu, "Open Scene Folder", "", self.open_scene_folder)
+        self._action(tools_menu, "C# Script Workbench", "", self.open_script_workbench)
+        self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
+        self._action(tools_menu, "Project Settings", "", self.open_project_settings)
+        self._action(tools_menu, "Material Lab", "", self.open_material_lab)
 
         toolbar = QToolBar("Main Toolbar")
         toolbar.setMovable(False)
@@ -303,6 +310,41 @@ class FX3Editor(QMainWindow):
                 self.refresh_all()
             except Exception as exc:
                 self.log(f"Could not open asset: {exc}", "ERROR")
+
+    def open_script_workbench(self):
+        dialog = ScriptWorkbench(parent=self)
+        dialog.scriptSaved.connect(lambda path: self.log(f"C# script saved: {path}"))
+        dialog.exec()
+
+    def open_physics_settings(self):
+        dialog = PhysicsWorkbench(parent=self)
+        dialog.settingsChanged.connect(lambda data: self.log(f"Physics settings changed: {data}"))
+        dialog.exec()
+
+    def open_project_settings(self):
+        data = self.project.settings.__dict__
+        dialog = ProjectSettingsDialog(data, self)
+        def apply_settings(values):
+            for key, value in values.items():
+                if hasattr(self.project.settings, key):
+                    setattr(self.project.settings, key, value)
+            self.log("Project settings updated (descriptor save is available through ProjectManager)")
+        dialog.settingsChanged.connect(apply_settings)
+        dialog.exec()
+
+    def open_material_lab(self):
+        actor = self.scene.find(self.selected_id)
+        if not actor:
+            self.log("Select an actor before opening Material Lab", "WARN")
+            return
+        dialog = MaterialLab(actor.material, self)
+        def apply_material(material):
+            actor.material.update(material)
+            self.scene.dirty = True
+            self.refresh_all()
+            self.log(f"Material applied to {actor.name}")
+        dialog.materialChanged.connect(apply_material)
+        dialog.exec()
 
     def play(self):
         self.log("Play requested. Engine process integration is not connected yet.", "WARN")
