@@ -35,7 +35,7 @@ constexpr UINT kFrameCount = 2;
 constexpr UINT kConstantBufferAlignment = 256;
 
 std::filesystem::path GetExecutableDirectory() {
-    std::wstring executable_path(32768, L'\\0');
+    std::wstring executable_path(32768, L'\0');
     const DWORD length = GetModuleFileNameW(
         nullptr, executable_path.data(), static_cast<DWORD>(executable_path.size()));
     if (length == 0 || length >= executable_path.size()) {
@@ -219,9 +219,10 @@ public:
 
     ~D3D12Renderer() {
         WaitForGpu();
-        for (auto& constants : mapped_constants_) {
-            if (constants != nullptr) {
-                constants->Unmap(0, nullptr);
+        for (UINT index = 0; index < kFrameCount; ++index) {
+            if (mapped_constants_[index] != nullptr) {
+                constant_buffers_[index]->Unmap(0, nullptr);
+                mapped_constants_[index] = nullptr;
             }
         }
         if (fence_event_ != nullptr) {
