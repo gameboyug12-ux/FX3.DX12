@@ -129,6 +129,34 @@ if(XWE_BUILD_ENGINE)
         COMMENT "Creating legacy xwe_engine.dll compatibility copy"
         VERBATIM)
 
+    # Backend-independent RHI ABI. Concrete render backends depend on this module.
+    add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
+    target_include_directories(xwe_render PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_render PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_RENDER_BUILD)
+    target_compile_features(xwe_render PUBLIC cxx_std_20)
+
+    option(XWE_BUILD_VULKAN_BACKEND "Build the Vulkan backend when the Vulkan SDK is available" ON)
+    if(XWE_BUILD_VULKAN_BACKEND)
+        find_package(Vulkan QUIET)
+        if(Vulkan_FOUND)
+            add_library(xwevk SHARED src/vulkan/VulkanBackend.cpp)
+            target_include_directories(xwevk PUBLIC
+                "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+            target_compile_definitions(xwevk PRIVATE
+                ${FX3_COMMON_DEFINITIONS} XWE_VK_BUILD)
+            target_compile_features(xwevk PUBLIC cxx_std_20)
+            target_link_libraries(xwevk PRIVATE xwe_render Vulkan::Vulkan)
+            if(MSVC)
+                target_compile_options(xwevk PRIVATE /W4 /permissive- /Zc:__cplusplus)
+            endif()
+            message(STATUS "XWe Vulkan backend enabled")
+        else()
+            message(WARNING "Vulkan SDK not found: xwevk.dll will not be generated. Install the Vulkan SDK to enable it.")
+        endif()
+    endif()
+
     if(XWE_BUILD_CSHARP)
         find_program(DOTNET_EXECUTABLE NAMES dotnet)
         if(DOTNET_EXECUTABLE)
@@ -147,7 +175,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
