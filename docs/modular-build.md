@@ -22,11 +22,11 @@ cmake --build build --config Release
 ```
 
 Expected native outputs:
-- build/bin/Release/xwe_core.dll
-- build/bin/Release/xwe_dx.dll
-- build/bin/Release/xwe_engine.dll (legacy compatibility copy)
+- build/engine/xwe_core.dll
+- build/engine/xwe_dx.dll
+- build/engine/xwe_engine.dll (legacy compatibility copy)
 
 When dotnet is installed:
-- build/bin/Release/xwe_cs.dll
+- build/engine/xwe_cs.dll
 
-All four graphics shaders used by the current renderer plus the DXR pathtrace library are compiled into build/bin/Release/shaders.
+All four graphics shaders used by the current renderer plus the DXR pathtrace library are compiled into build/engine/shaders.
