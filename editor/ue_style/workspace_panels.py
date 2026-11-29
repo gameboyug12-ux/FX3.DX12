@@ -164,6 +164,7 @@ class LayersPanel(QWidget):
         root.addWidget(self.tree, 1)
         self.header.search.textChanged.connect(self.filter)
         self.tree.itemDoubleClicked.connect(self._select)
+        self.tree.itemChanged.connect(self._visibility)
         self._objects = {}
 
     def set_scene(self, scene):
@@ -182,7 +183,6 @@ class LayersPanel(QWidget):
             groups[group_name].addChild(item)
             self._objects[obj.id] = item
         self.tree.expandAll()
-        self.tree.itemChanged.connect(self._visibility)
 
     def _visibility(self, item, column):
         if column != 1:
@@ -330,7 +330,7 @@ class ViewportToolbar(QWidget):
         self.buttons = {}
         for label, key, default in (
             ("Grid", "grid", True), ("World Axes", "axes", True),
-            ("Stats", "stats", False), ("Realtime Preview", "realtime", False),
+            ("Stats", "stats", False),
         ):
             button = QToolButton()
             button.setText(label)
