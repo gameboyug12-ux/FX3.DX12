@@ -39,13 +39,10 @@ class PlaceActorsPanel(QWidget):
     actorRequested = Signal(str)
 
     CATEGORIES = {
-        "Basic": [("Empty Actor", "Empty"), ("Cube", "StaticMesh"),
-                  ("Sphere", "StaticMesh"), ("Plane", "StaticMesh")],
+        "Basic": [("Empty Actor", "Empty"), ("Static Mesh", "StaticMesh")],
         "Lights": [("Directional Light", "DirectionalLight"),
                    ("Point Light", "PointLight"), ("Spot Light", "SpotLight")],
         "Cinematic": [("Camera Actor", "Camera")],
-        "FX3": [("Audio Source", "AudioSource"), ("Trigger Volume", "Trigger"),
-                ("Player Start", "PlayerStart")],
     }
 
     def __init__(self, parent=None):
