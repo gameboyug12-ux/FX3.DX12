@@ -26,7 +26,7 @@ if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
 cmake --build $build --config $Configuration
 if ($LASTEXITCODE -ne 0) { throw "Native XWe DLL build failed: $LASTEXITCODE" }
 
-$bin = Join-Path $build "bin/$Configuration"
+$bin = Join-Path $build "engine"
 $core = Join-Path $bin "xwe_core.dll"
 $dx = Join-Path $bin "xwe_dx.dll"
 $legacy = Join-Path $bin "xwe_engine.dll"
