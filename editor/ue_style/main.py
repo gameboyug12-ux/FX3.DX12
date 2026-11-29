@@ -136,6 +136,13 @@ class FX3Editor(QMainWindow):
         view_menu = bar.addMenu("&View")
         self._action(view_menu, "Reset Viewport Camera", "F", self.viewport.reset_camera)
         self._action(view_menu, "Refresh Content Browser", "F5", self.content.refresh)
+        window_menu = bar.addMenu("&Window")
+        for dock_name in ("Place Actors", "World Outliner", "Details", "World Settings",
+                          "Layers", "Content Browser", "Asset Details", "Output Log",
+                          "Statistics", "Viewport Controls", "Command Palette"):
+            dock = self.findChild(QDockWidget, dock_name.replace(" ", "") + "Dock")
+            if dock:
+                window_menu.addAction(dock.toggleViewAction())
         tools_menu = bar.addMenu("&Tools")
         self._action(tools_menu, "Validate Scene", "", self.validate_scene)
         self._action(tools_menu, "Open Scene Folder", "", self.open_scene_folder)
