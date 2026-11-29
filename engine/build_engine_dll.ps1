@@ -23,7 +23,7 @@ if ($DxcPath -and (Test-Path $DxcPath)) {
 cmake @configureArgs
 if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
 
-cmake --build $build --config $Configuration --target xwe_core
+cmake --build $build --config $Configuration
 if ($LASTEXITCODE -ne 0) { throw "Native XWe DLL build failed: $LASTEXITCODE" }
 
 $bin = Join-Path $build "bin/$Configuration"
