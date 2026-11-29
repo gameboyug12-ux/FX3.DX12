@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QMessageBox, QToolBar, QPushButton, QLabel, QSplitter, QMenu,
     QStatusBar, QInputDialog
 )
-from .model import SceneDocument, SceneObject, AddObjectCommand, DeleteObjectCommand, CommandStack
+from .model import SceneDocument, SceneObject, AddObjectCommand, DeleteObjectCommand, CommandStack, scan_assets
 from .viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
@@ -186,7 +186,7 @@ class FX3Editor(QMainWindow):
         self.viewport.set_scene(self.scene)
         self.viewport.set_selection(self.selected_id)
         self.layers.set_scene(self.scene)
-        self.statistics.update_scene(self.scene, self.selected_id)
+        self.statistics.update_scene(self.scene, self.selected_id, len(scan_assets(self.project_dir)))
         name = self.scene.path.name if self.scene.path else "Untitled"
         self.setWindowTitle(f"FX3 Editor 0.4.5 — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
