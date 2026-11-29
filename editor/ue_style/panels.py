@@ -42,32 +42,39 @@ class OutlinerPanel(QWidget):
         self.refresh()
 
     def refresh(self, selected_id=None):
-        self.tree.clear()
-        self._items.clear()
-        root = QTreeWidgetItem(["World", "Level"])
-        self.tree.addTopLevelItem(root)
-        for obj in self.scene.objects if self.scene else []:
-            item = QTreeWidgetItem([obj.name, obj.kind])
-            item.setData(0, Qt.ItemDataRole.UserRole, obj.id)
-            item.setCheckState(0, Qt.CheckState.Checked if obj.visible else Qt.CheckState.Unchecked)
-            if obj.locked:
-                item.setText(1, obj.kind + " 🔒")
-            self._items[obj.id] = item
-            (self._items.get(obj.parent_id, root)).addChild(item)
-            if obj.id == selected_id:
-                self.tree.setCurrentItem(item)
-        root.setExpanded(True)
-        self._filter(self.filter.text())
+        # Rebuilding the tree and restoring the current item must not emit
+        # currentItemChanged: the main window handles that signal by updating
+        # the Outliner again, which otherwise causes recursive refresh calls.
+        was_blocked = self.tree.blockSignals(True)
+        try:
+            self.tree.clear()
+            self._items.clear()
+            root = QTreeWidgetItem(["World", "Level"])
+            self.tree.addTopLevelItem(root)
+            for obj in self.scene.objects if self.scene else []:
+                item = QTreeWidgetItem([obj.name, obj.kind])
+                item.setData(0, Qt.ItemDataRole.UserRole, obj.id)
+                item.setCheckState(0, Qt.CheckState.Checked if obj.visible else Qt.CheckState.Unchecked)
+                if obj.locked:
+                    item.setText(1, obj.kind + " 🔒")
+                self._items[obj.id] = item
+                (self._items.get(obj.parent_id, root)).addChild(item)
+                if obj.id == selected_id:
+                    self.tree.setCurrentItem(item)
+            root.setExpanded(True)
+            self._filter(self.filter.text())
+        finally:
+            self.tree.blockSignals(was_blocked)
 
     def _selected(self, item, _old):
         if item:
             object_id = item.data(0, Qt.ItemDataRole.UserRole)
-            if object_id: self.selectionChanged.emit(object_id)
+            if object_id:
+                self.selectionChanged.emit(object_id)
 
     def _filter(self, text):
         needle = text.casefold()
         for object_id, item in self._items.items():
-            obj = self.scene.find(object_id) if self.scene else None
             item.setHidden(bool(needle) and not (needle in item.text(0).casefold() or
                                                   needle in item.text(1).casefold()))
 
@@ -160,7 +167,7 @@ class InspectorPanel(QWidget):
         self.add_component.addItems(COMPONENT_TYPES)
         add = QPushButton("Add Component")
         add.clicked.connect(lambda: self._emit("add_component", self.add_component.currentText()))
-        cv.addWidget(self.add_component)
+        cv.addWidget(add)
         root.addWidget(components)
         root.addStretch(1)
         self.setEnabled(False)
