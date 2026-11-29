@@ -1,0 +1,26 @@
+# FX3 UE-style Editor (0.4.4)
+
+A dockable PySide6 editor foundation inspired by the workflow of Unreal Engine 4/5.
+
+## Run from repository root
+
+```powershell
+python -m pip install -r editor/pyside6/requirements.txt
+python -m editor.ue_style.main
+```
+
+Or run `editor\ue_style\run_editor.bat` from the repository root.
+
+## Included
+
+- Main editor window with File, Edit, Actor, View and Tools menus.
+- Dockable World Outliner, Details/Inspector, Content Browser and Output Log.
+- Perspective-style editor preview with grid, axes, actor markers, selection, orbit, pan and zoom.
+- Actor creation, selection, rename, duplicate, delete and visibility metadata.
+- Transform and basic material editing.
+- Scene serialization, validation, save/open, and undo/redo for add/delete operations.
+- Asset browser rooted at a selected project folder.
+
+## Honest integration status
+
+The viewport currently draws an editor preview using Qt painting. It is **not** a Direct3D 12 render target. Play/Pause/Stop currently log that runtime integration is pending. The existing FX3 engine opens its own Win32/D3D12 window; hosting its rendering inside this dock requires a native HWND or shared-render-target API. C# script execution requires the separate Mono runtime/API implementation. This editor foundation does not claim those integrations are complete.
