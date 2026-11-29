@@ -99,8 +99,7 @@ class FX3Editor(QMainWindow):
         self.tabifyDockWidget(content, output)
         self.tabifyDockWidget(content, asset_details)
         self.tabifyDockWidget(content, stats)
-        self.addDockWidget(Qt.DockWidgetArea.TopDockWidgetArea,
-            self._dock("Viewport Controls", self.viewport_tools, Qt.DockWidgetArea.TopDockWidgetArea))
+        self._dock("Viewport Controls", self.viewport_tools, Qt.DockWidgetArea.TopDockWidgetArea)
         content.raise_()
         self.statusBar().showMessage("Ready")
 
@@ -168,7 +167,8 @@ class FX3Editor(QMainWindow):
         self.layers.visibilityRequested.connect(self.set_actor_visibility)
         self.world_settings.settingsChanged.connect(lambda data: self.log(f"World settings updated: {data}"))
         self.command_palette.commandRequested.connect(self._run_workspace_command)
-        self.viewport_tools.optionChanged.connect(lambda key, value: self.log(f"Viewport option {key}: {value}"))
+        self.viewport_tools.optionChanged.connect(self._viewport_option_changed)
+        self.viewport_tools.camera.currentTextChanged.connect(self.viewport.set_camera_view)
         self.scene.dirty = False
 
     def _command_changed(self):
@@ -319,6 +319,19 @@ class FX3Editor(QMainWindow):
         except Exception as exc:
             self.log(str(exc), "ERROR")
             QMessageBox.critical(self, "Scene Validation", str(exc))
+
+    def _viewport_option_changed(self, key, enabled):
+        if key == "grid":
+            self.viewport.show_grid = enabled
+            self.viewport.update()
+        elif key == "axes":
+            self.viewport.show_axes = enabled
+            self.viewport.update()
+        elif key == "stats":
+            dock = self.findChild(QDockWidget, "StatisticsDock")
+            if dock:
+                dock.setVisible(enabled)
+        self.log(f"Viewport {key}: {'enabled' if enabled else 'disabled'}")
 
     def set_actor_visibility(self, object_id, visible):
         obj = self.scene.find(object_id)
