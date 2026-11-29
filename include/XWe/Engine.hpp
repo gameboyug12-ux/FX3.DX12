@@ -1,8 +1,8 @@
 #pragma once
 
 #include <Windows.h>
-
 #include <memory>
+#include "XWe/ModuleApi.h"
 #include "XWe/Rendering/Upscaling/UpscalingSettings.hpp"
 
 namespace XWe {
@@ -15,7 +15,7 @@ struct EngineConfig {
     Rendering::Upscaling::UpscalingConfig upscaling{};
 };
 
-class Engine final {
+class XWE_DX_API Engine final {
 public:
     explicit Engine(const EngineConfig& config);
     ~Engine();
