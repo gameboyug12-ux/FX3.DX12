@@ -25,14 +25,14 @@ def find_dll(explicit):
     if os.environ.get("XWE_ENGINE_DLL"):
         paths.append(Path(os.environ["XWE_ENGINE_DLL"]))
     paths += [
-        ROOT / "build-engine/bin/Release/xwe_core.dll",
-        ROOT / "build-engine/bin/Debug/xwe_core.dll",
-        ROOT / "build/bin/Release/xwe_core.dll",
-        ROOT / "build/bin/Debug/xwe_core.dll",
-        ROOT / "build-engine/bin/Release/xwe_engine.dll",
-        ROOT / "build-engine/bin/Debug/xwe_engine.dll",
-        ROOT / "build/bin/Release/xwe_engine.dll",
-        ROOT / "build/bin/Debug/xwe_engine.dll",
+        ROOT / "build-engine/engine/xwe_core.dll",
+        ROOT / "build-engine/engine/xwe_core.dll",
+        ROOT / "build/engine/xwe_core.dll",
+        ROOT / "build/engine/xwe_core.dll",
+        ROOT / "build-engine/engine/xwe_engine.dll",
+        ROOT / "build-engine/engine/xwe_engine.dll",
+        ROOT / "build/engine/xwe_engine.dll",
+        ROOT / "build/engine/xwe_engine.dll",
     ]
     for path in paths:
         path = path.expanduser().resolve()
