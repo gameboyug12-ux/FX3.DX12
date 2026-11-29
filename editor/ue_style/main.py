@@ -1,4 +1,4 @@
-"""FX3 Editor 0.4.4 — UE-inspired desktop editor shell."""
+"""FX3 Editor 0.4.5 — UE-inspired desktop editor shell."""
 from __future__ import annotations
 
 import json
@@ -41,14 +41,14 @@ class FX3Editor(QMainWindow):
         self.project_dir = pathlib.Path.cwd()
         self.project = ProjectManager()
         self.commands = CommandStack(self._command_changed)
-        self.setWindowTitle("FX3 Editor 0.4.4")
+        self.setWindowTitle("FX3 Editor 0.4.5")
         self.resize(1600, 980)
         self._create_panels()
         self._create_actions()
         self._create_layout()
         self._connect()
         self.refresh_all()
-        self.log("FX3 Editor 0.4.4 initialized")
+        self.log("FX3 Editor 0.4.5 initialized")
         self.log("Viewport is editor preview; native DX12 viewport integration is pending", "WARN")
 
     def log(self, message, level="INFO"):
@@ -130,7 +130,7 @@ class FX3Editor(QMainWindow):
             button.clicked.connect(callback)
             toolbar.addWidget(button)
         toolbar.addSeparator()
-        toolbar.addWidget(QLabel("  FX3 DX12  •  0.4.4  "))
+        toolbar.addWidget(QLabel("  FX3 DX12  •  0.4.5  "))
 
     def _connect(self):
         self.outliner.selectionChanged.connect(self.select_actor)
@@ -153,7 +153,7 @@ class FX3Editor(QMainWindow):
         self.viewport.set_scene(self.scene)
         self.viewport.set_selection(self.selected_id)
         name = self.scene.path.name if self.scene.path else "Untitled"
-        self.setWindowTitle(f"FX3 Editor 0.4.4 — {name}{' *' if self.scene.dirty else ''}")
+        self.setWindowTitle(f"FX3 Editor 0.4.5 — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
 
     def select_actor(self, object_id):
