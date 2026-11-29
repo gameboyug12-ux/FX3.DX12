@@ -1,4 +1,4 @@
-# FX3 UE-style Editor (0.4.4)
+# FX3 UE-style Editor (0.4.5)
 
 A dockable PySide6 editor foundation inspired by the workflow of Unreal Engine 4/5.
 
