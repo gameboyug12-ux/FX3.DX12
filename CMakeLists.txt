@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FX3DX12 VERSION 0.4.4 DESCRIPTION "FX3.DX12 modular engine" LANGUAGES CXX)
+project(FX3DX12 VERSION 0.4.5 DESCRIPTION "FX3.DX12 modular engine" LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "FX3.DX12 currently requires Windows 10/11.")
