@@ -26,6 +26,9 @@ XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t err
 /* Releases the logical device and Vulkan instance created above. */
 XWE_VK_API void XWeVkDestroyDevice(XWeVulkanDeviceHandle device);
 
+/* Standard plugin entry point consumed by xwe_render.dll. */
+XWE_VK_API const XWeRenderBackendApi* XWeGetRenderBackendApi(void);
+
 #ifdef __cplusplus
 }
 #endif
