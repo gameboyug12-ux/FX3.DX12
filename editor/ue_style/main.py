@@ -377,10 +377,19 @@ class FX3Editor(QMainWindow):
 
     def open_project(self):
         path = QFileDialog.getExistingDirectory(self, "Open Project Folder", str(self.project_dir))
-        if path:
-            self.project_dir = pathlib.Path(path)
+        if not path:
+            return
+        try:
+            self.project_dir = self.project.open(path)
             self.content.set_root(self.project_dir)
-            self.log(f"Project folder: {path}")
+            self.log(f"Project folder opened: {self.project_dir}")
+            if self.project.descriptor and self.project.descriptor.exists():
+                self.log(f"Project settings loaded: {self.project.descriptor}")
+            else:
+                self.log("No .fx3proj descriptor yet; it will be created when project settings are saved.", "WARN")
+        except Exception as exc:
+            QMessageBox.critical(self, "Open Project Failed", str(exc))
+            self.log(f"Open project failed: {exc}", "ERROR")
 
     def open_scene_folder(self):
         folder = self.scene.path.parent if self.scene.path else self.project_dir
@@ -404,18 +413,48 @@ class FX3Editor(QMainWindow):
         dialog.exec()
 
     def open_physics_settings(self):
-        dialog = PhysicsWorkbench(parent=self)
-        dialog.settingsChanged.connect(lambda data: self.log(f"Physics settings changed: {data}"))
+        settings = self.project.settings
+        dialog = PhysicsWorkbench({
+            "gravity": settings.physics_gravity,
+            "fixed_hz": settings.physics_fixed_hz,
+            "substeps": settings.physics_substeps,
+            "allow_sleep": settings.physics_allow_sleep,
+            "physics_backend": settings.physics_backend,
+            "physics_cpu_fallback": settings.physics_cpu_fallback,
+            "physics_max_bodies": settings.physics_max_bodies,
+        }, self)
+        def apply_physics(values):
+            for key, value in values.items():
+                if hasattr(settings, key):
+                    setattr(settings, key, value)
+            self._save_project_settings()
+            self.log(f"Physics project settings updated: {values}")
+        dialog.settingsChanged.connect(apply_physics)
         dialog.exec()
 
+    def _save_project_settings(self):
+        if not self.project.root:
+            self.log("Open a project folder before saving project settings.", "WARN")
+            return False
+        try:
+            descriptor = self.project.save()
+            self.log(f"Project settings saved: {descriptor}")
+            return True
+        except Exception as exc:
+            self.log(f"Could not save project settings: {exc}", "ERROR")
+            QMessageBox.critical(self, "Save Project Settings Failed", str(exc))
+            return False
+
     def open_project_settings(self):
-        data = self.project.settings.__dict__
-        dialog = ProjectSettingsDialog(data, self)
+        dialog = ProjectSettingsDialog(self.project.settings.__dict__, self)
         def apply_settings(values):
             for key, value in values.items():
                 if hasattr(self.project.settings, key):
                     setattr(self.project.settings, key, value)
-            self.log("Project settings updated (descriptor save is available through ProjectManager)")
+            if self._save_project_settings():
+                self.log("Project settings updated and saved.")
+            if values.get("frame_generation_enabled"):
+                self.log("AMD FSR Frame Generation requested; runtime integration is not active yet.", "WARN")
         dialog.settingsChanged.connect(apply_settings)
         dialog.exec()
 
