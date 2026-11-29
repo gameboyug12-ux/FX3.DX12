@@ -1,15 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FX3DX12
-    VERSION 0.4.3
-    DESCRIPTION "FX3.DX12 renderer and XWe engine"
-    LANGUAGES CXX
-)
+project(FX3DX12 VERSION 0.4.4 DESCRIPTION "FX3.DX12 modular engine" LANGUAGES CXX)
 
 if(NOT WIN32)
-    message(FATAL_ERROR "FX3.DX12 and XWe currently require Windows 10/11.")
+    message(FATAL_ERROR "FX3.DX12 currently requires Windows 10/11.")
 endif()
-
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Only 64-bit Windows builds are supported.")
 endif()
@@ -18,98 +13,70 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# 0.4.3 ships the engine DLL and Python tools. The standalone renderer is
-# deliberately disabled by default and can be opted into separately.
-option(FX3_BUILD_RENDERER "Build the standalone FX3 renderer executable" OFF)
-option(XWE_BUILD_ENGINE "Build the XWe engine shared library" ON)
+option(FX3_BUILD_RENDERER "Build the legacy standalone FX3 renderer" OFF)
+option(XWE_BUILD_ENGINE "Build XWe native modules" ON)
+option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" ON)
 option(XWE_ENABLE_DEBUG_LAYER "Enable the D3D12 debug layer in Debug builds" ON)
 option(XWE_ENABLE_FSR3 "Enable optional FSR3 runtime loader support" OFF)
 
-set(FX3_COMMON_DEFINITIONS
-    UNICODE
-    _UNICODE
-    WIN32_LEAN_AND_MEAN
-    NOMINMAX
-)
+set(FX3_COMMON_DEFINITIONS UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-# ---------------------------------------------------------------------------
-# Optional standalone FX3 renderer (not part of the default 0.4.3 build)
-# ---------------------------------------------------------------------------
 if(FX3_BUILD_RENDERER)
     add_executable(FX3DX12 WIN32
-        src/main.cpp
-        src/ObjLoader.cpp
-        src/Texture.cpp
-        src/TEX.cpp
-        src/Renderer.cpp
-    )
-
+        src/main.cpp src/ObjLoader.cpp src/Texture.cpp src/TEX.cpp src/Renderer.cpp)
     target_include_directories(FX3DX12 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_compile_definitions(FX3DX12 PRIVATE ${FX3_COMMON_DEFINITIONS})
     target_compile_features(FX3DX12 PRIVATE cxx_std_20)
     target_link_libraries(FX3DX12 PRIVATE d3d12 dxgi dxguid d3dcompiler)
-
     if(MSVC)
         target_compile_options(FX3DX12 PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
-
-    add_custom_command(TARGET FX3DX12 POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
-                "$<TARGET_FILE_DIR:FX3DX12>/shaders"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_CURRENT_SOURCE_DIR}/assets"
-                "$<TARGET_FILE_DIR:FX3DX12>/assets"
-        VERBATIM
-    )
 endif()
 
-# ---------------------------------------------------------------------------
-# DXC shader compilation used by the XWe engine DLL
-# ---------------------------------------------------------------------------
 if(XWE_BUILD_ENGINE)
-    # Allow a user-supplied DXC path, then search PATH and the historical
-    # local SDK location as a convenience. No machine-specific path is forced.
     set(DXC_EXECUTABLE "" CACHE FILEPATH "Path to DirectX Shader Compiler (dxc.exe)")
     if(NOT DXC_EXECUTABLE)
-        find_program(_XWE_DXC_DISCOVERED
-            NAMES dxc dxc.exe
-            HINTS
-                "$ENV{DXC_PATH}"
-                "C:/XWe0.2/cmp-utils/dx/bin/x64"
-        )
+        find_program(_XWE_DXC_DISCOVERED NAMES dxc dxc.exe
+            HINTS "$ENV{DXC_PATH}" "C:/XWe0.2/cmp-utils/dx/bin/x64")
         set(DXC_EXECUTABLE "${_XWE_DXC_DISCOVERED}")
     endif()
-
-    if(NOT DXC_EXECUTABLE)
-        message(FATAL_ERROR
-            "DXC was not found. Install DirectX Shader Compiler or configure "
-            "-DDXC_EXECUTABLE=C:/path/to/dxc.exe")
+    if(NOT DXC_EXECUTABLE OR NOT EXISTS "${DXC_EXECUTABLE}")
+        message(FATAL_ERROR "DXC was not found. Set -DDXC_EXECUTABLE=C:/path/to/dxc.exe")
     endif()
 
-    set(XWE_SHADER_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pathtrace.hlsl")
-    set(XWE_SHADER_OUTPUT "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/shaders/pathtrace.dxil")
+    set(XWE_SHADER_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/shaders")
+    set(XWE_SHADER_OUTPUTS)
+    function(xwe_compile_shader source profile output_name)
+        set(output "${XWE_SHADER_OUTPUT_DIR}/${output_name}")
+        add_custom_command(
+            OUTPUT "${output}"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${XWE_SHADER_OUTPUT_DIR}"
+            COMMAND "${DXC_EXECUTABLE}" -E main -T "${profile}" -Fo "${output}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${source}"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${source}"
+            COMMENT "DXC ${profile}: ${source}"
+            VERBATIM)
+        set(XWE_SHADER_OUTPUTS ${XWE_SHADER_OUTPUTS} "${output}" PARENT_SCOPE)
+    endfunction()
 
+    xwe_compile_shader(mesh_vs.hlsl vs_6_0 mesh_vs.hlsl.cso)
+    xwe_compile_shader(mesh_ps.hlsl ps_6_0 mesh_ps.hlsl.cso)
+    xwe_compile_shader(upscale_vs.hlsl vs_6_0 upscale_vs.hlsl.cso)
+    xwe_compile_shader(upscale_ps.hlsl ps_6_0 upscale_ps.hlsl.cso)
+
+    set(XWE_PATH_TRACE_OUTPUT "${XWE_SHADER_OUTPUT_DIR}/pathtrace.dxil")
     add_custom_command(
-        OUTPUT "${XWE_SHADER_OUTPUT}"
-        COMMAND ${CMAKE_COMMAND} -E make_directory
-                "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/shaders"
-        COMMAND "${DXC_EXECUTABLE}"
-                -T lib_6_3
-                -Fo "${XWE_SHADER_OUTPUT}"
-                "${XWE_SHADER_SOURCE}"
-        DEPENDS "${XWE_SHADER_SOURCE}"
-        COMMENT "Compiling XWe DXR shader library: pathtrace.hlsl"
-        VERBATIM
-    )
+        OUTPUT "${XWE_PATH_TRACE_OUTPUT}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${XWE_SHADER_OUTPUT_DIR}"
+        COMMAND "${DXC_EXECUTABLE}" -T lib_6_3 -Fo "${XWE_PATH_TRACE_OUTPUT}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pathtrace.hlsl"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/pathtrace.hlsl"
+        COMMENT "DXC lib_6_3: pathtrace.hlsl"
+        VERBATIM)
+    list(APPEND XWE_SHADER_OUTPUTS "${XWE_PATH_TRACE_OUTPUT}")
+    add_custom_target(xwe_shaders DEPENDS ${XWE_SHADER_OUTPUTS})
 
-    add_custom_target(xwe_shaders DEPENDS "${XWE_SHADER_OUTPUT}")
-
-    # Explicit source list: do not glob src/*.cpp into the DLL because that
-    # would also pull in the standalone renderer sources and src/main.cpp.
-    # UpscalingSettings is implemented inline in its public header.
-    set(XWE_ENGINE_SOURCES
-        src/xwe_application.cpp
+    set(XWE_DX_SOURCES
         src/engine.cpp
         src/dx12_features.cpp
         src/dxr_pipeline.cpp
@@ -126,64 +93,72 @@ if(XWE_BUILD_ENGINE)
         src/dx12/DX12Shader.cpp
         src/dx12/DX12ShaderBindingTable.cpp
         src/dx12/DX12Texture.cpp
-        src/rendering/upscaling/FSR3Loader.cpp
-    )
+        src/rendering/upscaling/FSR3Loader.cpp)
 
-    add_library(xwe_engine SHARED ${XWE_ENGINE_SOURCES})
-    add_dependencies(xwe_engine xwe_shaders)
-
-    target_include_directories(xwe_engine
-        PUBLIC
-            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-        PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    )
-
-    target_compile_definitions(xwe_engine PRIVATE
+    add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
+    add_dependencies(xwe_dx xwe_shaders)
+    target_include_directories(xwe_dx
+        PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_definitions(xwe_dx PRIVATE
         ${FX3_COMMON_DEFINITIONS}
-        XWE_BUILD_DLL
-        XWE_SHADER_DIR=L"$<TARGET_FILE_DIR:xwe_engine>/shaders"
+        XWE_DX_BUILD
+        XWE_SHADER_DIR=L"$<TARGET_FILE_DIR:xwe_dx>/shaders"
         $<$<BOOL:${XWE_ENABLE_FSR3}>:FX3_ENABLE_FSR3>
-    )
+        $<$<AND:$<BOOL:${XWE_ENABLE_DEBUG_LAYER}>,$<CONFIG:Debug>>:XWE_DEBUG>)
+    target_compile_features(xwe_dx PUBLIC cxx_std_20)
+    target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
-    target_compile_features(xwe_engine PUBLIC cxx_std_20)
-
-    target_link_libraries(xwe_engine PRIVATE
-        d3d12
-        dxgi
-        dxguid
-        d3dcompiler
-        dxcompiler
-    )
+    add_library(xwe_core SHARED src/xwe_application.cpp)
+    target_include_directories(xwe_core PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_core PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_BUILD_DLL)
+    target_compile_features(xwe_core PUBLIC cxx_std_20)
+    target_link_libraries(xwe_core PRIVATE xwe_dx)
 
     if(MSVC)
-        target_compile_options(xwe_engine PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        foreach(target IN ITEMS xwe_dx xwe_core)
+            target_compile_options(${target} PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        endforeach()
     endif()
 
-    if(XWE_ENABLE_DEBUG_LAYER)
-        target_compile_definitions(xwe_engine PRIVATE
-            $<$<CONFIG:Debug>:XWE_DEBUG>
-        )
+    add_custom_command(TARGET xwe_core POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:xwe_core>" "$<TARGET_FILE_DIR:xwe_core>/xwe_engine.dll"
+        COMMENT "Creating legacy xwe_engine.dll compatibility copy"
+        VERBATIM)
+
+    if(XWE_BUILD_CSHARP)
+        find_program(DOTNET_EXECUTABLE NAMES dotnet)
+        if(DOTNET_EXECUTABLE)
+            set(XWE_CS_PROJECT "${CMAKE_CURRENT_SOURCE_DIR}/managed/XWe.CS/XWe.CS.csproj")
+            add_custom_target(xwe_cs ALL
+                COMMAND "${DOTNET_EXECUTABLE}" build "${XWE_CS_PROJECT}"
+                        --configuration $<CONFIG>
+                        --output "${CMAKE_BINARY_DIR}/bin/$<CONFIG>" --nologo
+                BYPRODUCTS "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/xwe_cs.dll"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                COMMENT "Building managed XWe C# API (xwe_cs.dll)"
+                VERBATIM)
+        else()
+            message(WARNING "dotnet SDK not found: native DLLs will build; xwe_cs.dll is skipped.")
+        endif()
     endif()
 endif()
 
-# ---------------------------------------------------------------------------
-# Stable output directories for multi-configuration Visual Studio generators
-# ---------------------------------------------------------------------------
-foreach(_target IN ITEMS FX3DX12 xwe_engine)
-    if(TARGET ${_target})
-        set_target_properties(${_target} PROPERTIES
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core)
+    if(TARGET ${target})
+        set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
             LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-            ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
-        )
-        foreach(_config IN ITEMS Debug Release RelWithDebInfo MinSizeRel)
-            string(TOUPPER "${_config}" _config_upper)
-            set_target_properties(${_target} PROPERTIES
-                RUNTIME_OUTPUT_DIRECTORY_${_config_upper} "${CMAKE_BINARY_DIR}/bin/${_config}"
-                LIBRARY_OUTPUT_DIRECTORY_${_config_upper} "${CMAKE_BINARY_DIR}/bin/${_config}"
-                ARCHIVE_OUTPUT_DIRECTORY_${_config_upper} "${CMAKE_BINARY_DIR}/lib/${_config}"
-            )
+            ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+        foreach(config IN ITEMS Debug Release RelWithDebInfo MinSizeRel)
+            string(TOUPPER "${config}" config_upper)
+            set_target_properties(${target} PROPERTIES
+                RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/bin/${config}"
+                LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/bin/${config}"
+                ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/lib/${config}")
         endforeach()
     endif()
 endforeach()
