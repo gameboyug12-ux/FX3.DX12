@@ -11,6 +11,7 @@ struct VulkanDevice {
     VkInstance instance = VK_NULL_HANDLE;
     VkPhysicalDevice physical = VK_NULL_HANDLE;
     VkDevice device = VK_NULL_HANDLE;
+    VkQueue graphics_queue = VK_NULL_HANDLE;
     uint32_t queue_family = 0;
 };
 
@@ -112,6 +113,8 @@ XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t err
         return nullptr;
     }
 
+    vkGetDeviceQueue(state->device, state->queue_family, 0, &state->graphics_queue);
+
     VkPhysicalDeviceProperties properties{};
     vkGetPhysicalDeviceProperties(state->physical, &properties);
     XWeRenderBackendInfo info{};
@@ -127,4 +130,14 @@ XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t err
 
 extern "C" XWE_VK_API void XWeVkDestroyDevice(XWeVulkanDeviceHandle device) {
     Destroy(static_cast<VulkanDevice*>(device));
+}
+
+extern "C" XWE_VK_API const XWeRenderBackendApi* XWeGetRenderBackendApi(void) {
+    static const XWeRenderBackendApi api{
+        sizeof(XWeRenderBackendApi),
+        XWE_RENDER_BACKEND_VULKAN,
+        &XWeVkCreateDevice,
+        &XWeVkDestroyDevice
+    };
+    return &api;
 }
