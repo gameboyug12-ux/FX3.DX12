@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import pathlib
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 
 PROJECT_FORMAT = "FX3Project"
@@ -24,6 +24,15 @@ class ProjectSettings:
     window_height: int = 720
     vsync: bool = True
     physics_gravity: list[float] = field(default_factory=lambda: [0.0, -9.81, 0.0])
+    physics_backend: str = "GPU_D3D12"
+    physics_cpu_fallback: bool = True
+    physics_fixed_hz: int = 60
+    physics_substeps: int = 4
+    physics_max_bodies: int = 4096
+    frame_generation_enabled: bool = False
+    frame_generation_provider: str = "AMD_FSR"
+    frame_generation_api: str = "AUTO"
+    frame_generation_pacing: str = "SWAPCHAIN"
 
 
 class ProjectManager:
@@ -51,7 +60,11 @@ class ProjectManager:
         if path.is_dir():
             candidates = sorted(path.glob("*.fx3proj"))
             if not candidates:
-                raise FileNotFoundError(f"No .fx3proj descriptor in {path}")
+                # Opening an existing folder is allowed; the descriptor is
+                # created only when the user saves project settings.
+                self.root = path
+                self.settings = ProjectSettings(name=path.name)
+                return self.root
             path = candidates[0]
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("format") != PROJECT_FORMAT or data.get("version") != PROJECT_VERSION:
@@ -63,10 +76,11 @@ class ProjectManager:
     def save(self):
         if not self.root:
             raise ValueError("No project is open")
+        self.root.mkdir(parents=True, exist_ok=True)
         path = self.descriptor
         payload = {"format": PROJECT_FORMAT, "version": PROJECT_VERSION,
                    "project_id": str(uuid.uuid5(uuid.NAMESPACE_URL, str(self.root))),
-                   "settings": self.settings.__dict__}
+                   "settings": asdict(self.settings)}
         path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         return path
 
