@@ -46,6 +46,17 @@ class EditorViewport(QWidget):
         self.pan_x = self.pan_y = 0.0
         self.update()
 
+    def set_camera_view(self, view):
+        presets = {
+            "Perspective": (-35.0, 24.0),
+            "Top": (-90.0, 89.0),
+            "Front": (-90.0, 0.0),
+            "Side": (0.0, 0.0),
+        }
+        if view in presets:
+            self.yaw, self.pitch = presets[view]
+            self.update()
+
     def _project(self, x, y, z):
         yaw = math.radians(self.yaw)
         pitch = math.radians(self.pitch)
