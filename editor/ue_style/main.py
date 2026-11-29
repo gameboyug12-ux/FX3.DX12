@@ -16,6 +16,10 @@ from .viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
 from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
+from .workspace_panels import (
+    PlaceActorsPanel, WorldSettingsPanel, LayersPanel, AssetDetailsPanel,
+    StatisticsPanel, WorkspaceCommandPanel, ViewportToolbar
+)
 
 
 STYLE = """
@@ -60,6 +64,13 @@ class FX3Editor(QMainWindow):
         self.console = ConsolePanel()
         self.content = ContentBrowserPanel()
         self.viewport = EditorViewport(self.scene)
+        self.place_actors = PlaceActorsPanel()
+        self.world_settings = WorldSettingsPanel()
+        self.layers = LayersPanel()
+        self.asset_details = AssetDetailsPanel()
+        self.statistics = StatisticsPanel()
+        self.command_palette = WorkspaceCommandPanel()
+        self.viewport_tools = ViewportToolbar()
 
     def _dock(self, title, widget, area):
         dock = QDockWidget(title, self)
@@ -73,13 +84,24 @@ class FX3Editor(QMainWindow):
 
     def _create_layout(self):
         self.setCentralWidget(self.viewport)
-        self._dock("World Outliner", self.outliner, Qt.DockWidgetArea.LeftDockWidgetArea)
-        self._dock("Details", self.inspector, Qt.DockWidgetArea.RightDockWidgetArea)
-        self._dock("Content Browser", self.content, Qt.DockWidgetArea.BottomDockWidgetArea)
-        self._dock("Output Log", self.console, Qt.DockWidgetArea.BottomDockWidgetArea)
-        self.tabifyDockWidget(self.findChild(QDockWidget, "ContentBrowserDock"),
-                              self.findChild(QDockWidget, "OutputLogDock"))
-        self.findChild(QDockWidget, "ContentBrowserDock").raise_()
+        outliner = self._dock("World Outliner", self.outliner, Qt.DockWidgetArea.LeftDockWidgetArea)
+        place = self._dock("Place Actors", self.place_actors, Qt.DockWidgetArea.LeftDockWidgetArea)
+        layers = self._dock("Layers", self.layers, Qt.DockWidgetArea.LeftDockWidgetArea)
+        self.tabifyDockWidget(outliner, place)
+        self.tabifyDockWidget(outliner, layers)
+        details = self._dock("Details", self.inspector, Qt.DockWidgetArea.RightDockWidgetArea)
+        world = self._dock("World Settings", self.world_settings, Qt.DockWidgetArea.RightDockWidgetArea)
+        self.tabifyDockWidget(details, world)
+        content = self._dock("Content Browser", self.content, Qt.DockWidgetArea.BottomDockWidgetArea)
+        output = self._dock("Output Log", self.console, Qt.DockWidgetArea.BottomDockWidgetArea)
+        asset_details = self._dock("Asset Details", self.asset_details, Qt.DockWidgetArea.BottomDockWidgetArea)
+        stats = self._dock("Statistics", self.statistics, Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.tabifyDockWidget(content, output)
+        self.tabifyDockWidget(content, asset_details)
+        self.tabifyDockWidget(content, stats)
+        self.addDockWidget(Qt.DockWidgetArea.TopDockWidgetArea,
+            self._dock("Viewport Controls", self.viewport_tools, Qt.DockWidgetArea.TopDockWidgetArea))
+        content.raise_()
         self.statusBar().showMessage("Ready")
 
     def _action(self, menu, title, shortcut, callback):
@@ -119,6 +141,7 @@ class FX3Editor(QMainWindow):
         self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
         self._action(tools_menu, "Project Settings", "", self.open_project_settings)
         self._action(tools_menu, "Material Lab", "", self.open_material_lab)
+        self._action(tools_menu, "Command Palette…", "Ctrl+Shift+P", self.open_command_palette)
 
         toolbar = QToolBar("Main Toolbar")
         toolbar.setMovable(False)
@@ -139,6 +162,13 @@ class FX3Editor(QMainWindow):
         self.inspector.renameEdited.connect(self.rename_actor)
         self.viewport.objectPicked.connect(self.select_actor)
         self.content.assetActivated.connect(self.open_asset)
+        self.content.tree.selectionModel().selectionChanged.connect(self._asset_selection_changed)
+        self.place_actors.actorRequested.connect(self.add_actor)
+        self.layers.selectionRequested.connect(self.select_actor)
+        self.layers.visibilityRequested.connect(self.set_actor_visibility)
+        self.world_settings.settingsChanged.connect(lambda data: self.log(f"World settings updated: {data}"))
+        self.command_palette.commandRequested.connect(self._run_workspace_command)
+        self.viewport_tools.optionChanged.connect(lambda key, value: self.log(f"Viewport option {key}: {value}"))
         self.scene.dirty = False
 
     def _command_changed(self):
@@ -152,6 +182,8 @@ class FX3Editor(QMainWindow):
         self.inspector.bind(self.scene.find(self.selected_id))
         self.viewport.set_scene(self.scene)
         self.viewport.set_selection(self.selected_id)
+        self.layers.set_scene(self.scene)
+        self.statistics.update_scene(self.scene, self.selected_id)
         name = self.scene.path.name if self.scene.path else "Untitled"
         self.setWindowTitle(f"FX3 Editor 0.4.5 — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
@@ -287,6 +319,36 @@ class FX3Editor(QMainWindow):
         except Exception as exc:
             self.log(str(exc), "ERROR")
             QMessageBox.critical(self, "Scene Validation", str(exc))
+
+    def set_actor_visibility(self, object_id, visible):
+        obj = self.scene.find(object_id)
+        if obj:
+            obj.visible = bool(visible)
+            self.scene.dirty = True
+            self.refresh_all()
+
+    def _asset_selection_changed(self, selected, _deselected):
+        indexes = selected.indexes()
+        if indexes:
+            self.asset_details.inspect(self.content.model.filePath(indexes[0]))
+
+    def open_command_palette(self):
+        self.command_palette.search.clear()
+        self.command_palette.show()
+        self.command_palette.raise_()
+        self.command_palette.search.setFocus()
+
+    def _run_workspace_command(self, command):
+        actions = {
+            "save": self.save_scene, "add_actor": self.add_actor_dialog,
+            "validate": self.validate_scene, "reset_view": self.viewport.reset_camera,
+            "refresh_assets": self.content.refresh, "open_project": self.open_project,
+            "world_settings": lambda: self.findChild(QDockWidget, "WorldSettingsDock").raise_(),
+            "project_settings": self.open_project_settings,
+        }
+        action = actions.get(command)
+        if action:
+            action()
 
     def open_project(self):
         path = QFileDialog.getExistingDirectory(self, "Open Project Folder", str(self.project_dir))
