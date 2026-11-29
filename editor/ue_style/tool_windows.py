@@ -206,8 +206,21 @@ class PhysicsWorkbench(QDialog):
         self.sleep = QCheckBox("Allow rigid body sleeping")
         self.sleep.setChecked(bool(data.get("allow_sleep", True)))
         form.addRow(self.sleep)
+        self.backend = QComboBox()
+        self.backend.addItem("GPU — Direct3D 12 compute", "GPU_D3D12")
+        self.backend.addItem("CPU fallback", "CPU")
+        self.backend.setCurrentIndex(max(0, self.backend.findData(data.get("physics_backend", "GPU_D3D12"))))
+        form.addRow("Simulation Backend", self.backend)
+        self.cpu_fallback = QCheckBox("Allow CPU fallback if GPU compute is unavailable")
+        self.cpu_fallback.setChecked(bool(data.get("physics_cpu_fallback", True)))
+        form.addRow(self.cpu_fallback)
+        self.max_bodies = QSpinBox()
+        self.max_bodies.setRange(128, 1_000_000)
+        self.max_bodies.setSingleStep(128)
+        self.max_bodies.setValue(int(data.get("physics_max_bodies", 4096)))
+        form.addRow("Maximum Bodies (target)", self.max_bodies)
         root.addLayout(form)
-        note = QLabel("These are project-level settings metadata. The native FX3 physics backend must consume them.")
+        note = QLabel("Settings are saved to the FX3 project descriptor. GPU_D3D12 is the selected target, not a claim that the native GPU rigid-body solver is implemented yet.")
         note.setWordWrap(True)
         root.addWidget(note)
         buttons = QHBoxLayout()
@@ -218,9 +231,12 @@ class PhysicsWorkbench(QDialog):
         root.addLayout(buttons)
 
     def apply(self):
-        self.settingsChanged.emit({"gravity": [s.value() for s in self.gravity],
-            "fixed_hz": self.fixed.value(), "substeps": self.substeps.value(),
-            "allow_sleep": self.sleep.isChecked()})
+        self.settingsChanged.emit({"physics_gravity": [s.value() for s in self.gravity],
+            "physics_fixed_hz": int(self.fixed.value()), "physics_substeps": self.substeps.value(),
+            "physics_allow_sleep": self.sleep.isChecked(),
+            "physics_backend": self.backend.currentData(),
+            "physics_cpu_fallback": self.cpu_fallback.isChecked(),
+            "physics_max_bodies": self.max_bodies.value()})
         self.accept()
 
 
@@ -250,6 +266,16 @@ class ProjectSettingsDialog(QDialog):
         self.height.setValue(int(data.get("window_height", 720)))
         self.vsync = QCheckBox("Enable VSync")
         self.vsync.setChecked(bool(data.get("vsync", True)))
+        self.frame_generation = QCheckBox("Enable AMD FidelityFX Super Resolution Frame Generation")
+        self.frame_generation.setChecked(bool(data.get("frame_generation_enabled", False)))
+        self.frame_generation_api = QComboBox()
+        self.frame_generation_api.addItem("Auto (SDK selects compatible implementation)", "AUTO")
+        self.frame_generation_api.addItem("FSR 3.1.x compatibility path", "FSR3")
+        self.frame_generation_api.setCurrentIndex(max(0, self.frame_generation_api.findData(data.get("frame_generation_api", "AUTO"))))
+        self.frame_generation_pacing = QComboBox()
+        self.frame_generation_pacing.addItem("AMD FSR swapchain integration", "SWAPCHAIN")
+        self.frame_generation_pacing.addItem("Manual frame interpolation (future path)", "MANUAL")
+        self.frame_generation_pacing.setCurrentIndex(max(0, self.frame_generation_pacing.findData(data.get("frame_generation_pacing", "SWAPCHAIN"))))
         form.addRow("Project Name", self.name)
         form.addRow("Startup Scene", self.startup)
         form.addRow("Renderer", self.renderer)
@@ -257,8 +283,11 @@ class ProjectSettingsDialog(QDialog):
         form.addRow("Window Width", self.width)
         form.addRow("Window Height", self.height)
         form.addRow(self.vsync)
+        form.addRow("AMD Frame Generation", self.frame_generation)
+        form.addRow("FSR API Path", self.frame_generation_api)
+        form.addRow("Presentation", self.frame_generation_pacing)
         root.addLayout(form)
-        note = QLabel("Selecting Mono records the intended backend; it does not install or activate Mono by itself.")
+        note = QLabel("AMD FSR is opt-in. The editor stores this project choice; native FSR SDK loading, motion/depth inputs, dispatch and swapchain pacing still require renderer integration. Selecting Mono records the intended backend; it does not install or activate Mono by itself.")
         note.setWordWrap(True)
         root.addWidget(note)
         apply = QPushButton("Apply Settings")
@@ -269,7 +298,10 @@ class ProjectSettingsDialog(QDialog):
         self.settingsChanged.emit({"name": self.name.text(), "startup_scene": self.startup.text(),
             "renderer": self.renderer.currentText(), "scripting_backend": self.backend.currentText(),
             "window_width": self.width.value(), "window_height": self.height.value(),
-            "vsync": self.vsync.isChecked()})
+            "vsync": self.vsync.isChecked(), "frame_generation_enabled": self.frame_generation.isChecked(),
+            "frame_generation_provider": "AMD_FSR",
+            "frame_generation_api": self.frame_generation_api.currentData(),
+            "frame_generation_pacing": self.frame_generation_pacing.currentData()})
         self.accept()
 
 
