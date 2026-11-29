@@ -96,9 +96,12 @@ class FX3Editor(QMainWindow):
         output = self._dock("Output Log", self.console, Qt.DockWidgetArea.BottomDockWidgetArea)
         asset_details = self._dock("Asset Details", self.asset_details, Qt.DockWidgetArea.BottomDockWidgetArea)
         stats = self._dock("Statistics", self.statistics, Qt.DockWidgetArea.BottomDockWidgetArea)
+        palette = self._dock("Command Palette", self.command_palette, Qt.DockWidgetArea.BottomDockWidgetArea)
         self.tabifyDockWidget(content, output)
         self.tabifyDockWidget(content, asset_details)
         self.tabifyDockWidget(content, stats)
+        self.tabifyDockWidget(content, palette)
+        palette.hide()
         self._dock("Viewport Controls", self.viewport_tools, Qt.DockWidgetArea.TopDockWidgetArea)
         content.raise_()
         self.statusBar().showMessage("Ready")
@@ -347,8 +350,10 @@ class FX3Editor(QMainWindow):
 
     def open_command_palette(self):
         self.command_palette.search.clear()
-        self.command_palette.show()
-        self.command_palette.raise_()
+        dock = self.findChild(QDockWidget, "CommandPaletteDock")
+        if dock:
+            dock.show()
+            dock.raise_()
         self.command_palette.search.setFocus()
 
     def _run_workspace_command(self, command):
