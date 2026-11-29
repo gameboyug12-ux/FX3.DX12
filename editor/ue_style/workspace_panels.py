@@ -165,21 +165,29 @@ class LayersPanel(QWidget):
         self._objects = {}
 
     def set_scene(self, scene):
-        self.tree.clear()
-        self._objects.clear()
-        groups = {}
-        for obj in scene.objects:
-            group_name = getattr(obj, "layer", "") or "Default"
-            if group_name not in groups:
-                group = QTreeWidgetItem([group_name, ""])
-                self.tree.addTopLevelItem(group)
-                groups[group_name] = group
-            item = QTreeWidgetItem([obj.name, ""])
-            item.setData(0, Qt.ItemDataRole.UserRole, obj.id)
-            item.setCheckState(1, Qt.CheckState.Checked if obj.visible else Qt.CheckState.Unchecked)
-            groups[group_name].addChild(item)
-            self._objects[obj.id] = item
-        self.tree.expandAll()
+        # Building the tree changes check states. Do not let those setup changes
+        # trigger visibilityRequested -> editor.refresh_all -> set_scene recursion.
+        self.tree.blockSignals(True)
+        try:
+            self.tree.clear()
+            self._objects.clear()
+            groups = {}
+            for obj in scene.objects:
+                group_name = getattr(obj, "layer", "") or "Default"
+                if group_name not in groups:
+                    group = QTreeWidgetItem([group_name, ""])
+                    self.tree.addTopLevelItem(group)
+                    groups[group_name] = group
+                item = QTreeWidgetItem([obj.name, ""])
+                item.setData(0, Qt.ItemDataRole.UserRole, obj.id)
+                item.setCheckState(
+                    1, Qt.CheckState.Checked if obj.visible else Qt.CheckState.Unchecked
+                )
+                groups[group_name].addChild(item)
+                self._objects[obj.id] = item
+            self.tree.expandAll()
+        finally:
+            self.tree.blockSignals(False)
 
     def _visibility(self, item, column):
         if column != 1:
