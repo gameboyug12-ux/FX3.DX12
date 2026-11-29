@@ -46,12 +46,12 @@ if(XWE_BUILD_ENGINE)
 
     set(XWE_SHADER_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/shaders")
     set(XWE_SHADER_OUTPUTS)
-    function(xwe_compile_shader source profile output_name)
+    function(xwe_compile_shader source entry profile output_name)
         set(output "${XWE_SHADER_OUTPUT_DIR}/${output_name}")
         add_custom_command(
             OUTPUT "${output}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${XWE_SHADER_OUTPUT_DIR}"
-            COMMAND "${DXC_EXECUTABLE}" -E main -T "${profile}" -Fo "${output}"
+            COMMAND "${DXC_EXECUTABLE}" -E "${entry}" -T "${profile}" -Fo "${output}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${source}"
             DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/${source}"
             COMMENT "DXC ${profile}: ${source}"
@@ -59,10 +59,10 @@ if(XWE_BUILD_ENGINE)
         set(XWE_SHADER_OUTPUTS ${XWE_SHADER_OUTPUTS} "${output}" PARENT_SCOPE)
     endfunction()
 
-    xwe_compile_shader(mesh_vs.hlsl vs_6_0 mesh_vs.hlsl.cso)
-    xwe_compile_shader(mesh_ps.hlsl ps_6_0 mesh_ps.hlsl.cso)
-    xwe_compile_shader(upscale_vs.hlsl vs_6_0 upscale_vs.hlsl.cso)
-    xwe_compile_shader(upscale_ps.hlsl ps_6_0 upscale_ps.hlsl.cso)
+    xwe_compile_shader(mesh_vs.hlsl VSMain vs_6_0 mesh_vs.hlsl.cso)
+    xwe_compile_shader(mesh_ps.hlsl PSMain ps_6_0 mesh_ps.hlsl.cso)
+    xwe_compile_shader(upscale_vs.hlsl VSMain vs_6_0 upscale_vs.hlsl.cso)
+    xwe_compile_shader(upscale_ps.hlsl PSMain ps_6_0 upscale_ps.hlsl.cso)
 
     set(XWE_PATH_TRACE_OUTPUT "${XWE_SHADER_OUTPUT_DIR}/pathtrace.dxil")
     add_custom_command(
