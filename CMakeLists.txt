@@ -147,7 +147,7 @@ if(XWE_BUILD_ENGINE)
             target_compile_definitions(xwevk PRIVATE
                 ${FX3_COMMON_DEFINITIONS} XWE_VK_BUILD)
             target_compile_features(xwevk PUBLIC cxx_std_20)
-            target_link_libraries(xwevk PRIVATE xwe_render Vulkan::Vulkan)
+            target_link_libraries(xwevk PRIVATE Vulkan::Vulkan)
             if(MSVC)
                 target_compile_options(xwevk PRIVATE /W4 /permissive- /Zc:__cplusplus)
             endif()
