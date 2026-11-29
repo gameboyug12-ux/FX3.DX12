@@ -44,7 +44,7 @@ if(XWE_BUILD_ENGINE)
         message(FATAL_ERROR "DXC was not found. Set -DDXC_EXECUTABLE=C:/path/to/dxc.exe")
     endif()
 
-    set(XWE_SHADER_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/shaders")
+    set(XWE_SHADER_OUTPUT_DIR "${CMAKE_BINARY_DIR}/engine/shaders")
     set(XWE_SHADER_OUTPUTS)
     function(xwe_compile_shader source entry profile output_name)
         set(output "${XWE_SHADER_OUTPUT_DIR}/${output_name}")
@@ -136,8 +136,8 @@ if(XWE_BUILD_ENGINE)
             add_custom_target(xwe_cs ALL
                 COMMAND "${DOTNET_EXECUTABLE}" build "${XWE_CS_PROJECT}"
                         --configuration $<CONFIG>
-                        --output "${CMAKE_BINARY_DIR}/bin/$<CONFIG>" --nologo
-                BYPRODUCTS "${CMAKE_BINARY_DIR}/bin/$<CONFIG>/xwe_cs.dll"
+                        --output "${CMAKE_BINARY_DIR}/engine" --nologo
+                BYPRODUCTS "${CMAKE_BINARY_DIR}/engine/xwe_cs.dll"
                 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
                 COMMENT "Building managed XWe C# API (xwe_cs.dll)"
                 VERBATIM)
@@ -150,14 +150,16 @@ endif()
 foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
-            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
             ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
         foreach(config IN ITEMS Debug Release RelWithDebInfo MinSizeRel)
             string(TOUPPER "${config}" config_upper)
+            # Explicit per-config path prevents Visual Studio from appending
+            # an extra Debug/Release directory.
             set_target_properties(${target} PROPERTIES
-                RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/bin/${config}"
-                LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/bin/${config}"
+                RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/engine"
+                LIBRARY_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/engine"
                 ARCHIVE_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_BINARY_DIR}/lib/${config}")
         endforeach()
     endif()
