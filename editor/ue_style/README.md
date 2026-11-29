@@ -27,6 +27,9 @@ Or run `editor\ue_style\run_editor.bat` from the repository root.
 - Transform and basic material editing.
 - Scene serialization, validation, save/open, and undo/redo for add/delete operations.
 - Asset browser rooted at a selected project folder.
+- Project-level AMD FSR Frame Generation selection (opt-in) and GPU D3D12 physics configuration, persisted in the `.fx3proj` descriptor when project settings are saved.
+
+The advanced runtime settings are configuration only. The editor does not yet execute GPU rigid-body simulation or AMD FSR frame generation. The current FSR3 DLL loader is legacy and does not constitute integration with the current AMD FSR SDK/API. See `docs/roadmap/FX3_EDITOR_ADVANCED_SYSTEMS.md` for the staged implementation plan and acceptance gates.
 
 ## Honest integration status
 
