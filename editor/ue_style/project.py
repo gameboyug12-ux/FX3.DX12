@@ -28,6 +28,7 @@ class ProjectSettings:
     physics_cpu_fallback: bool = True
     physics_fixed_hz: int = 60
     physics_substeps: int = 4
+    physics_allow_sleep: bool = True
     physics_max_bodies: int = 4096
     frame_generation_enabled: bool = False
     frame_generation_provider: str = "AMD_FSR"
