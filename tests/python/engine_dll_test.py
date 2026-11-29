@@ -25,6 +25,8 @@ def find_dll(explicit):
     if os.environ.get("XWE_ENGINE_DLL"):
         paths.append(Path(os.environ["XWE_ENGINE_DLL"]))
     paths += [
+        ROOT / "build/bin/Release/xwe_core.dll",
+        ROOT / "build/bin/Debug/xwe_core.dll",
         ROOT / "build-engine/bin/Release/xwe_engine.dll",
         ROOT / "build-engine/bin/Debug/xwe_engine.dll",
         ROOT / "build/bin/Release/xwe_engine.dll",
@@ -34,7 +36,7 @@ def find_dll(explicit):
         path = path.expanduser().resolve()
         if path.is_file():
             return path
-    raise FileNotFoundError("xwe_engine.dll not found. Run engine/build_engine_dll.ps1 or pass --dll PATH.")
+    raise FileNotFoundError("xwe_core.dll / xwe_engine.dll not found. Build the xwe_core target or pass --dll PATH.")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
