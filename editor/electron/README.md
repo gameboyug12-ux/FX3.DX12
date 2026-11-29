@@ -15,6 +15,8 @@ A custom Electron desktop shell for editing C++ and C# source files and invoking
 cd editor/electron
 npm install
 npm run dev:app
+
+# Or, on Windows, run editor\\electron\\run_editor.bat from the repository root
 ```
 
 ## Package renderer
