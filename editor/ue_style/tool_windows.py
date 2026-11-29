@@ -220,7 +220,7 @@ class PhysicsWorkbench(QDialog):
         self.max_bodies.setValue(int(data.get("physics_max_bodies", 4096)))
         form.addRow("Maximum Bodies (target)", self.max_bodies)
         root.addLayout(form)
-        note = QLabel("Settings are saved to the FX3 project descriptor. GPU_D3D12 is the selected target, not a claim that the native GPU rigid-body solver is implemented yet.")
+        note = QLabel("Settings are saved to the FX3 project descriptor when a project is open. GPU_D3D12 is the selected target, not a claim that the native GPU rigid-body solver is implemented yet.")
         note.setWordWrap(True)
         root.addWidget(note)
         buttons = QHBoxLayout()
