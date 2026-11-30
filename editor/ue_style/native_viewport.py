@@ -152,7 +152,7 @@ class EditorViewport(QWidget):
         super().closeEvent(event)
 
     def hideEvent(self, event):
-        self._timer.stop()
+        self._release_native_viewport()
         super().hideEvent(event)
 
     def _release_native_viewport(self):
