@@ -53,7 +53,7 @@ class FX3Editor(QMainWindow):
         self._connect()
         self.refresh_all()
         self.log("FX3 Editor 0.4.5 initialized")
-        self.log("Viewport is editor preview; native DX12 viewport integration is pending", "WARN")
+        self.viewport.runtimeError.connect(lambda message: self.log(message, "ERROR"))
 
     def log(self, message, level="INFO"):
         self.console.write(message, level)
