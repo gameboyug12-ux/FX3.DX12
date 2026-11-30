@@ -22,7 +22,7 @@ Or run `editor\ue_style\run_editor.bat` from the repository root.
 - Statistics panel for scene actor/component counters.
 - Viewport controls for grid/axes visibility and Perspective/Top/Front/Side camera presets.
 - Command Palette (Ctrl+Shift+P) for common editor actions.
-- Perspective-style editor preview with grid, axes, actor markers, selection, orbit, pan and zoom.
+- Native Direct3D 12 viewport hosted in the central Qt widget HWND (requires the built `xwe_dx.dll`).
 - Actor creation, selection, rename, duplicate, delete and visibility editing.
 - Transform and basic material editing.
 - Scene serialization, validation, save/open, and undo/redo for add/delete operations.
@@ -33,4 +33,4 @@ The advanced runtime settings are configuration only. The editor does not yet ex
 
 ## Honest integration status
 
-The viewport currently draws an editor preview using Qt painting. It is **not** a Direct3D 12 render target. Play/Pause/Stop currently log that runtime integration is pending. The existing FX3 engine opens its own Win32/D3D12 window; hosting its rendering inside this dock requires a native HWND or shared-render-target API. C# script execution requires the separate Mono runtime/API implementation. This editor foundation does not claim those integrations are complete.
+The central viewport now has a C ABI that creates a D3D12 swap chain directly for the native HWND owned by the Qt widget; it does not create a second top-level window. The first embedded-renderer milestone currently displays the engine's existing animated test cube. Scene actor synchronization, picking, editor camera controls, grid/gizmos, and Play-mode scene handoff are not implemented yet. The editor shows a build/runtime status message if `xwe_dx.dll` is unavailable. The D3D12 host path still requires a Windows/MSVC build and runtime validation. C# script execution requires the separate Mono runtime/API implementation.
