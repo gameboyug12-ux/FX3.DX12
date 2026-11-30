@@ -843,7 +843,78 @@ private:
     HANDLE fence_event_ = nullptr;
 };
 
-} // namespace
+ } // namespace
+
+namespace {
+void SetViewportError(char* buffer, unsigned int capacity, const char* message) noexcept {
+    if (buffer == nullptr || capacity == 0) return;
+    std::snprintf(buffer, capacity, "%s", message != nullptr ? message : "Unknown native viewport error");
+}
+}
+
+struct EditorViewportInstance final {
+    D3D12Renderer renderer;
+};
+
+extern "C" XWE_DX_API void* __cdecl XWeEditorViewportCreate(
+    HWND window, unsigned int width, unsigned int height, int enable_debug,
+    char* error_buffer, unsigned int error_capacity) noexcept {
+    try {
+        if (window == nullptr || width == 0 || height == 0) {
+            throw std::invalid_argument("Invalid Qt HWND or viewport dimensions");
+        }
+        auto instance = std::make_unique<EditorViewportInstance>();
+        instance->renderer.Initialize(
+            window, width, height, enable_debug != 0,
+            XWe::Rendering::Upscaling::UpscalingConfig{});
+        return instance.release();
+    } catch (const std::exception& error) {
+        SetViewportError(error_buffer, error_capacity, error.what());
+        return nullptr;
+    } catch (...) {
+        SetViewportError(error_buffer, error_capacity, "Unknown exception while creating D3D12 viewport");
+        return nullptr;
+    }
+}
+
+extern "C" XWE_DX_API int __cdecl XWeEditorViewportRender(
+    void* handle, char* error_buffer, unsigned int error_capacity) noexcept {
+    if (handle == nullptr) {
+        SetViewportError(error_buffer, error_capacity, "D3D12 viewport handle is null");
+        return 0;
+    }
+    try {
+        static_cast<EditorViewportInstance*>(handle)->renderer.Render();
+        return 1;
+    } catch (const std::exception& error) {
+        SetViewportError(error_buffer, error_capacity, error.what());
+        return 0;
+    } catch (...) {
+        SetViewportError(error_buffer, error_capacity, "Unknown exception while rendering D3D12 viewport");
+        return 0;
+    }
+}
+
+extern "C" XWE_DX_API int __cdecl XWeEditorViewportResize(
+    void* handle, unsigned int width, unsigned int height,
+    char* error_buffer, unsigned int error_capacity) noexcept {
+    if (handle == nullptr) return 0;
+    if (width == 0 || height == 0) return 1;
+    try {
+        static_cast<EditorViewportInstance*>(handle)->renderer.Resize(width, height);
+        return 1;
+    } catch (const std::exception& error) {
+        SetViewportError(error_buffer, error_capacity, error.what());
+        return 0;
+    } catch (...) {
+        SetViewportError(error_buffer, error_capacity, "Unknown exception while resizing D3D12 viewport");
+        return 0;
+    }
+}
+
+extern "C" XWE_DX_API void __cdecl XWeEditorViewportDestroy(void* handle) noexcept {
+    delete static_cast<EditorViewportInstance*>(handle);
+}
 
 class Engine::Impl final {
 public:
