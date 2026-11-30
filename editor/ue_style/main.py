@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QStatusBar, QInputDialog
 )
 from .model import SceneDocument, SceneObject, AddObjectCommand, DeleteObjectCommand, CommandStack, scan_assets
-from .viewport import EditorViewport
+from .native_viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
 from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
