@@ -49,16 +49,6 @@ namespace XWe::SDK
     using CreateModuleFn = IEngineModule* (*)();
     using DestroyModuleFn = void (*)(IEngineModule*);
 
-    // Implement these three C-linkage exports in a third-party/engine plugin DLL.
-    // Keep the C++ interface and compiler toolset consistent across the ABI boundary.
-    #define XWE_DEFINE_MODULE(DescriptorSymbol, CreateSymbol, DestroySymbol) \
-        extern "C" __declspec(dllexport) const ::XWe::SDK::ModuleDescriptor* DescriptorSymbol() \
-        { return &g_XWeModuleDescriptor; } \
-        extern "C" __declspec(dllexport) ::XWe::SDK::IEngineModule* CreateSymbol() \
-        { return new YourModuleType(); } \
-        extern "C" __declspec(dllexport) void DestroySymbol(::XWe::SDK::IEngineModule* module) \
-        { delete module; }
-
     struct ModuleLoadResult
     {
         bool success = false;
