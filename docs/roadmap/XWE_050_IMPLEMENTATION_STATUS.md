@@ -19,8 +19,10 @@ This page separates landed code from roadmap-only concepts. No Windows build or 
 - Opt-in smoke test target: `-DXWE_BUILD_GAMEPLAY_TESTS=ON`.
 
 ## Additional scripting foundation\n
-- Native-call scripting runtime in `xwe_script`: thread-safe native registry, named registration/unregistration, direct synchronous engine callback invocation, and a small line-oriented script executor.
-- Custom XWS syntax: `let name = literal;` declarations and `native Engine.Function(args);` direct native calls; local variables can be passed as arguments. Literals support strings (basic escapes), booleans, null, integers, and floating-point values.
+- `xwe_script` SDK now includes a source compiler, versioned XWB binary serializer/loader, bounded stack VM, native registry, and `EngineScriptSDK` compile/execute facade.
+- XWS source subset: `let name = literal;` and `native Engine.Function(args);`; locals and literal arguments; strings (basic escapes), booleans, null, integers and floating-point values.
+- XWB v1 validates magic/version, constant tags, opcodes, table limits, truncation and trailing data; VM has instruction/local/native-argument limits and reports source lines.
+- Opt-in `XWE_BUILD_SCRIPT_TESTS` adds compiler → XWB roundtrip → VM/native-call smoke coverage. It has not been run in this environment.
 \n## Not implemented yet
 
 - Entity hierarchy, reflection, archetype ECS, systems scheduler.
