@@ -148,6 +148,18 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
+    option(XWE_BUILD_GAMEPLAY_TESTS "Build lightweight XWe gameplay smoke tests" OFF)
+    if(XWE_BUILD_GAMEPLAY_TESTS)
+        enable_testing()
+        add_executable(xwe_gameplay_smoke tests/gameplay/WorldSmoke.cpp)
+        target_include_directories(xwe_gameplay_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_definitions(xwe_gameplay_smoke PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_gameplay_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_gameplay_smoke PRIVATE xwe_gameplay)
+        add_test(NAME xwe_gameplay_world_smoke COMMAND xwe_gameplay_smoke)
+    endif()
+
     option(XWE_BUILD_VULKAN_BACKEND "Build the Vulkan backend when the Vulkan SDK is available" ON)
     if(XWE_BUILD_VULKAN_BACKEND)
         find_package(Vulkan QUIET)
