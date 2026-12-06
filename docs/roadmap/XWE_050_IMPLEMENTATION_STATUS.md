@@ -20,7 +20,7 @@ This page separates landed code from roadmap-only concepts. No Windows build or 
 
 ## Additional scripting foundation\n
 - Native-call scripting runtime in `xwe_script`: thread-safe native registry, named registration/unregistration, direct synchronous engine callback invocation, and a small line-oriented script executor.
-- Script literals currently support strings (with basic escapes), booleans, null, integers, and floating-point values; script lines invoke registered native names with positional arguments.
+- Custom XWS syntax: `let name = literal;` declarations and `native Engine.Function(args);` direct native calls; local variables can be passed as arguments. Literals support strings (basic escapes), booleans, null, integers, and floating-point values.
 \n## Not implemented yet
 
 - Entity hierarchy, reflection, archetype ECS, systems scheduler.
