@@ -1,6 +1,7 @@
 #include "XWe/Scripting/EngineScriptSDK.hpp"
 #include <cassert>
 #include <string>
+#include <stdexcept>
 #include <vector>
 
 int main()
