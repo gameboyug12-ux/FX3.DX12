@@ -129,6 +129,17 @@ if(XWE_BUILD_ENGINE)
         COMMENT "Creating legacy xwe_engine.dll compatibility copy"
         VERBATIM)
 
+    # Native-call script runtime. Game scripts invoke registered engine natives by name.
+    add_library(xwe_script SHARED src/scripting/NativeRegistry.cpp)
+    target_include_directories(xwe_script PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_script PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_SCRIPT_BUILD)
+    target_compile_features(xwe_script PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_script PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
     add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
     target_include_directories(xwe_render PUBLIC
@@ -198,7 +209,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwe_gameplay xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwe_gameplay xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
