@@ -2,6 +2,7 @@
 
 // Public umbrella header for the native C++ Engine SDK.
 #include "XWe/SDK/EngineSDK.hpp"
+#include "XWe/SDK/CApi.h"
 #include "XWe/SDK/ModuleExports.hpp"
 #include "XWe/Gameplay/World.hpp"
 #include "XWe/Gameplay/Transform.hpp"
