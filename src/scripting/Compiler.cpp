@@ -2,6 +2,7 @@
 #include <charconv>
 #include <cctype>
 #include <stdexcept>
+#include <utility>
 #include <unordered_map>
 
 namespace XWe::Scripting
