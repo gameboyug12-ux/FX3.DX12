@@ -136,7 +136,7 @@ namespace XWe
                 try
                 {
                     NativeMethods.GetLoadedModuleName(Handle, (UIntPtr)i, buffer, (UIntPtr)bytes);
-                    result.Add(Marshal.PtrToStringAnsi(buffer) ?? string.Empty);
+                    result.Add(ReadUtf8(buffer, (int)bytes - 1));
                 }
                 finally { Marshal.FreeHGlobal(buffer); }
             }
@@ -182,11 +182,11 @@ namespace XWe
         private static void ThrowIfFailed(NativeSdkStatus status, IntPtr error)
         {
             if (status == NativeSdkStatus.Ok) return;
-            string message = error == IntPtr.Zero ? "Native SDK operation failed." : Marshal.PtrToStringAnsi(error);
+            string message = error == IntPtr.Zero ? "Native SDK operation failed." : ReadUtf8(error, ErrorBufferSize);
             throw new NativeSdkException(status, string.IsNullOrEmpty(message) ? status.ToString() : message);
         }
 
-        private static void WithUtf8(string value, Action<IntPtr> action)
+        private static string ReadUtf8(IntPtr pointer, int maximumBytes)\n        {\n            int length = 0;\n            while (length < maximumBytes && Marshal.ReadByte(pointer, length) != 0) ++length;\n            byte[] bytes = new byte[length];\n            if (length != 0) Marshal.Copy(pointer, bytes, 0, length);\n            return System.Text.Encoding.UTF8.GetString(bytes);\n        }\n\n        private static void WithUtf8(string value, Action<IntPtr> action)
         {
             byte[] bytes = System.Text.Encoding.UTF8.GetBytes(value + "\0");
             IntPtr memory = Marshal.AllocHGlobal(bytes.Length);
