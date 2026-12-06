@@ -3,6 +3,8 @@
 #include <cstring>
 #include <limits>
 #include <stdexcept>
+#include <type_traits>
+#include <utility>
 
 namespace XWe::Scripting
 {
@@ -72,7 +74,7 @@ namespace
 std::vector<std::uint8_t> XwbModule::Serialize(const BytecodeModule& module)
 {
     if (module.formatVersion != 1) throw std::runtime_error("Unsupported XWB version for serialization.");
-    if (module.constants.size() > 1'000'000 || module.instructions.size() > 4'000'000)
+    if (module.localCount > 65'536 || module.constants.size() > 1'000'000 || module.instructions.size() > 4'000'000)
         throw std::runtime_error("Module exceeds XWB serialization limits.");
 
     Writer writer;
