@@ -66,8 +66,17 @@ void World::Clear() {
     for (auto& entry : storages_) {
         entry.second->Clear();
     }
-    slots_.clear();
+
     free_indices_.clear();
+    for (std::uint32_t index = 0; index < slots_.size(); ++index) {
+        Slot& slot = slots_[index];
+        slot.alive = false;
+        ++slot.generation;
+        if (slot.generation == 0) {
+            slot.generation = 1;
+        }
+        free_indices_.push_back(index);
+    }
     alive_count_ = 0;
 }
 
