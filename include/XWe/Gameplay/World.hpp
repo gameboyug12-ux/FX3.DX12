@@ -2,6 +2,9 @@
 
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
+#include <typeinfo>
+#include <vector>
 #include <typeindex>
 #include <unordered_map>
 #include <utility>
