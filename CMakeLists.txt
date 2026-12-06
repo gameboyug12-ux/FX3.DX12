@@ -109,6 +109,17 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_dx PUBLIC cxx_std_20)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
+    # Public native C++ SDK: module ABI, DLL loader and engine service registry.
+    add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp)
+    target_include_directories(xwe_sdk PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_sdk PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_SDK_BUILD)
+    target_compile_features(xwe_sdk PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_sdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     add_library(xwe_core SHARED src/xwe_application.cpp)
     target_include_directories(xwe_core PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -225,7 +236,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwe_gameplay xwe_script xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_render xwe_gameplay xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
