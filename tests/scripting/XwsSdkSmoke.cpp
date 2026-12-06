@@ -1,7 +1,7 @@
 #include "XWe/Scripting/EngineScriptSDK.hpp"
-#include <cassert>
-#include <string>
+#include <cstdint>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 int main()
@@ -10,19 +10,25 @@ int main()
     NativeRegistry registry;
     std::int64_t configuredEnemies = 0;
     bool missionStarted = false;
+    bool callbacksValid = true;
 
-    assert(registry.Register("Mission.SetEnemyCount", [&](std::span<const ScriptValue> args)
+    if (!registry.Register("Mission.SetEnemyCount", [&](std::span<const ScriptValue> args)
     {
-        assert(args.size() == 1);
+        if (args.size() != 1 || !std::holds_alternative<std::int64_t>(args[0]))
+        {
+            callbacksValid = false;
+            return ScriptValue{};
+        }
         configuredEnemies = std::get<std::int64_t>(args[0]);
         return ScriptValue{};
-    }));
-    assert(registry.Register("Mission.Start", [&](std::span<const ScriptValue> args)
+    })) return 1;
+
+    if (!registry.Register("Mission.Start", [&](std::span<const ScriptValue> args)
     {
-        assert(args.empty());
+        if (!args.empty()) callbacksValid = false;
         missionStarted = true;
         return ScriptValue{};
-    }));
+    })) return 2;
 
     EngineScriptSDK sdk(registry);
     const std::string source =
@@ -32,17 +38,14 @@ int main()
 
     std::string error;
     const auto bytes = sdk.CompileToXwb(source, error);
-    assert(!bytes.empty());
-    assert(error.empty());
+    if (bytes.empty() || !error.empty()) return 3;
 
     const auto result = sdk.ExecuteXwb(bytes);
-    assert(result.success);
-    assert(configuredEnemies == 12);
-    assert(missionStarted);
+    if (!result.success || !callbacksValid || configuredEnemies != 12 || !missionStarted) return 4;
 
     auto corrupted = bytes;
     corrupted[0] = 'Z';
     const auto badResult = sdk.ExecuteXwb(corrupted);
-    assert(!badResult.success);
+    if (badResult.success) return 5;
     return 0;
 }
