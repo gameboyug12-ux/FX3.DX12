@@ -137,6 +137,17 @@ if(XWE_BUILD_ENGINE)
         ${FX3_COMMON_DEFINITIONS} XWE_RENDER_BUILD)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
 
+    # Gameplay foundation: renderer-independent world/entity/component runtime.
+    add_library(xwe_gameplay SHARED src/gameplay/World.cpp)
+    target_include_directories(xwe_gameplay
+        PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_gameplay PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_GAMEPLAY_BUILD)
+    target_compile_features(xwe_gameplay PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     option(XWE_BUILD_VULKAN_BACKEND "Build the Vulkan backend when the Vulkan SDK is available" ON)
     if(XWE_BUILD_VULKAN_BACKEND)
         find_package(Vulkan QUIET)
@@ -175,7 +186,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwe_gameplay xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
