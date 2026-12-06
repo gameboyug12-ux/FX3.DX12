@@ -1,4 +1,5 @@
 #include "XWe/SDK/EngineSDK.hpp"
+#include "XWe/SDK/CApi.h"
 
 int main()
 {
