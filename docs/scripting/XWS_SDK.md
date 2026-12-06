@@ -43,7 +43,7 @@ else {
 - Literals: quoted strings (basic escapes), booleans, null, signed integers and floating point
 - `//` line comments
 
-This first compiler version intentionally does not implement arithmetic expressions, conditionals, loops, user-defined functions, async/events, imports, or debugging symbols. It emits source line numbers per instruction for VM error reporting. The older `ScriptRuntime::Execute` text executor remains for compatibility; new engine integrations should use `EngineScriptSDK`.
+This first compiler version intentionally does not implement arithmetic expressions, conditionals, loops, user-defined functions, async/events, imports, or debugging symbols. It emits source line numbers per instruction for VM error reporting. `ScriptRuntime::Execute` remains as a compatibility facade, but it now routes source through the same compiler and VM. New engine integrations should use `EngineScriptSDK` to compile/save XWB artifacts and execute precompiled bytecode.
 
 ## XWB binary format v1
 
