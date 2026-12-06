@@ -6,7 +6,11 @@ The native Engine SDK is the public C++ integration layer for the engine DLL eco
 
 - `xwe_sdk.dll`: module host, DLL ABI validation and service registry
 - `include/XWe/SDK.hpp`: public umbrella header
-- `include/XWe/SDK/EngineSDK.hpp`: module ABI, service interface and host API
+- `include/XWe/SDK/EngineSDK.hpp`: C++ module ABI, service interface and host API
+- `include/XWe/SDK/CApi.h`: stable C ABI for P/Invoke and other foreign-language consumers
+- `src/sdk/CApi.cpp`: exception-contained C ABI implementation
+- `managed/XWe.CS/NativeSdk.cs`: .NET SafeHandle/PInvoke facade
+- `docs/sdk/XWE_CSHARP_ABI.md`: managed interop contract and scope
 - `include/XWe/SDK/ModuleExports.hpp`: standard plugin export macro
 - Existing subsystem headers (Gameplay, Input, Camera, Physics and Scripting) are included by the umbrella header.
 
@@ -47,7 +51,7 @@ The host checks required exports and ABI version, invokes factory/initialize, tr
 
 ## Important ABI guidance
 
-This is a C++ plugin ABI and therefore assumes compatible compiler, CRT, architecture, build configuration and standard-library ABI across host and plugin. Do not pass ownership of STL containers or exceptions across independently built toolchain boundaries. Prefer opaque service interfaces and keep allocation/deallocation inside the owning module. For a stable third-party binary ABI across toolchains, a future C ABI or COM-style interface layer is required.
+This is a C++ plugin ABI and therefore assumes compatible compiler, CRT, architecture, build configuration and standard-library ABI across host and plugin. Do not pass ownership of STL containers or exceptions across independently built toolchain boundaries. Prefer opaque service interfaces and keep allocation/deallocation inside the owning module. For cross-toolchain and managed consumers, use the separately documented C ABI (`CApi.h`) rather than this C++ ABI. The C ABI currently covers the SDK host/module/service-registry operations; it is not a full typed wrapper for every engine subsystem.
 
 The current host does not yet implement dependency manifests/order, automatic discovery, hot reload, isolation, or per-module service ownership cleanup. Modules must unregister their own services in Shutdown. Existing engine DLLs are not automatically converted into loadable SDK plugins merely by being built; each must export the module ABI or be explicitly integrated as a built-in.
 
