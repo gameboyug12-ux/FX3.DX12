@@ -18,7 +18,10 @@ This page separates landed code from roadmap-only concepts. No Windows build or 
 - Renderer-agnostic physics query/interface contract.
 - Opt-in smoke test target: `-DXWE_BUILD_GAMEPLAY_TESTS=ON`.
 
-## Not implemented yet
+## Additional scripting foundation\n
+- Native-call scripting runtime in `xwe_script`: thread-safe native registry, named registration/unregistration, direct synchronous engine callback invocation, and a small line-oriented script executor.
+- Script literals currently support strings (with basic escapes), booleans, null, integers, and floating-point values; script lines invoke registered native names with positional arguments.
+\n## Not implemented yet
 
 - Entity hierarchy, reflection, archetype ECS, systems scheduler.
 - World/scene serialization and schema migration.
