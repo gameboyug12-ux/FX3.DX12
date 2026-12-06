@@ -23,7 +23,15 @@ This page separates landed code from roadmap-only concepts. No Windows build or 
 - XWS source subset: `let name = literal;` and `native Engine.Function(args);`; locals and literal arguments; strings (basic escapes), booleans, null, integers and floating-point values.
 - XWB v1 validates magic/version, constant tags, opcodes, table limits, truncation and trailing data; VM has instruction/local/native-argument limits and reports source lines.
 - Opt-in `XWE_BUILD_SCRIPT_TESTS` adds compiler → XWB roundtrip → VM/native-call smoke coverage. It has not been run in this environment.
-\n## Not implemented yet
+\n## Native C++ Engine SDK
+
+- Added the distinct `xwe_sdk.dll` target and public `XWe/SDK.hpp` umbrella header.
+- Added native plugin ABI contracts, DLL load/unload lifecycle, ABI version validation and named engine-service registry.
+- Added `XWE_BUILD_SDK_TESTS` opt-in smoke test for service registration/query/unregistration.
+- Dynamic module loading is available to DLLs exporting the documented module entry points; existing engine DLLs are not automatically plugin-enabled.
+- Dependency ordering, hot reload, isolation and service ownership cleanup remain future work. Windows/MSVC validation is pending.
+
+## Not implemented yet
 
 - Entity hierarchy, reflection, archetype ECS, systems scheduler.
 - World/scene serialization and schema migration.
