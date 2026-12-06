@@ -1,4 +1,6 @@
 #include "XWe/Scripting/EngineScriptSDK.hpp"
+#include <stdexcept>
+#include <string>
 
 namespace XWe::Scripting
 {
