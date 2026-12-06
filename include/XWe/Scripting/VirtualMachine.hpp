@@ -9,6 +9,7 @@ namespace XWe::Scripting
         std::uint64_t instructionBudget = 1'000'000;
         std::uint32_t maxLocals = 65'536;
         std::uint32_t maxArguments = 4'096;
+        std::uint32_t maxStackEntries = 1'000'000;
     };
 
     class XWE_SCRIPT_API XwsVirtualMachine
