@@ -9,20 +9,21 @@ namespace XWe::Scripting
 {
     namespace
     {
-        class LineParser
+        using Variables = std::unordered_map<std::string, ScriptValue>;
+
+        class Parser
         {
         public:
-            explicit LineParser(std::string_view text) : source(text) {}
+            Parser(std::string_view text, const Variables& scope) : source(text), variables(scope) {}
 
-            std::string ParseNativeName()
+            std::string Identifier()
             {
-                SkipWhitespace();
+                Skip();
                 const std::size_t start = position;
-
                 while (position < source.size())
                 {
-                    const char value = source[position];
-                    if (!std::isalnum(static_cast<unsigned char>(value)) && value != '_' && value != '.')
+                    const char c = source[position];
+                    if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '.')
                     {
                         break;
                     }
@@ -31,18 +32,68 @@ namespace XWe::Scripting
 
                 if (start == position)
                 {
-                    throw std::runtime_error("Expected native identifier.");
+                    throw std::runtime_error("Expected identifier.");
                 }
 
                 return std::string(source.substr(start, position - start));
             }
 
-            std::vector<ScriptValue> ParseArguments()
+            ScriptValue Value()
+            {
+                Skip();
+                if (position >= source.size())
+                {
+                    throw std::runtime_error("Expected value.");
+                }
+
+                if (source[position] == '"')
+                {
+                    return String();
+                }
+
+                const std::size_t start = position;
+                while (position < source.size() && source[position] != ',' && source[position] != ')'
+                    && source[position] != ';' && source[position] != '=')
+                {
+                    ++position;
+                }
+
+                std::string token(source.substr(start, position - start));
+                Trim(token);
+
+                if (token == "true") return true;
+                if (token == "false") return false;
+                if (token == "null") return std::monostate{};
+
+                std::int64_t integer = 0;
+                auto integerResult = std::from_chars(token.data(), token.data() + token.size(), integer);
+                if (integerResult.ec == std::errc{} && integerResult.ptr == token.data() + token.size())
+                {
+                    return integer;
+                }
+
+                double real = 0.0;
+                auto realResult = std::from_chars(token.data(), token.data() + token.size(), real);
+                if (realResult.ec == std::errc{} && realResult.ptr == token.data() + token.size())
+                {
+                    return real;
+                }
+
+                const auto variable = variables.find(token);
+                if (variable != variables.end())
+                {
+                    return variable->second;
+                }
+
+                throw std::runtime_error("Unknown variable or unsupported literal: " + token);
+            }
+
+            std::vector<ScriptValue> Arguments()
             {
                 std::vector<ScriptValue> values;
-                SkipWhitespace();
+                Skip();
                 Expect('(');
-                SkipWhitespace();
+                Skip();
 
                 if (Consume(')'))
                 {
@@ -52,14 +103,9 @@ namespace XWe::Scripting
 
                 while (true)
                 {
-                    values.push_back(ParseValue());
-                    SkipWhitespace();
-
-                    if (Consume(')'))
-                    {
-                        break;
-                    }
-
+                    values.push_back(Value());
+                    Skip();
+                    if (Consume(')')) break;
                     Expect(',');
                 }
 
@@ -67,112 +113,48 @@ namespace XWe::Scripting
                 return values;
             }
 
-        private:
-            ScriptValue ParseValue()
+            void AssignmentSeparator()
             {
-                SkipWhitespace();
-
-                if (position >= source.size())
-                {
-                    throw std::runtime_error("Expected argument value.");
-                }
-
-                if (source[position] == '"')
-                {
-                    return ParseString();
-                }
-
-                const std::size_t start = position;
-                while (position < source.size() && source[position] != ',' && source[position] != ')')
-                {
-                    ++position;
-                }
-
-                std::string token(source.substr(start, position - start));
-                Trim(token);
-
-                if (token == "true")
-                {
-                    return true;
-                }
-                if (token == "false")
-                {
-                    return false;
-                }
-                if (token == "null")
-                {
-                    return std::monostate{};
-                }
-
-                std::int64_t integer = 0;
-                const auto integerResult = std::from_chars(token.data(), token.data() + token.size(), integer);
-                if (integerResult.ec == std::errc{} && integerResult.ptr == token.data() + token.size())
-                {
-                    return integer;
-                }
-
-                double number = 0.0;
-                const auto numberResult = std::from_chars(token.data(), token.data() + token.size(), number);
-                if (numberResult.ec == std::errc{} && numberResult.ptr == token.data() + token.size())
-                {
-                    return number;
-                }
-
-                throw std::runtime_error("Unsupported literal: " + token);
-            }
-
-            std::string ParseString()
-            {
-                Expect('"');
-                std::string value;
-
-                while (position < source.size())
-                {
-                    const char character = source[position++];
-                    if (character == '"')
-                    {
-                        return value;
-                    }
-
-                    if (character == '\\' && position < source.size())
-                    {
-                        const char escaped = source[position++];
-                        if (escaped == 'n')
-                        {
-                            value.push_back('\n');
-                        }
-                        else if (escaped == 't')
-                        {
-                            value.push_back('\t');
-                        }
-                        else
-                        {
-                            value.push_back(escaped);
-                        }
-                        continue;
-                    }
-
-                    value.push_back(character);
-                }
-
-                throw std::runtime_error("Unterminated string literal.");
+                Skip();
+                Expect('=');
             }
 
             void Finish()
             {
-                SkipWhitespace();
-                if (Consume(';'))
-                {
-                    SkipWhitespace();
-                }
-
+                Skip();
+                Consume(';');
+                Skip();
                 if (position != source.size())
                 {
-                    throw std::runtime_error("Unexpected trailing characters.");
+                    throw std::runtime_error("Unexpected trailing tokens.");
                 }
             }
 
-            void SkipWhitespace()
+        private:
+            std::string String()
+            {
+                Expect('"');
+                std::string result;
+                while (position < source.size())
+                {
+                    const char c = source[position++];
+                    if (c == '"') return result;
+                    if (c == '\\' && position < source.size())
+                    {
+                        const char escaped = source[position++];
+                        if (escaped == 'n') result.push_back('\n');
+                        else if (escaped == 't') result.push_back('\t');
+                        else result.push_back(escaped);
+                    }
+                    else
+                    {
+                        result.push_back(c);
+                    }
+                }
+                throw std::runtime_error("Unterminated string.");
+            }
+
+            void Skip()
             {
                 while (position < source.size() && std::isspace(static_cast<unsigned char>(source[position])))
                 {
@@ -180,9 +162,9 @@ namespace XWe::Scripting
                 }
             }
 
-            bool Consume(char expected)
+            bool Consume(char c)
             {
-                if (position < source.size() && source[position] == expected)
+                if (position < source.size() && source[position] == c)
                 {
                     ++position;
                     return true;
@@ -190,11 +172,11 @@ namespace XWe::Scripting
                 return false;
             }
 
-            void Expect(char expected)
+            void Expect(char c)
             {
-                if (!Consume(expected))
+                if (!Consume(c))
                 {
-                    throw std::runtime_error(std::string("Expected '") + expected + "'.");
+                    throw std::runtime_error(std::string("Expected '") + c + "'.");
                 }
             }
 
@@ -206,23 +188,19 @@ namespace XWe::Scripting
                     value.clear();
                     return;
                 }
-
                 const auto last = value.find_last_not_of(" \t\r\n");
                 value = value.substr(first, last - first + 1);
             }
 
             std::string_view source;
+            const Variables& variables;
             std::size_t position = 0;
         };
     }
 
     bool NativeRegistry::Register(std::string name, NativeFunction function)
     {
-        if (name.empty() || !function)
-        {
-            return false;
-        }
-
+        if (name.empty() || !function) return false;
         std::unique_lock lock(mutex);
         return natives.emplace(std::move(name), std::move(function)).second;
     }
@@ -242,7 +220,6 @@ namespace XWe::Scripting
     ScriptValue NativeRegistry::Invoke(std::string_view name, std::span<const ScriptValue> arguments) const
     {
         NativeFunction function;
-
         {
             std::shared_lock lock(mutex);
             const auto iterator = natives.find(std::string(name));
@@ -252,7 +229,6 @@ namespace XWe::Scripting
             }
             function = iterator->second;
         }
-
         return function(arguments);
     }
 
@@ -261,6 +237,7 @@ namespace XWe::Scripting
     ScriptResult ScriptRuntime::Execute(std::string_view source) const
     {
         ScriptResult result;
+        Variables variables;
         std::size_t lineNumber = 0;
         std::size_t lineStart = 0;
 
@@ -268,20 +245,35 @@ namespace XWe::Scripting
         {
             ++lineNumber;
             const std::size_t lineEnd = source.find('\n', lineStart);
-            const std::size_t length = lineEnd == std::string_view::npos
-                ? source.size() - lineStart
-                : lineEnd - lineStart;
-            const std::string_view line = source.substr(lineStart, length);
+            const std::size_t length = lineEnd == std::string_view::npos ? source.size() - lineStart : lineEnd - lineStart;
+            std::string_view line = source.substr(lineStart, length);
             const std::size_t first = line.find_first_not_of(" \t\r");
 
             if (first != std::string_view::npos && !line.substr(first).starts_with("//"))
             {
                 try
                 {
-                    LineParser parser(line.substr(first));
-                    const std::string nativeName = parser.ParseNativeName();
-                    const std::vector<ScriptValue> arguments = parser.ParseArguments();
-                    result.returnValue = registry.Invoke(nativeName, arguments);
+                    line = line.substr(first);
+                    if (line.starts_with("let "))
+                    {
+                        Parser parser(line.substr(4), variables);
+                        const std::string variableName = parser.Identifier();
+                        parser.AssignmentSeparator();
+                        const ScriptValue value = parser.Value();
+                        parser.Finish();
+                        variables[variableName] = value;
+                    }
+                    else if (line.starts_with("native "))
+                    {
+                        Parser parser(line.substr(7), variables);
+                        const std::string nativeName = parser.Identifier();
+                        const std::vector<ScriptValue> arguments = parser.Arguments();
+                        result.returnValue = registry.Invoke(nativeName, arguments);
+                    }
+                    else
+                    {
+                        throw std::runtime_error("Expected 'let' declaration or 'native' call.");
+                    }
                 }
                 catch (const std::exception& exception)
                 {
@@ -292,11 +284,7 @@ namespace XWe::Scripting
                 }
             }
 
-            if (lineEnd == std::string_view::npos)
-            {
-                break;
-            }
-
+            if (lineEnd == std::string_view::npos) break;
             lineStart = lineEnd + 1;
         }
 
