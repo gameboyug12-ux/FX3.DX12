@@ -65,6 +65,7 @@ namespace
                 start = i + 1;
             }
         }
+        if (quoted) throw std::runtime_error("Unterminated string in argument list.");
         const auto tail = Trim(std::string(text.substr(start)));
         if (!tail.empty()) result.push_back(tail);
         else if (!result.empty()) throw std::runtime_error("Empty argument.");
@@ -75,6 +76,11 @@ namespace
 CompileResult XwsCompiler::Compile(std::string_view source) const
 {
     CompileResult result;
+    if (source.size() > 16 * 1024 * 1024)
+    {
+        result.message = "XWS source exceeds the 16 MiB compiler limit.";
+        return result;
+    }
     std::unordered_map<std::string, std::uint32_t> locals;
     auto addConstant = [&](ScriptValue value) -> std::uint32_t
     {
@@ -103,7 +109,7 @@ CompileResult XwsCompiler::Compile(std::string_view source) const
                     const auto eq = line.find('=');
                     if (eq == std::string::npos) throw std::runtime_error("Expected '=' in local declaration.");
                     const std::string name = Trim(line.substr(4, eq - 4));
-                    if (name.empty() || !std::isalpha(static_cast<unsigned char>(name[0])) && name[0] != '_')
+                    if (name.empty() || (!std::isalpha(static_cast<unsigned char>(name[0])) && name[0] != '_'))
                         throw std::runtime_error("Invalid local identifier.");
                     for (char c : name)
                         if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_')
@@ -119,6 +125,8 @@ CompileResult XwsCompiler::Compile(std::string_view source) const
                         locals.emplace(name, localIndex);
                     }
                     else localIndex = existing->second;
+                    if (locals.size() > 65'536)
+                        throw std::runtime_error("XWS local variable count exceeds VM limit.");
 
                     const auto variable = locals.find(rhs);
                     if (variable != locals.end())
@@ -137,6 +145,24 @@ CompileResult XwsCompiler::Compile(std::string_view source) const
                         throw std::runtime_error("Expected native function call with parentheses.");
                     const std::string nativeName = Trim(call.substr(0, open));
                     if (nativeName.empty()) throw std::runtime_error("Native function name is empty.");
+                    if (!Trim(call.substr(close + 1)).empty())
+                        throw std::runtime_error("Unexpected tokens after native call.");
+                    bool previousDot = true;
+                    for (char c : nativeName)
+                    {
+                        if (c == '.')
+                        {
+                            if (previousDot) throw std::runtime_error("Malformed native function name.");
+                            previousDot = true;
+                        }
+                        else
+                        {
+                            if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_')
+                                throw std::runtime_error("Malformed native function name.");
+                            previousDot = false;
+                        }
+                    }
+                    if (previousDot) throw std::runtime_error("Native function name cannot end with a dot.");
                     const auto args = SplitArguments(std::string_view(call).substr(open + 1, close - open - 1));
                     for (const auto& arg : args)
                     {
@@ -162,6 +188,11 @@ CompileResult XwsCompiler::Compile(std::string_view source) const
         offset = end + 1;
     }
 
+    if (result.module.constants.size() > 1'000'000 || result.module.instructions.size() > 4'000'000)
+    {
+        result.message = "Compiled XWS exceeds bytecode table limits.";
+        return result;
+    }
     result.module.localCount = static_cast<std::uint32_t>(locals.size());
     emit(OpCode::Halt, 0, 0, static_cast<std::uint32_t>(lineNo));
     result.success = true;
