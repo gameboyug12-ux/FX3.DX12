@@ -110,7 +110,7 @@ if(XWE_BUILD_ENGINE)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
     # Public native C++ SDK: module ABI, DLL loader and engine service registry.
-    add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp)
+    add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
     target_include_directories(xwe_sdk PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_sdk PRIVATE
