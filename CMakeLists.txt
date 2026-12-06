@@ -167,6 +167,17 @@ if(XWE_BUILD_ENGINE)
         add_test(NAME xwe_script_sdk_smoke COMMAND xwe_script_smoke)
     endif()
 
+    option(XWE_BUILD_SDK_TESTS "Build native Engine SDK smoke test" OFF)
+    if(XWE_BUILD_SDK_TESTS)
+        enable_testing()
+        add_executable(xwe_sdk_smoke tests/sdk/EngineSDKSmoke.cpp)
+        target_include_directories(xwe_sdk_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_sdk_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_sdk_smoke PRIVATE xwe_sdk)
+        add_test(NAME xwe_native_sdk_smoke COMMAND xwe_sdk_smoke)
+    endif()
+
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
     add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
     target_include_directories(xwe_render PUBLIC
@@ -236,7 +247,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_render xwe_gameplay xwe_script xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
