@@ -27,6 +27,11 @@ ScriptResult XwsVirtualMachine::Execute(const BytecodeModule& module) const
         result.message = "Module local count exceeds VM limit.";
         return result;
     }
+    if (module.constants.size() > 1'000'000 || module.instructions.size() > 4'000'000)
+    {
+        result.message = "Module table size exceeds VM safety limits.";
+        return result;
+    }
     locals.resize(module.localCount);
 
     auto fail = [&](std::uint32_t line, const std::string& message)
@@ -51,11 +56,15 @@ ScriptResult XwsVirtualMachine::Execute(const BytecodeModule& module) const
             case OpCode::LoadConstant:
                 if (instruction.operand >= module.constants.size())
                     throw std::runtime_error("Constant index out of range.");
+                if (stack.size() >= options.maxStackEntries)
+                    throw std::runtime_error("VM operand stack limit exceeded.");
                 stack.push_back(module.constants[instruction.operand]);
                 break;
             case OpCode::LoadLocal:
                 if (instruction.operand >= locals.size())
                     throw std::runtime_error("Local index out of range.");
+                if (stack.size() >= options.maxStackEntries)
+                    throw std::runtime_error("VM operand stack limit exceeded.");
                 stack.push_back(locals[instruction.operand]);
                 break;
             case OpCode::StoreLocal:
@@ -82,6 +91,8 @@ ScriptResult XwsVirtualMachine::Execute(const BytecodeModule& module) const
                     stack.pop_back();
                 }
                 result.returnValue = registry.Invoke(*name, args);
+                if (stack.size() >= options.maxStackEntries)
+                    throw std::runtime_error("VM operand stack limit exceeded.");
                 stack.push_back(result.returnValue);
                 break;
             }
