@@ -226,6 +226,17 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    option(XWE_BUILD_EDITOR "Build the FX3 UE-style editor shell" ON)
+    if(XWE_BUILD_EDITOR)
+        add_executable(xwe_editor WIN32 tools/editor/main.cpp)
+        target_compile_definitions(xwe_editor PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_editor PRIVATE cxx_std_20)
+        target_link_libraries(xwe_editor PRIVATE user32 gdi32)
+        if(MSVC)
+            target_compile_options(xwe_editor PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        endif()
+    endif()
+
     option(XWE_BUILD_PHYSICS_TESTS "Build custom physics object registry smoke test" OFF)
     if(XWE_BUILD_PHYSICS_TESTS)
         enable_testing()
@@ -287,7 +298,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_script xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
