@@ -7,7 +7,7 @@ int main() {
     XWe::Physics::PhysicsObjectDesc desc;
     const auto first = registry.Create(desc);
     assert(registry.IsAlive(first));
-    assert(registry.ActiveCount() == 1);
+    assert(registry.ActiveCount() == 1);\n    const auto gpu_snapshot = registry.BuildGpuBodySnapshot();\n    assert(gpu_snapshot.size() == 1);\n    assert(gpu_snapshot[0].inverse_mass == 1.0f);\n    assert(gpu_snapshot[0].radius > 0.0f);
 
     auto* state = registry.GetState(first);
     assert(state != nullptr);
