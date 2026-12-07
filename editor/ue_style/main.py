@@ -4,6 +4,13 @@ from __future__ import annotations
 import json
 import pathlib
 import sys
+
+# Support both the documented package launch and direct execution of this file.
+# Without this bootstrap, running main.py by path fails on its relative imports.
+if not __package__:
+    _repo_root = pathlib.Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(_repo_root))
+    __package__ = "editor.ue_style"
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
