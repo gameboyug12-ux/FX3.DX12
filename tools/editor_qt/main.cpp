@@ -7,6 +7,12 @@
 #include <filesystem>
 #include <memory>
 #include <QApplication>
+#include <QMenu>
+#include <QFileInfo>
+#include <QFile>
+#include <QStyle>
+#include <QKeySequence>
+#include <functional>
 #include <QMainWindow>
 #include <QDockWidget>
 #include <QTreeWidget>
