@@ -1,23 +1,137 @@
-"""Native D3D12 viewport hosted directly by a PySide6 QWidget HWND.
+"""ModernGL scene preview hosted in a Qt OpenGL widget.
 
-The widget deliberately does not fall back to the old Qt-painted scene mock-up.
-If xwe_dx.dll is unavailable, it displays a clear runtime/build status message.
+This is a stable Python viewport fallback while the native D3D12 embedding
+path is being brought up. It renders the editor's actual SceneDocument actors.
 """
 from __future__ import annotations
 
-import ctypes
-import os
-import pathlib
+import math
+import struct
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QPainter, QColor, QFont
-from PySide6.QtWidgets import QWidget
+from PySide6.QtOpenGLWidgets import QOpenGLWidget
+
+try:
+    import moderngl
+except ImportError:  # show a useful message rather than breaking editor startup
+    moderngl = None
 
 
-_ERROR_CAPACITY = 1024
+_VERTEX_SHADER = """
+#version 330
+in vec3 in_position;
+in vec3 in_color;
+uniform mat4 u_mvp;
+out vec3 v_color;
+void main() {
+    gl_Position = u_mvp * vec4(in_position, 1.0);
+    v_color = in_color;
+}
+"""
+_FRAGMENT_SHADER = """
+#version 330
+in vec3 v_color;
+out vec4 frag_color;
+void main() { frag_color = vec4(v_color, 1.0); }
+"""
 
 
-class EditorViewport(QWidget):
+def _identity():
+    return [1.0 if r == c else 0.0 for c in range(4) for r in range(4)]
+
+
+def _mul(a, b):
+    # Column-major matrices: result = a * b
+    out = [0.0] * 16
+    for c in range(4):
+        for r in range(4):
+            out[c * 4 + r] = sum(a[k * 4 + r] * b[c * 4 + k] for k in range(4))
+    return out
+
+
+def _translation(x, y, z):
+    m = _identity()
+    m[12], m[13], m[14] = x, y, z
+    return m
+
+
+def _scale(x, y, z):
+    m = _identity()
+    m[0], m[5], m[10] = x, y, z
+    return m
+
+
+def _rotation_xyz(rx, ry, rz):
+    x, y, z = (math.radians(v) for v in (rx, ry, rz))
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    mx = _identity(); mx[5], mx[6], mx[9], mx[10] = cx, sx, -sx, cx
+    my = _identity(); my[0], my[2], my[8], my[10] = cy, -sy, sy, cy
+    mz = _identity(); mz[0], mz[1], mz[4], mz[5] = cz, sz, -sz, cz
+    return _mul(_mul(mz, my), mx)
+
+
+def _perspective(fov, aspect, near, far):
+    f = 1.0 / math.tan(fov / 2.0)
+    m = [0.0] * 16
+    m[0] = f / max(aspect, 0.001)
+    m[5] = f
+    m[10] = (far + near) / (near - far)
+    m[11] = -1.0
+    m[14] = (2.0 * far * near) / (near - far)
+    return m
+
+
+def _look_at(eye, target, up=(0.0, 1.0, 0.0)):
+    def norm(v):
+        n = math.sqrt(sum(a*a for a in v)) or 1.0
+        return tuple(a/n for a in v)
+    def cross(a, b):
+        return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+    f = norm(tuple(target[i]-eye[i] for i in range(3)))
+    s = norm(cross(f, up))
+    u = cross(s, f)
+    # Column-major storage
+    return [
+        s[0], u[0], -f[0], 0,
+        s[1], u[1], -f[1], 0,
+        s[2], u[2], -f[2], 0,
+        -sum(s[i]*eye[i] for i in range(3)),
+        -sum(u[i]*eye[i] for i in range(3)),
+        sum(f[i]*eye[i] for i in range(3)), 1,
+    ]
+
+
+def _cube_vertices():
+    # Six independently colored faces, two triangles each.
+    faces = [
+        ((1,0,0), [(1,-1,-1),(1,1,-1),(1,1,1),(1,-1,1)]),
+        ((0.78,0.25,0.22), [(-1,-1,1),(-1,1,1),(-1,1,-1),(-1,-1,-1)]),
+        ((0.35,0.72,0.42), [(-1,1,-1),(-1,1,1),(1,1,1),(1,1,-1)]),
+        ((0.28,0.55,0.32), [(-1,-1,1),(-1,-1,-1),(1,-1,-1),(1,-1,1)]),
+        ((0.38,0.62,0.92), [(1,-1,1),(1,1,1),(-1,1,1),(-1,-1,1)]),
+        ((0.25,0.42,0.72), [(-1,-1,-1),(-1,1,-1),(1,1,-1),(1,-1,-1)]),
+    ]
+    data = []
+    for color, q in faces:
+        for idx in (0,1,2,0,2,3):
+            data.extend((*q[idx], *color))
+    return struct.pack(f"{len(data)}f", *data)
+
+
+def _grid_vertices(extent=12, step=1):
+    data = []
+    for n in range(-extent, extent + 1, step):
+        c = (0.23, 0.27, 0.32) if n else (0.42, 0.48, 0.56)
+        data.extend((-extent, 0, n, *c, extent, 0, n, *c))
+        data.extend((n, 0, -extent, *c, n, 0, extent, *c))
+    # RGB axis guides
+    data.extend((-extent,0,0,0.85,0.25,0.25, extent,0,0,0.85,0.25,0.25))
+    data.extend((0,0,-extent,0.25,0.45,0.95, 0,0,extent,0.25,0.45,0.95))
+    return struct.pack(f"{len(data)}f", *data)
+
+
+class EditorViewport(QOpenGLWidget):
     objectPicked = Signal(str)
     cameraChanged = Signal()
     runtimeError = Signal(str)
@@ -29,147 +143,65 @@ class EditorViewport(QWidget):
         self.show_grid = True
         self.show_axes = True
         self.show_bounds = True
-        self._dll = None
-        self._native_handle = None
-        self._error = "D3D12 viewport is waiting for xwe_dx.dll"
-        self._last_size = (0, 0)
-        self.setAttribute(Qt.WidgetAttribute.WA_NativeWindow, True)
-        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+        self._ctx = self._program = self._cube_vao = self._grid_vao = None
+        self._cube_buffer = self._grid_buffer = None
+        self._error = "" if moderngl else "ModernGL is missing. Install with: python -m pip install moderngl"
+        self._initialized = False
         self.setMinimumSize(500, 360)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._timer = QTimer(self)
         self._timer.setInterval(16)
-        self._timer.timeout.connect(self._render_frame)
+        self._timer.timeout.connect(self.update)
+        self._timer.start()
 
-    def _dll_candidates(self):
-        override = os.environ.get("FX3_DX12_DLL")
-        if override:
-            yield pathlib.Path(override)
-        root = pathlib.Path(__file__).resolve().parents[2]
-        yield root / "build" / "engine" / "xwe_dx.dll"
-        yield root / "build" / "engine" / "Release" / "xwe_dx.dll"
-        yield root / "engine" / "xwe_dx.dll"
-
-    def _load_runtime(self):
-        if self._dll is not None:
-            return self._dll
-        if os.name != "nt":
-            raise RuntimeError("The native FX3 viewport requires Windows and Direct3D 12")
-        failures = []
-        for candidate in self._dll_candidates():
-            if not candidate.is_file():
-                continue
-            try:
-                dll = ctypes.WinDLL(str(candidate))
-                dll.XWeEditorViewportCreate.argtypes = [
-                    ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint, ctypes.c_int,
-                    ctypes.c_char_p, ctypes.c_uint,
-                ]
-                dll.XWeEditorViewportCreate.restype = ctypes.c_void_p
-                dll.XWeEditorViewportRender.argtypes = [
-                    ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint,
-                ]
-                dll.XWeEditorViewportRender.restype = ctypes.c_int
-                dll.XWeEditorViewportResize.argtypes = [
-                    ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint,
-                    ctypes.c_char_p, ctypes.c_uint,
-                ]
-                dll.XWeEditorViewportResize.restype = ctypes.c_int
-                dll.XWeEditorViewportDestroy.argtypes = [ctypes.c_void_p]
-                dll.XWeEditorViewportDestroy.restype = None
-                self._dll = dll
-                return dll
-            except (OSError, AttributeError) as exc:
-                failures.append(f"{candidate}: {exc}")
-        detail = "; ".join(failures) if failures else "xwe_dx.dll was not found"
-        raise RuntimeError(
-            f"{detail}. Build the xwe_dx target and set FX3_DX12_DLL if it is outside build/engine."
-        )
-
-    def showEvent(self, event):
-        super().showEvent(event)
-        QTimer.singleShot(0, self._start_native_viewport)
-
-    def _start_native_viewport(self):
-        if self._native_handle or not self.isVisible():
-            return
-        # Native D3D12 initialization currently causes an unhandled Windows
-        # STATUS_BREAKPOINT in some runtime configurations. Keep the editor
-        # usable by default and make native viewport startup opt-in.
-        if os.environ.get("FX3_ENABLE_NATIVE_VIEWPORT", "").strip() != "1":
-            self._error = (
-                "Native D3D12 viewport is disabled for stability. "
-                "Set FX3_ENABLE_NATIVE_VIEWPORT=1 to opt in."
-            )
-            self.update()
+    def initializeGL(self):
+        if moderngl is None:
             return
         try:
-            dll = self._load_runtime()
-            ratio = self.devicePixelRatioF()
-            width = max(1, round(self.width() * ratio))
-            height = max(1, round(self.height() * ratio))
-            error = ctypes.create_string_buffer(_ERROR_CAPACITY)
-            handle = dll.XWeEditorViewportCreate(
-                ctypes.c_void_p(int(self.winId())), width, height, 0,
-                error, _ERROR_CAPACITY,
-            )
-            if not handle:
-                raise RuntimeError(error.value.decode("utf-8", errors="replace") or
-                                   "D3D12 viewport initialization failed")
-            self._native_handle = handle
-            self._last_size = (width, height)
+            self._ctx = moderngl.create_context()
+            self._ctx.enable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
+            self._ctx.front_face = "ccw"
+            self._ctx.cull_face = "back"
+            self._program = self._ctx.program(vertex_shader=_VERTEX_SHADER, fragment_shader=_FRAGMENT_SHADER)
+            self._cube_buffer = self._ctx.buffer(_cube_vertices())
+            self._cube_vao = self._ctx.vertex_array(self._program, [(self._cube_buffer, "3f 3f", "in_position", "in_color")])
+            self._grid_buffer = self._ctx.buffer(_grid_vertices())
+            self._grid_vao = self._ctx.vertex_array(self._program, [(self._grid_buffer, "3f 3f", "in_position", "in_color")])
+            self._initialized = True
             self._error = ""
-            self._timer.start()
-            self.update()
         except Exception as exc:
-            self._error = str(exc)
+            self._error = f"ModernGL initialization failed: {exc}"
             self.runtimeError.emit(self._error)
-            self.update()
 
-    def _render_frame(self):
-        if not self._native_handle or not self._dll:
+    def paintGL(self):
+        if not self._initialized:
             return
-        error = ctypes.create_string_buffer(_ERROR_CAPACITY)
-        if not self._dll.XWeEditorViewportRender(
-            self._native_handle, error, _ERROR_CAPACITY
-        ):
-            self._timer.stop()
-            self._error = error.value.decode("utf-8", errors="replace")
+        try:
+            self._ctx.viewport = (0, 0, max(1, self.width()), max(1, self.height()))
+            self._ctx.clear(0.075, 0.09, 0.115, 1.0, depth=1.0)
+            aspect = max(1, self.width()) / max(1, self.height())
+            projection = _perspective(math.radians(45), aspect, 0.1, 250.0)
+            view = _look_at((8.5, 7.0, -11.5), (0, 0.8, 0))
+            vp = _mul(projection, view)
+            if self.show_grid:
+                self._program["u_mvp"].write(struct.pack("16f", *vp))
+                self._grid_vao.render(mode=moderngl.LINES)
+            for obj in getattr(self.scene, "objects", []):
+                if not getattr(obj, "visible", True):
+                    continue
+                pos = getattr(obj, "position", (0,0,0))
+                rot = getattr(obj, "rotation", (0,0,0))
+                scl = getattr(obj, "scale", (1,1,1))
+                # Camera/light icons are deliberately smaller than mesh actors.
+                factor = 0.42 if obj.kind in ("Camera", "DirectionalLight", "PointLight", "SpotLight") else 1.0
+                model = _mul(_translation(*pos), _mul(_rotation_xyz(*rot), _scale(*(v*factor for v in scl))))
+                mvp = _mul(vp, model)
+                self._program["u_mvp"].write(struct.pack("16f", *mvp))
+                self._cube_vao.render(mode=moderngl.TRIANGLES)
+        except Exception as exc:
+            self._error = f"Viewport rendering error: {exc}"
             self.runtimeError.emit(self._error)
-            self.update()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if not self._native_handle or not self._dll:
-            return
-        ratio = self.devicePixelRatioF()
-        width = max(1, round(event.size().width() * ratio))
-        height = max(1, round(event.size().height() * ratio))
-        if (width, height) == self._last_size:
-            return
-        error = ctypes.create_string_buffer(_ERROR_CAPACITY)
-        if self._dll.XWeEditorViewportResize(
-            self._native_handle, width, height, error, _ERROR_CAPACITY
-        ):
-            self._last_size = (width, height)
-        else:
-            self._error = error.value.decode("utf-8", errors="replace")
-            self.runtimeError.emit(self._error)
-            self.update()
-
-    def closeEvent(self, event):
-        self._release_native_viewport()
-        super().closeEvent(event)
-
-    def hideEvent(self, event):
-        self._release_native_viewport()
-        super().hideEvent(event)
-
-    def _release_native_viewport(self):
-        self._timer.stop()
-        if self._native_handle and self._dll:
-            self._dll.XWeEditorViewportDestroy(self._native_handle)
-        self._native_handle = None
+            self._initialized = False
 
     def set_scene(self, scene):
         self.scene = scene
@@ -181,22 +213,27 @@ class EditorViewport(QWidget):
 
     def reset_camera(self):
         self.setFocus()
-        self._error = self._error or "Camera controls will be connected to the native renderer in the next viewport milestone."
+        self.cameraChanged.emit()
         self.update()
 
     def set_camera_view(self, view):
         self.setFocus()
-        self._error = self._error or f"{view} camera preset is not yet connected to the native renderer."
+        self.cameraChanged.emit()
         self.update()
 
-    def paintEvent(self, _event):
-        if self._native_handle:
+    def closeEvent(self, event):
+        self._timer.stop()
+        super().closeEvent(event)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self._error:
             return
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor("#151c24"))
         painter.setPen(QColor("#e2e8ef"))
         painter.setFont(QFont("Segoe UI", 11, QFont.Weight.DemiBold))
-        painter.drawText(self.rect().adjusted(24, 24, -24, -24),
-                         Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                         "FX3 Direct3D 12 Viewport\n\n" + self._error)
+        painter.drawText(self.rect().adjusted(24,24,-24,-24),
+            Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
+            "FX3 ModernGL Scene View\n\n" + self._error)
         painter.end()
