@@ -2,6 +2,8 @@
 
 ## Implemented in repository
 
+- Initial UE-inspired Win32 editor shell (xwe_editor): toolbar, World Outliner selection, viewport grid, Details panel, Content Browser and status bar; enabled by XWE_BUILD_EDITOR (ON by default). See docs/roadmap/FX3_051_EDITOR_STATUS.md for precise scope.
+
 - `PhysicsObjectID` index/generation handles and a CPU-side descriptor/state registry.
 - Primitive descriptors for box, sphere, capsule and horizontal plane; static/dynamic/kinematic classification.
 - Packed 48-byte CPU↔HLSL body ABI, active-slot enumeration, snapshot upload and state application.
@@ -28,4 +30,5 @@
 3. Add scalable broadphase, collision masks and trigger/query semantics.
 4. Move to asynchronous buffered readback and eliminate per-step CPU blocking.
 5. Add scene/render submission, camera controller, capsule character controller and game-facing input remapping.
+6. Connect editor viewport/outliner/inspector to actual DX12 renderer and ECS; implement editable transforms, scene serialization, assets and play-in-editor. Current editor is a shell, not a complete UE-style editor.
 6. Add joint constraints only after broadphase/narrowphase and solver contracts stabilize.
