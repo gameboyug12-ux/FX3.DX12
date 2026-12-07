@@ -162,6 +162,9 @@ class FX3Editor(QMainWindow):
                             ("Add Camera", "Camera"), ("Add Directional Light", "DirectionalLight"),
                             ("Add Point Light", "PointLight"), ("Add Spot Light", "SpotLight")]:
             self._action(actor_menu, label, "", lambda _checked=False, k=kind: self.add_actor(k))
+        for primitive in ("Sphere", "Plane", "Cylinder", "Cone"):
+            self._action(actor_menu, "Add " + primitive, "",
+                         lambda _checked=False, p=primitive: self.add_primitive(p))
         view_menu = bar.addMenu("&View")
         self._action(view_menu, "Reset Viewport Camera", "F", self.viewport.reset_camera)
         self._action(view_menu, "Refresh Content Browser", "F5", self.content.refresh)
@@ -236,6 +239,13 @@ class FX3Editor(QMainWindow):
         self.selected_id = obj.id
         self.refresh_all()
         self.log(f"Added actor: {obj.name}")
+
+    def add_primitive(self, primitive):
+        obj = SceneObject(name=primitive, kind="StaticMesh", mesh="builtin://" + primitive.lower())
+        self.commands.push(AddObjectCommand(self.scene, obj))
+        self.selected_id = obj.id
+        self.refresh_all()
+        self.log(f"Added primitive mesh: {primitive}")
 
     def add_actor_dialog(self):
         kind, ok = QInputDialog.getItem(self, "Add Actor", "Actor type:", 
