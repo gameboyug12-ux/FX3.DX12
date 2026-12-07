@@ -63,6 +63,7 @@ if(XWE_BUILD_ENGINE)
     xwe_compile_shader(mesh_ps.hlsl PSMain ps_6_0 mesh_ps.hlsl.cso)
     xwe_compile_shader(upscale_vs.hlsl VSMain vs_6_0 upscale_vs.hlsl.cso)
     xwe_compile_shader(upscale_ps.hlsl PSMain ps_6_0 upscale_ps.hlsl.cso)
+    xwe_compile_shader(physics/PhysicsIntegrate.hlsl CSMain cs_6_0 physics_integrate.dxil)
 
     set(XWE_PATH_TRACE_OUTPUT "${XWE_SHADER_OUTPUT_DIR}/pathtrace.dxil")
     add_custom_command(
@@ -178,6 +179,17 @@ if(XWE_BUILD_ENGINE)
         add_test(NAME xwe_native_sdk_smoke COMMAND xwe_sdk_smoke)
     endif()
 
+    option(XWE_BUILD_PHYSICS_TESTS "Build custom physics object registry smoke test" OFF)
+    if(XWE_BUILD_PHYSICS_TESTS)
+        enable_testing()
+        add_executable(xwe_physics_registry_smoke tests/gameplay/PhysicsObjectRegistrySmoke.cpp)
+        target_include_directories(xwe_physics_registry_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_physics_registry_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_physics_registry_smoke PRIVATE xwe_gameplay)
+        add_test(NAME xwe_physics_registry_smoke COMMAND xwe_physics_registry_smoke)
+    endif()
+
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
     add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
     target_include_directories(xwe_render PUBLIC
@@ -187,7 +199,9 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
 
     # Gameplay foundation: renderer-independent world/entity/component runtime.
-    add_library(xwe_gameplay SHARED src/gameplay/World.cpp)
+    add_library(xwe_gameplay SHARED
+        src/gameplay/World.cpp
+        src/gameplay/PhysicsObjectRegistry.cpp)
     target_include_directories(xwe_gameplay
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_gameplay PRIVATE
