@@ -4,7 +4,6 @@
 #include "XWe/Gameplay/World.hpp"
 
 #include <cstdint>
-#include <optional>
 #include <vector>
 
 namespace XWe::Physics {
@@ -56,7 +55,7 @@ struct alignas(16) PhysicsGpuBody final {
     float position[3]{};
     float inverse_mass = 0.0f;
     float linear_velocity[3]{};
-    float radius = 0.5f;
+    float radius = 0.0f;
     float restitution = 0.0f;
     float friction = 0.5f;
     float padding[2]{};
