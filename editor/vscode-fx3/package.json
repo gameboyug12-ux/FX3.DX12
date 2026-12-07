@@ -1,0 +1,80 @@
+{
+  "name": "fx3-project-tools",
+  "displayName": "FX3 Project Tools",
+  "description": "Syntax highlighting, validation and project-aware editing for FX3 scenes, materials and project descriptors.",
+  "version": "0.1.0",
+  "publisher": "fx3-engine",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:*.fx3proj",
+    "workspaceContains:*.fx3scene",
+    "workspaceContains:*.fx3mat"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "fx3-json",
+        "aliases": [
+          "FX3 JSON",
+          "fx3"
+        ],
+        "extensions": [
+          ".fx3proj",
+          ".fx3scene",
+          ".fx3mat"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "fx3-json",
+        "scopeName": "source.json.fx3",
+        "path": "./syntaxes/fx3-json.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "fx3.validateAsset",
+        "title": "FX3: Validate Current Asset"
+      },
+      {
+        "command": "fx3.showProjectInfo",
+        "title": "FX3: Show Project Info"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "fx3.validateAsset",
+          "when": "resourceExtname == .fx3proj || resourceExtname == .fx3scene || resourceExtname == .fx3mat",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "FX3",
+      "properties": {
+        "fx3.validateOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Validate FX3 JSON assets when saved."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.0"
+  }
+}

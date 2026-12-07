@@ -63,6 +63,7 @@ if(XWE_BUILD_ENGINE)
     xwe_compile_shader(mesh_ps.hlsl PSMain ps_6_0 mesh_ps.hlsl.cso)
     xwe_compile_shader(upscale_vs.hlsl VSMain vs_6_0 upscale_vs.hlsl.cso)
     xwe_compile_shader(upscale_ps.hlsl PSMain ps_6_0 upscale_ps.hlsl.cso)
+    xwe_compile_shader(physics/PhysicsIntegrate.hlsl CSMain cs_6_0 physics_integrate.dxil)
 
     set(XWE_PATH_TRACE_OUTPUT "${XWE_SHADER_OUTPUT_DIR}/pathtrace.dxil")
     add_custom_command(
@@ -109,6 +110,17 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_dx PUBLIC cxx_std_20)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
+    # Public native C++ SDK: module ABI, DLL loader and engine service registry.
+    add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
+    target_include_directories(xwe_sdk PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_sdk PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_SDK_BUILD)
+    target_compile_features(xwe_sdk PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_sdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     add_library(xwe_core SHARED src/xwe_application.cpp)
     target_include_directories(xwe_core PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -129,6 +141,44 @@ if(XWE_BUILD_ENGINE)
         COMMENT "Creating legacy xwe_engine.dll compatibility copy"
         VERBATIM)
 
+    # Native-call script runtime. Game scripts invoke registered engine natives by name.
+    add_library(xwe_script SHARED
+        src/scripting/NativeRegistry.cpp
+        src/scripting/Compiler.cpp
+        src/scripting/BinaryModule.cpp
+        src/scripting/VirtualMachine.cpp
+        src/scripting/EngineScriptSDK.cpp)
+    target_include_directories(xwe_script PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_script PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_SCRIPT_BUILD)
+    target_compile_features(xwe_script PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_script PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
+    option(XWE_BUILD_SCRIPT_TESTS "Build XWS compiler/bytecode/VM SDK smoke test" OFF)
+    if(XWE_BUILD_SCRIPT_TESTS)
+        enable_testing()
+        add_executable(xwe_script_smoke tests/scripting/XwsSdkSmoke.cpp)
+        target_include_directories(xwe_script_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_script_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_script_smoke PRIVATE xwe_script)
+        add_test(NAME xwe_script_sdk_smoke COMMAND xwe_script_smoke)
+    endif()
+
+    option(XWE_BUILD_SDK_TESTS "Build native Engine SDK smoke test" OFF)
+    if(XWE_BUILD_SDK_TESTS)
+        enable_testing()
+        add_executable(xwe_sdk_smoke tests/sdk/EngineSDKSmoke.cpp)
+        target_include_directories(xwe_sdk_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_sdk_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_sdk_smoke PRIVATE xwe_sdk)
+        add_test(NAME xwe_native_sdk_smoke COMMAND xwe_sdk_smoke)
+    endif()
+
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
     add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
     target_include_directories(xwe_render PUBLIC
@@ -136,6 +186,87 @@ if(XWE_BUILD_ENGINE)
     target_compile_definitions(xwe_render PRIVATE
         ${FX3_COMMON_DEFINITIONS} XWE_RENDER_BUILD)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
+
+    # Gameplay foundation: renderer-independent world/entity/component runtime.
+    add_library(xwe_gameplay SHARED
+        src/gameplay/World.cpp
+        src/gameplay/PhysicsObjectRegistry.cpp)
+    target_include_directories(xwe_gameplay
+        PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_gameplay PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_GAMEPLAY_BUILD)
+    target_compile_features(xwe_gameplay PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
+    # Standalone custom DX12 compute physics module; no external physics SDK.
+    add_library(xwe_physics_dx12 STATIC
+        src/physics/dx12/DX12ComputePhysicsBackend.cpp
+        src/physics/DX12PhysicsWorld.cpp)
+    target_include_directories(xwe_physics_dx12 PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_definitions(xwe_physics_dx12 PRIVATE ${FX3_COMMON_DEFINITIONS})
+    target_compile_features(xwe_physics_dx12 PUBLIC cxx_std_20)
+    target_link_libraries(xwe_physics_dx12 PUBLIC xwe_gameplay PRIVATE d3d12 dxgi d3dcompiler)
+    if(MSVC)
+        target_compile_options(xwe_physics_dx12 PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
+    option(XWE_BUILD_PHYSICS_SANDBOX "Build the DX12 compute physics starter app" OFF)
+    if(XWE_BUILD_PHYSICS_SANDBOX)
+        add_executable(xwe_physics_sandbox WIN32 samples/PhysicsSandbox/main.cpp)
+        target_include_directories(xwe_physics_sandbox PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_definitions(xwe_physics_sandbox PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_physics_sandbox PRIVATE cxx_std_20)
+        target_link_libraries(xwe_physics_sandbox PRIVATE xwe_core xwe_physics_dx12)
+        if(MSVC)
+            target_compile_options(xwe_physics_sandbox PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        endif()
+    endif()
+
+    option(XWE_BUILD_EDITOR "Build the FX3 editor (Qt6 when available, native Win32 fallback otherwise)" ON)
+    if(XWE_BUILD_EDITOR)
+        find_package(Qt6 QUIET COMPONENTS Widgets)
+        if(Qt6_FOUND)
+            add_executable(xwe_editor WIN32 tools/editor_qt/main.cpp)
+            target_link_libraries(xwe_editor PRIVATE Qt6::Widgets xwe_dx d3d12 dxgi dxguid)
+            message(STATUS "FX3 editor: Qt6 Widgets implementation")
+        else()
+            add_executable(xwe_editor WIN32 tools/editor/main.cpp)
+            target_link_libraries(xwe_editor PRIVATE xwe_dx d3d12 dxgi dxguid)
+            message(WARNING "Qt6 Widgets was not found. Building the native Win32 C++ editor fallback. Install Qt6 to use the Qt editor.")
+        endif()
+        target_compile_definitions(xwe_editor PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_editor PRIVATE cxx_std_20)
+        if(MSVC)
+            target_compile_options(xwe_editor PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        endif()
+    endif()
+
+    option(XWE_BUILD_PHYSICS_TESTS "Build custom physics object registry smoke test" OFF)
+    if(XWE_BUILD_PHYSICS_TESTS)
+        enable_testing()
+        add_executable(xwe_physics_registry_smoke tests/gameplay/PhysicsObjectRegistrySmoke.cpp)
+        target_include_directories(xwe_physics_registry_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_physics_registry_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_physics_registry_smoke PRIVATE xwe_gameplay)
+        add_test(NAME xwe_physics_registry_smoke COMMAND xwe_physics_registry_smoke)
+    endif()
+
+    option(XWE_BUILD_GAMEPLAY_TESTS "Build lightweight XWe gameplay smoke tests" OFF)
+    if(XWE_BUILD_GAMEPLAY_TESTS)
+        enable_testing()
+        add_executable(xwe_gameplay_smoke tests/gameplay/WorldSmoke.cpp)
+        target_include_directories(xwe_gameplay_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_definitions(xwe_gameplay_smoke PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_gameplay_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_gameplay_smoke PRIVATE xwe_gameplay)
+        add_test(NAME xwe_gameplay_world_smoke COMMAND xwe_gameplay_smoke)
+    endif()
 
     option(XWE_BUILD_VULKAN_BACKEND "Build the Vulkan backend when the Vulkan SDK is available" ON)
     if(XWE_BUILD_VULKAN_BACKEND)
@@ -175,7 +306,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"

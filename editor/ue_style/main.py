@@ -3,7 +3,15 @@ from __future__ import annotations
 
 import json
 import pathlib
+import subprocess
 import sys
+
+# Support both the documented package launch and direct execution of this file.
+# Without this bootstrap, running main.py by path fails on its relative imports.
+if not __package__:
+    _repo_root = pathlib.Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(_repo_root))
+    __package__ = "editor.ue_style"
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
@@ -16,6 +24,7 @@ from .native_viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
 from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
+from .material_library import MaterialLibraryDialog
 from .workspace_panels import (
     PlaceActorsPanel, WorldSettingsPanel, LayersPanel, AssetDetailsPanel,
     StatisticsPanel, WorkspaceCommandPanel, ViewportToolbar
@@ -23,17 +32,32 @@ from .workspace_panels import (
 
 
 STYLE = """
-QMainWindow,QWidget { background:#252b33; color:#dce4ed; }
-QMenuBar,QMenu,QToolBar { background:#1b222a; color:#e0e6ed; border:0; }
-QMenu::item:selected { background:#36506b; }
-QDockWidget::title { background:#1b222a; padding:6px; font-weight:600; }
-QLineEdit,QComboBox,QDoubleSpinBox,QTreeWidget,QTreeView,QPlainTextEdit {
- background:#171e25; color:#dce4ed; border:1px solid #3a4652; padding:4px;
-}
-QPushButton { background:#344454; border:1px solid #4b6073; padding:6px 10px; }
-QPushButton:hover { background:#45617a; }
-QPushButton:pressed { background:#263746; }
-QStatusBar { background:#1b222a; }
+QMainWindow,QWidget { background:#202328; color:#d7dbe0; selection-background-color:#315b83; selection-color:#fff; }
+QMenuBar { background:#17191d; color:#d7dbe0; border-bottom:1px solid #34383e; padding:2px; }
+QMenuBar::item { padding:5px 9px; background:transparent; }
+QMenuBar::item:selected,QMenu::item:selected { background:#315b83; }
+QMenu { background:#25292f; color:#d7dbe0; border:1px solid #454b54; }
+QMenu::item { padding:5px 24px 5px 22px; }
+QToolBar { background:#191c20; border:0; border-bottom:1px solid #34383e; spacing:4px; padding:4px; }
+QToolButton { background:transparent; border:1px solid transparent; padding:5px 8px; }
+QToolButton:hover { background:#30363d; border:1px solid #454c55; }
+QToolButton:pressed,QToolButton:checked { background:#29465f; border:1px solid #3d6b91; }
+QDockWidget { border:1px solid #34383e; }
+QDockWidget::title { background:#292d33; text-align:left; padding:7px 9px; border-bottom:1px solid #3b4149; font-weight:600; }
+QTabWidget::pane { border:1px solid #34383e; top:-1px; }
+QTabBar::tab { background:#25292e; color:#aeb5bd; padding:7px 12px; border:1px solid #34383e; }
+QTabBar::tab:selected { background:#30353c; color:#f1f3f5; border-bottom:2px solid #4b91c8; }
+QTabBar::tab:hover:!selected { background:#2c3137; }
+QLineEdit,QComboBox,QDoubleSpinBox,QSpinBox,QTreeWidget,QTreeView,QPlainTextEdit,QListWidget { background:#171a1e; color:#d7dbe0; border:1px solid #383e45; padding:4px; }
+QLineEdit:focus,QComboBox:focus,QDoubleSpinBox:focus { border:1px solid #4b91c8; }
+QTreeWidget,QTreeView,QListWidget { alternate-background-color:#1c2024; show-decoration-selected:1; }
+QHeaderView::section { background:#292d33; color:#cbd1d8; padding:5px; border:0; border-right:1px solid #3a4047; }
+QPushButton { background:#30363d; border:1px solid #454c55; padding:6px 10px; border-radius:2px; }
+QPushButton:hover { background:#3a424b; border-color:#59636e; }
+QPushButton:pressed { background:#29465f; }
+QStatusBar { background:#171a1e; color:#aeb5bd; border-top:1px solid #34383e; }
+QSplitter::handle { background:#34383e; }
+QToolTip { background:#292d33; color:#e7eaee; border:1px solid #4a515a; padding:4px; }
 """
 
 
@@ -45,14 +69,14 @@ class FX3Editor(QMainWindow):
         self.project_dir = pathlib.Path.cwd()
         self.project = ProjectManager()
         self.commands = CommandStack(self._command_changed)
-        self.setWindowTitle("FX3 Editor 0.4.5")
+        self.setWindowTitle("XWE Editor 0.5.2")
         self.resize(1600, 980)
         self._create_panels()
         self._create_actions()
         self._create_layout()
         self._connect()
         self.refresh_all()
-        self.log("FX3 Editor 0.4.5 initialized")
+        self.log("XWE Editor 0.5.2 initialized")
         self.viewport.runtimeError.connect(lambda message: self.log(message, "ERROR"))
 
     def log(self, message, level="INFO"):
@@ -139,6 +163,9 @@ class FX3Editor(QMainWindow):
                             ("Add Camera", "Camera"), ("Add Directional Light", "DirectionalLight"),
                             ("Add Point Light", "PointLight"), ("Add Spot Light", "SpotLight")]:
             self._action(actor_menu, label, "", lambda _checked=False, k=kind: self.add_actor(k))
+        for primitive in ("Sphere", "Plane", "Cylinder", "Cone"):
+            self._action(actor_menu, "Add " + primitive, "",
+                         lambda _checked=False, p=primitive: self.add_primitive(p))
         view_menu = bar.addMenu("&View")
         self._action(view_menu, "Reset Viewport Camera", "F", self.viewport.reset_camera)
         self._action(view_menu, "Refresh Content Browser", "F5", self.content.refresh)
@@ -146,10 +173,12 @@ class FX3Editor(QMainWindow):
         tools_menu = bar.addMenu("&Tools")
         self._action(tools_menu, "Validate Scene", "", self.validate_scene)
         self._action(tools_menu, "Open Scene Folder", "", self.open_scene_folder)
+        self._action(tools_menu, "Open Project in VS Code", "Ctrl+Alt+E", self.open_code_editor)
         self._action(tools_menu, "C# Script Workbench", "", self.open_script_workbench)
         self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
         self._action(tools_menu, "Project Settings", "", self.open_project_settings)
         self._action(tools_menu, "Material Lab", "", self.open_material_lab)
+        self._action(tools_menu, "Material & Texture Library…", "", self.open_material_library)
         self._action(tools_menu, "Command Palette…", "Ctrl+Shift+P", self.open_command_palette)
 
         toolbar = QToolBar("Main Toolbar")
@@ -162,7 +191,7 @@ class FX3Editor(QMainWindow):
             button.clicked.connect(callback)
             toolbar.addWidget(button)
         toolbar.addSeparator()
-        toolbar.addWidget(QLabel("  FX3 DX12  •  0.4.5  "))
+        toolbar.addWidget(QLabel("  XWE ENGINE  •  0.5.2  "))
 
     def _connect(self):
         self.outliner.selectionChanged.connect(self.select_actor)
@@ -195,7 +224,7 @@ class FX3Editor(QMainWindow):
         self.layers.set_scene(self.scene)
         self.statistics.update_scene(self.scene, self.selected_id, len(scan_assets(self.project_dir)))
         name = self.scene.path.name if self.scene.path else "Untitled"
-        self.setWindowTitle(f"FX3 Editor 0.4.5 — {name}{' *' if self.scene.dirty else ''}")
+        self.setWindowTitle(f"XWE Editor 0.5.2 — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
 
     def select_actor(self, object_id):
@@ -212,6 +241,13 @@ class FX3Editor(QMainWindow):
         self.selected_id = obj.id
         self.refresh_all()
         self.log(f"Added actor: {obj.name}")
+
+    def add_primitive(self, primitive):
+        obj = SceneObject(name=primitive, kind="StaticMesh", mesh="builtin://" + primitive.lower())
+        self.commands.push(AddObjectCommand(self.scene, obj))
+        self.selected_id = obj.id
+        self.refresh_all()
+        self.log(f"Added primitive mesh: {primitive}")
 
     def add_actor_dialog(self):
         kind, ok = QInputDialog.getItem(self, "Add Actor", "Actor type:", 
@@ -257,6 +293,11 @@ class FX3Editor(QMainWindow):
             setattr(obj, key, list(value))
         elif key == "kind":
             obj.kind = value
+        elif key == "mesh":
+            obj.mesh = str(value)
+            for component in obj.components:
+                if component.kind == "StaticMeshRenderer":
+                    component.properties["mesh"] = obj.mesh
         elif key.startswith("material."):
             obj.material[key.split(".", 1)[1]] = value
         elif key == "add_component":
@@ -391,6 +432,18 @@ class FX3Editor(QMainWindow):
             QMessageBox.critical(self, "Open Project Failed", str(exc))
             self.log(f"Open project failed: {exc}", "ERROR")
 
+    def open_code_editor(self):
+        try:
+            subprocess.Popen(["code", "-r", str(self.project_dir)])
+            self.log(f"Opening workspace in VS Code: {self.project_dir}")
+        except FileNotFoundError:
+            QMessageBox.warning(
+                self, "VS Code CLI Not Found",
+                "Install VS Code and enable its 'code' command in PATH.\n"
+                "Then install FX3 Project Tools once; it activates automatically for FX3 workspaces."
+            )
+            self.log("VS Code command 'code' was not found in PATH.", "WARN")
+
     def open_scene_folder(self):
         folder = self.scene.path.parent if self.scene.path else self.project_dir
         import os
@@ -406,6 +459,21 @@ class FX3Editor(QMainWindow):
                 self.refresh_all()
             except Exception as exc:
                 self.log(f"Could not open asset: {exc}", "ERROR")
+        elif suffix == ".fx3mat":
+            actor = self.scene.find(self.selected_id)
+            dialog = MaterialLibraryDialog(self.project_dir, actor.material if actor else None, self)
+            dialog._load_path(path)
+            def apply_material(material):
+                target = self.scene.find(self.selected_id)
+                if target:
+                    target.material.update(material)
+                    self.scene.dirty = True
+                    self.refresh_all()
+                    self.log(f"Loaded material asset '{material.get('name', 'Material')}' onto {target.name}")
+                else:
+                    self.log("Select an actor to apply this material asset.", "WARN")
+            dialog.materialApplied.connect(apply_material)
+            dialog.exec()
 
     def open_script_workbench(self):
         dialog = ScriptWorkbench(parent=self)
@@ -472,6 +540,22 @@ class FX3Editor(QMainWindow):
         dialog.materialChanged.connect(apply_material)
         dialog.exec()
 
+    def open_material_library(self):
+        actor = self.scene.find(self.selected_id)
+        initial = actor.material if actor else None
+        dialog = MaterialLibraryDialog(self.project_dir, initial, self)
+        def apply_material(material):
+            target = self.scene.find(self.selected_id)
+            if not target:
+                self.log("Select an actor before applying a material asset.", "WARN")
+                return
+            target.material.update(material)
+            self.scene.dirty = True
+            self.refresh_all()
+            self.log(f"Material asset '{material.get('name', 'Material')}' applied to {target.name}")
+        dialog.materialApplied.connect(apply_material)
+        dialog.exec()
+
     def play(self):
         self.log("Play requested. Engine process integration is not connected yet.", "WARN")
         self.statusBar().showMessage("Play requested — engine runtime integration pending")
@@ -489,7 +573,7 @@ class FX3Editor(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("FX3 Editor")
+    app.setApplicationName("XWE Editor")
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
     window = FX3Editor()
