@@ -100,7 +100,7 @@ class EditorViewport(QWidget):
             height = max(1, round(self.height() * ratio))
             error = ctypes.create_string_buffer(_ERROR_CAPACITY)
             handle = dll.XWeEditorViewportCreate(
-                ctypes.c_void_p(int(self.winId())), width, height, 1,
+                ctypes.c_void_p(int(self.winId())), width, height, 0,
                 error, _ERROR_CAPACITY,
             )
             if not handle:
