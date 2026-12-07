@@ -9,7 +9,7 @@ import math
 import struct
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QPainter, QColor, QFont
+from PySide6.QtGui import QPainter, QColor, QFont, QImage
 from PySide6.QtGui import QSurfaceFormat
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
@@ -23,18 +23,28 @@ _VERTEX_SHADER = """
 #version 330
 in vec3 in_position;
 in vec3 in_color;
+in vec2 in_uv;
 uniform mat4 u_mvp;
 out vec3 v_color;
+out vec2 v_uv;
 void main() {
     gl_Position = u_mvp * vec4(in_position, 1.0);
     v_color = in_color;
+    v_uv = in_uv;
 }
 """
 _FRAGMENT_SHADER = """
 #version 330
 in vec3 v_color;
+in vec2 v_uv;
+uniform vec3 u_tint;
+uniform sampler2D u_texture;
+uniform bool u_use_texture;
 out vec4 frag_color;
-void main() { frag_color = vec4(v_color, 1.0); }
+void main() {
+    vec3 albedo = u_use_texture ? texture(u_texture, v_uv).rgb : vec3(1.0);
+    frag_color = vec4(v_color * u_tint * albedo, 1.0);
+}
 """
 
 
@@ -114,21 +124,24 @@ def _cube_vertices():
         ((0.25,0.42,0.72), [(-1,-1,-1),(-1,1,-1),(1,1,-1),(1,-1,-1)]),
     ]
     data = []
+    uv = [(0,0), (0,1), (1,1), (1,0)]
     for color, q in faces:
         for idx in (0,1,2,0,2,3):
-            data.extend((*q[idx], *color))
+            data.extend((*q[idx], *color, *uv[idx]))
     return struct.pack(f"{len(data)}f", *data)
 
 
 def _grid_vertices(extent=12, step=1):
     data = []
+    def vertex(x, y, z, color):
+        data.extend((x, y, z, *color, 0.0, 0.0))
     for n in range(-extent, extent + 1, step):
         c = (0.23, 0.27, 0.32) if n else (0.42, 0.48, 0.56)
-        data.extend((-extent, 0, n, *c, extent, 0, n, *c))
-        data.extend((n, 0, -extent, *c, n, 0, extent, *c))
-    # RGB axis guides
-    data.extend((-extent,0,0,0.85,0.25,0.25, extent,0,0,0.85,0.25,0.25))
-    data.extend((0,0,-extent,0.25,0.45,0.95, 0,0,extent,0.25,0.45,0.95))
+        vertex(-extent, 0, n, c); vertex(extent, 0, n, c)
+        vertex(n, 0, -extent, c); vertex(n, 0, extent, c)
+    red=(0.85,0.25,0.25); blue=(0.25,0.45,0.95)
+    vertex(-extent,0,0,red); vertex(extent,0,0,red)
+    vertex(0,0,-extent,blue); vertex(0,0,extent,blue)
     return struct.pack(f"{len(data)}f", *data)
 
 
@@ -154,6 +167,7 @@ class EditorViewport(QOpenGLWidget):
         self.show_bounds = True
         self._ctx = self._program = self._cube_vao = self._grid_vao = None
         self._cube_buffer = self._grid_buffer = None
+        self._texture_cache = {}
         self._error = "" if moderngl else "ModernGL is missing. Install with: python -m pip install moderngl"
         self._initialized = False
         self.setMinimumSize(500, 360)
@@ -180,9 +194,12 @@ class EditorViewport(QOpenGLWidget):
             self._ctx.enable(moderngl.DEPTH_TEST)
             self._program = self._ctx.program(vertex_shader=_VERTEX_SHADER, fragment_shader=_FRAGMENT_SHADER)
             self._cube_buffer = self._ctx.buffer(_cube_vertices())
-            self._cube_vao = self._ctx.vertex_array(self._program, [(self._cube_buffer, "3f 3f", "in_position", "in_color")])
+            self._cube_vao = self._ctx.vertex_array(
+                self._program, [(self._cube_buffer, "3f 3f 2f", "in_position", "in_color", "in_uv")])
             self._grid_buffer = self._ctx.buffer(_grid_vertices())
-            self._grid_vao = self._ctx.vertex_array(self._program, [(self._grid_buffer, "3f 3f", "in_position", "in_color")])
+            self._grid_vao = self._ctx.vertex_array(
+                self._program, [(self._grid_buffer, "3f 3f 2f", "in_position", "in_color", "in_uv")])
+            self._program["u_texture"].value = 0
             self._initialized = True
             self._error = ""
         except Exception as exc:
@@ -209,6 +226,8 @@ class EditorViewport(QOpenGLWidget):
             vp = _mul(projection, view)
             if self.show_grid:
                 self._program["u_mvp"].write(struct.pack("16f", *vp))
+                self._program["u_tint"].value = (1.0, 1.0, 1.0)
+                self._program["u_use_texture"].value = False
                 self._grid_vao.render(mode=moderngl.LINES)
             for obj in getattr(self.scene, "objects", []):
                 if not getattr(obj, "visible", True):
@@ -221,11 +240,40 @@ class EditorViewport(QOpenGLWidget):
                 model = _mul(_translation(*pos), _mul(_rotation_xyz(*rot), _scale(*(v*factor for v in scl))))
                 mvp = _mul(vp, model)
                 self._program["u_mvp"].write(struct.pack("16f", *mvp))
+                color = str(getattr(obj, "material", {}).get("base_color", "#8aa4c8"))
+                try:
+                    tint = tuple(int(color.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4))
+                except (ValueError, IndexError):
+                    tint = (0.54, 0.64, 0.78)
+                self._program["u_tint"].value = tint
+                texture_path = str(getattr(obj, "material", {}).get("texture", "") or "")
+                texture = self._load_texture(texture_path) if texture_path else None
+                self._program["u_use_texture"].value = texture is not None
+                if texture is not None:
+                    texture.use(location=0)
                 self._cube_vao.render(mode=moderngl.TRIANGLES)
         except Exception as exc:
             self._error = f"Viewport rendering error: {exc}"
             self.runtimeError.emit(self._error)
             self._initialized = False
+
+    def _load_texture(self, filename):
+        path = pathlib.Path(filename).expanduser()
+        if not path.is_file() or self._ctx is None:
+            return None
+        key = str(path.resolve())
+        if key in self._texture_cache:
+            return self._texture_cache[key]
+        image = QImage(key)
+        if image.isNull():
+            return None
+        image = image.mirrored(False, True).convertToFormat(QImage.Format.Format_RGBA8888)
+        raw = image.bits().tobytes()
+        texture = self._ctx.texture((image.width(), image.height()), 4, raw, alignment=1)
+        texture.repeat_x = True
+        texture.repeat_y = True
+        self._texture_cache[key] = texture
+        return texture
 
     def set_scene(self, scene):
         self.scene = scene
