@@ -31,7 +31,7 @@ struct DxrStartup {
 };
 DxrStartup InitializeDxr() {
     DxrStartup out;
-    HRESULT hr=D3D12CreateDevice(nullptr,D3D_FEATURE_LEVEL_12_0,IID_PPV_ARGS(&out.device));
+    // DXR 1.0 hardware may expose D3D feature level 11_0; requiring 12_0 here\n    // incorrectly rejects some ray-tracing-capable adapters before OPTIONS5.\n    HRESULT hr=D3D12CreateDevice(nullptr,D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&out.device));
     if(FAILED(hr)){out.report=QString("D3D12 device creation failed: 0x%1").arg((quint32)hr,8,16,QChar('0'));return out;}
     D3D12_FEATURE_DATA_D3D12_OPTIONS5 opts{};
     hr=out.device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5,&opts,sizeof(opts));
