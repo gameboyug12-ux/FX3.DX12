@@ -360,7 +360,7 @@ class EditorViewport(QOpenGLWidget):
             result = (vao, len(packed) // 8)
             self._mesh_cache[key] = result
             return result
-        except (OSError, ValueError, IndexError, struct.error):
+        except Exception:
             return None
 
     def _load_texture(self, filename):
@@ -370,16 +370,19 @@ class EditorViewport(QOpenGLWidget):
         key = str(path.resolve())
         if key in self._texture_cache:
             return self._texture_cache[key]
-        image = QImage(key)
-        if image.isNull():
+        try:
+            image = QImage(key)
+            if image.isNull():
+                return None
+            image = image.mirrored(False, True).convertToFormat(QImage.Format.Format_RGBA8888)
+            raw = image.bits().tobytes()
+            texture = self._ctx.texture((image.width(), image.height()), 4, raw, alignment=1)
+            texture.repeat_x = True
+            texture.repeat_y = True
+            self._texture_cache[key] = texture
+            return texture
+        except Exception:
             return None
-        image = image.mirrored(False, True).convertToFormat(QImage.Format.Format_RGBA8888)
-        raw = image.bits().tobytes()
-        texture = self._ctx.texture((image.width(), image.height()), 4, raw, alignment=1)
-        texture.repeat_x = True
-        texture.repeat_y = True
-        self._texture_cache[key] = texture
-        return texture
 
     def set_scene(self, scene):
         self.scene = scene
