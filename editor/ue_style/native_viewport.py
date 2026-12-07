@@ -93,6 +93,16 @@ class EditorViewport(QWidget):
     def _start_native_viewport(self):
         if self._native_handle or not self.isVisible():
             return
+        # Native D3D12 initialization currently causes an unhandled Windows
+        # STATUS_BREAKPOINT in some runtime configurations. Keep the editor
+        # usable by default and make native viewport startup opt-in.
+        if os.environ.get("FX3_ENABLE_NATIVE_VIEWPORT", "").strip() != "1":
+            self._error = (
+                "Native D3D12 viewport is disabled for stability. "
+                "Set FX3_ENABLE_NATIVE_VIEWPORT=1 to opt in."
+            )
+            self.update()
+            return
         try:
             dll = self._load_runtime()
             ratio = self.devicePixelRatioF()
