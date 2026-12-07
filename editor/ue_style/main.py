@@ -23,17 +23,32 @@ from .workspace_panels import (
 
 
 STYLE = """
-QMainWindow,QWidget { background:#252b33; color:#dce4ed; }
-QMenuBar,QMenu,QToolBar { background:#1b222a; color:#e0e6ed; border:0; }
-QMenu::item:selected { background:#36506b; }
-QDockWidget::title { background:#1b222a; padding:6px; font-weight:600; }
-QLineEdit,QComboBox,QDoubleSpinBox,QTreeWidget,QTreeView,QPlainTextEdit {
- background:#171e25; color:#dce4ed; border:1px solid #3a4652; padding:4px;
-}
-QPushButton { background:#344454; border:1px solid #4b6073; padding:6px 10px; }
-QPushButton:hover { background:#45617a; }
-QPushButton:pressed { background:#263746; }
-QStatusBar { background:#1b222a; }
+QMainWindow,QWidget { background:#202328; color:#d7dbe0; selection-background-color:#315b83; selection-color:#fff; }
+QMenuBar { background:#17191d; color:#d7dbe0; border-bottom:1px solid #34383e; padding:2px; }
+QMenuBar::item { padding:5px 9px; background:transparent; }
+QMenuBar::item:selected,QMenu::item:selected { background:#315b83; }
+QMenu { background:#25292f; color:#d7dbe0; border:1px solid #454b54; }
+QMenu::item { padding:5px 24px 5px 22px; }
+QToolBar { background:#191c20; border:0; border-bottom:1px solid #34383e; spacing:4px; padding:4px; }
+QToolButton { background:transparent; border:1px solid transparent; padding:5px 8px; }
+QToolButton:hover { background:#30363d; border:1px solid #454c55; }
+QToolButton:pressed,QToolButton:checked { background:#29465f; border:1px solid #3d6b91; }
+QDockWidget { border:1px solid #34383e; }
+QDockWidget::title { background:#292d33; text-align:left; padding:7px 9px; border-bottom:1px solid #3b4149; font-weight:600; }
+QTabWidget::pane { border:1px solid #34383e; top:-1px; }
+QTabBar::tab { background:#25292e; color:#aeb5bd; padding:7px 12px; border:1px solid #34383e; }
+QTabBar::tab:selected { background:#30353c; color:#f1f3f5; border-bottom:2px solid #4b91c8; }
+QTabBar::tab:hover:!selected { background:#2c3137; }
+QLineEdit,QComboBox,QDoubleSpinBox,QSpinBox,QTreeWidget,QTreeView,QPlainTextEdit,QListWidget { background:#171a1e; color:#d7dbe0; border:1px solid #383e45; padding:4px; }
+QLineEdit:focus,QComboBox:focus,QDoubleSpinBox:focus { border:1px solid #4b91c8; }
+QTreeWidget,QTreeView,QListWidget { alternate-background-color:#1c2024; show-decoration-selected:1; }
+QHeaderView::section { background:#292d33; color:#cbd1d8; padding:5px; border:0; border-right:1px solid #3a4047; }
+QPushButton { background:#30363d; border:1px solid #454c55; padding:6px 10px; border-radius:2px; }
+QPushButton:hover { background:#3a424b; border-color:#59636e; }
+QPushButton:pressed { background:#29465f; }
+QStatusBar { background:#171a1e; color:#aeb5bd; border-top:1px solid #34383e; }
+QSplitter::handle { background:#34383e; }
+QToolTip { background:#292d33; color:#e7eaee; border:1px solid #4a515a; padding:4px; }
 """
 
 
@@ -45,14 +60,14 @@ class FX3Editor(QMainWindow):
         self.project_dir = pathlib.Path.cwd()
         self.project = ProjectManager()
         self.commands = CommandStack(self._command_changed)
-        self.setWindowTitle("FX3 Editor 0.4.5")
+        self.setWindowTitle("XWE Editor 0.5.2")
         self.resize(1600, 980)
         self._create_panels()
         self._create_actions()
         self._create_layout()
         self._connect()
         self.refresh_all()
-        self.log("FX3 Editor 0.4.5 initialized")
+        self.log("XWE Editor 0.5.2 initialized")
         self.viewport.runtimeError.connect(lambda message: self.log(message, "ERROR"))
 
     def log(self, message, level="INFO"):
@@ -162,7 +177,7 @@ class FX3Editor(QMainWindow):
             button.clicked.connect(callback)
             toolbar.addWidget(button)
         toolbar.addSeparator()
-        toolbar.addWidget(QLabel("  FX3 DX12  •  0.4.5  "))
+        toolbar.addWidget(QLabel("  XWE ENGINE  •  0.5.2  "))
 
     def _connect(self):
         self.outliner.selectionChanged.connect(self.select_actor)
@@ -195,7 +210,7 @@ class FX3Editor(QMainWindow):
         self.layers.set_scene(self.scene)
         self.statistics.update_scene(self.scene, self.selected_id, len(scan_assets(self.project_dir)))
         name = self.scene.path.name if self.scene.path else "Untitled"
-        self.setWindowTitle(f"FX3 Editor 0.4.5 — {name}{' *' if self.scene.dirty else ''}")
+        self.setWindowTitle(f"XWE Editor 0.5.2 — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
 
     def select_actor(self, object_id):
@@ -489,7 +504,7 @@ class FX3Editor(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("FX3 Editor")
+    app.setApplicationName("XWE Editor")
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
     window = FX3Editor()
