@@ -58,7 +58,7 @@ struct PhysicsObjectState final {
     Gameplay::Vec3 angular_velocity{};
 };
 
-class PhysicsObjectRegistry final {
+class XWE_GAMEPLAY_API PhysicsObjectRegistry final {
 public:
     [[nodiscard]] PhysicsObjectID Create(const PhysicsObjectDesc& desc);
     bool Destroy(PhysicsObjectID id);
