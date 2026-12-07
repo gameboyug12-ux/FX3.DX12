@@ -52,7 +52,7 @@ struct PhysicsObjectLink final {
     PhysicsObjectID physics_object{};
 };
 
-struct PhysicsObjectState final {
+struct alignas(16) PhysicsGpuBody final {\n    float position[3]{};\n    float inverse_mass = 0.0f;\n    float linear_velocity[3]{};\n    float padding = 0.0f;\n};\n\nstruct PhysicsObjectState final {
     Gameplay::Vec3 position{};
     Gameplay::Vec3 linear_velocity{};
     Gameplay::Vec3 angular_velocity{};
@@ -66,7 +66,7 @@ public:
     [[nodiscard]] const PhysicsObjectDesc* GetDesc(PhysicsObjectID id) const noexcept;
     [[nodiscard]] PhysicsObjectState* GetState(PhysicsObjectID id) noexcept;
     [[nodiscard]] const PhysicsObjectState* GetState(PhysicsObjectID id) const noexcept;
-    [[nodiscard]] std::uint32_t ActiveCount() const noexcept;
+    [[nodiscard]] std::uint32_t ActiveCount() const noexcept;\n    [[nodiscard]] std::vector<PhysicsGpuBody> BuildGpuBodySnapshot() const;\n    void ApplyGpuBodySnapshot(const PhysicsGpuBody* bodies, std::uint32_t count) noexcept;
 
 private:
     struct Slot final {
