@@ -88,7 +88,7 @@ std::vector<PhysicsGpuBody> PhysicsObjectRegistry::BuildGpuBodySnapshot() const 
         case PhysicsShapeType::Sphere: body.radius = d.x; break;
         case PhysicsShapeType::Capsule: body.radius = d.x + d.y; break;
         case PhysicsShapeType::Box: body.radius = std::sqrt(d.x*d.x + d.y*d.y + d.z*d.z); break;
-        case PhysicsShapeType::Plane: body.radius = 0.0f; break;
+        case PhysicsShapeType::Plane: body.radius = -1.0f; break;
         }
         body.restitution = slot.desc.restitution;
         body.friction = slot.desc.friction;
