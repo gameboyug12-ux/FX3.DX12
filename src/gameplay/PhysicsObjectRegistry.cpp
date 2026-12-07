@@ -14,6 +14,20 @@ PhysicsObjectID PhysicsObjectRegistry::Create(const PhysicsObjectDesc& desc) {
     if (desc.motion_type == PhysicsMotionType::Dynamic && desc.mass == 0.0f) {
         throw std::invalid_argument("Dynamic physics objects require positive mass");
     }
+    if (!std::isfinite(desc.transform.position.x) || !std::isfinite(desc.transform.position.y) ||
+        !std::isfinite(desc.transform.position.z)) {
+        throw std::invalid_argument("Physics transform position must be finite");
+    }
+    if (desc.shape != PhysicsShapeType::Plane &&
+        (!std::isfinite(desc.dimensions.x) || !std::isfinite(desc.dimensions.y) ||
+         !std::isfinite(desc.dimensions.z) || desc.dimensions.x <= 0.0f ||
+         desc.dimensions.y <= 0.0f || desc.dimensions.z <= 0.0f)) {
+        throw std::invalid_argument("Primitive dimensions must be finite and positive");
+    }
+    if (desc.shape != PhysicsShapeType::Box && desc.shape != PhysicsShapeType::Sphere &&
+        desc.shape != PhysicsShapeType::Capsule && desc.shape != PhysicsShapeType::Plane) {
+        throw std::invalid_argument("Unknown PhysicsShapeType");
+    }
 
     std::uint32_t index = 0;
     if (!free_indices_.empty()) {
