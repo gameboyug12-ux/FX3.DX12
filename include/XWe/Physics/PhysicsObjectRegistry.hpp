@@ -76,6 +76,7 @@ public:
     [[nodiscard]] PhysicsObjectState* GetState(PhysicsObjectID id) noexcept;
     [[nodiscard]] const PhysicsObjectState* GetState(PhysicsObjectID id) const noexcept;
     [[nodiscard]] std::uint32_t ActiveCount() const noexcept;
+    [[nodiscard]] std::vector<PhysicsObjectID> ActiveIDs() const;
     [[nodiscard]] std::vector<PhysicsGpuBody> BuildGpuBodySnapshot() const;
     void ApplyGpuBodySnapshot(const PhysicsGpuBody* bodies, std::uint32_t count) noexcept;
 
