@@ -6,6 +6,7 @@ path is being brought up. It renders the editor's actual SceneDocument actors.
 from __future__ import annotations
 
 import math
+import pathlib
 import struct
 
 from PySide6.QtCore import Qt, Signal
@@ -168,6 +169,7 @@ class EditorViewport(QOpenGLWidget):
         self._ctx = self._program = self._cube_vao = self._grid_vao = None
         self._cube_buffer = self._grid_buffer = None
         self._texture_cache = {}
+        self._mesh_cache = {}
         self._error = "" if moderngl else "ModernGL is missing. Install with: python -m pip install moderngl"
         self._initialized = False
         self.setMinimumSize(500, 360)
@@ -251,11 +253,62 @@ class EditorViewport(QOpenGLWidget):
                 self._program["u_use_texture"].value = texture is not None
                 if texture is not None:
                     texture.use(location=0)
-                self._cube_vao.render(mode=moderngl.TRIANGLES)
+                mesh_path = str(getattr(obj, "mesh", "") or "")
+                mesh = self._load_obj(mesh_path) if pathlib.Path(mesh_path).suffix.lower() == ".obj" else None
+                if mesh is not None:
+                    mesh[0].render(mode=moderngl.TRIANGLES, vertices=mesh[1])
+                else:
+                    self._cube_vao.render(mode=moderngl.TRIANGLES)
         except Exception as exc:
             self._error = f"Viewport rendering error: {exc}"
             self.runtimeError.emit(self._error)
             self._initialized = False
+
+    def _load_obj(self, filename):
+        path = pathlib.Path(filename).expanduser()
+        if not path.is_file():
+            return None
+        key = str(path.resolve())
+        if key in self._mesh_cache:
+            return self._mesh_cache[key]
+        positions = []
+        texcoords = []
+        packed = []
+        try:
+            for raw_line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = raw_line.partition("#")[0].strip()
+                if not line:
+                    continue
+                fields = line.split()
+                if fields[0] == "v" and len(fields) >= 4:
+                    positions.append(tuple(float(v) for v in fields[1:4]))
+                elif fields[0] == "vt" and len(fields) >= 3:
+                    texcoords.append(tuple(float(v) for v in fields[1:3]))
+                elif fields[0] == "f" and len(fields) >= 4:
+                    corners = []
+                    for token in fields[1:]:
+                        parts = token.split("/")
+                        vi = int(parts[0])
+                        vi = vi - 1 if vi > 0 else len(positions) + vi
+                        ti = int(parts[1]) if len(parts) > 1 and parts[1] else 0
+                        ti = ti - 1 if ti > 0 else (len(texcoords) + ti if ti < 0 else -1)
+                        if vi < 0 or vi >= len(positions):
+                            raise ValueError("OBJ face references an invalid vertex")
+                        uv = texcoords[ti] if 0 <= ti < len(texcoords) else (0.0, 0.0)
+                        corners.append((*positions[vi], 1.0, 1.0, 1.0, *uv))
+                    for i in range(1, len(corners) - 1):
+                        packed.extend(corners[0]); packed.extend(corners[i]); packed.extend(corners[i + 1])
+            if not packed:
+                return None
+            data = struct.pack(f"{len(packed)}f", *packed)
+            buffer = self._ctx.buffer(data)
+            vao = self._ctx.vertex_array(
+                self._program, [(buffer, "3f 3f 2f", "in_position", "in_color", "in_uv")])
+            result = (vao, len(packed) // 8)
+            self._mesh_cache[key] = result
+            return result
+        except (OSError, ValueError, IndexError, struct.error):
+            return None
 
     def _load_texture(self, filename):
         path = pathlib.Path(filename).expanduser()
