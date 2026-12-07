@@ -125,6 +125,15 @@ void PhysicsObjectRegistry::ApplyGpuBodySnapshot(
     }
 }
 
+std::vector<PhysicsObjectID> PhysicsObjectRegistry::ActiveIDs() const {
+    std::vector<PhysicsObjectID> ids;
+    ids.reserve(active_count_);
+    for (std::uint32_t i = 0; i < slots_.size(); ++i) {
+        if (slots_[i].alive) ids.push_back({i, slots_[i].generation});
+    }
+    return ids;
+}
+
 std::uint32_t PhysicsObjectRegistry::ActiveCount() const noexcept {
     return active_count_;
 }
