@@ -48,8 +48,31 @@ void CSMain(uint3 dispatchThreadId : SV_DispatchThreadID)
     {
         if (j == i) continue;
         BodyState other = InputBodies[j];
-        if (other.radius <= 0.0f) continue;
+        if (other.radius == 0.0f) continue;
         if (body.inverseMass + other.inverseMass <= 0.0f) continue;
+
+        if (other.radius < 0.0f) // axis-aligned static plane; normal is +Y
+        {
+            const float penetration = body.radius - (predicted.y - other.position.y);
+            if (penetration <= 0.0f) continue;
+            correction.y += penetration * 0.8f;
+            float3 relative = body.linearVelocity - other.linearVelocity;
+            if (relative.y < 0.0f)
+            {
+                const float impulseN = -(1.0f + min(body.restitution, other.restitution)) * relative.y / body.inverseMass;
+                velocityDelta.y += impulseN * body.inverseMass;
+                float2 tangentVelocity = relative.xz;
+                float tangentLength = length(tangentVelocity);
+                if (tangentLength > 1.0e-5f)
+                {
+                    float2 tangent = tangentVelocity / tangentLength;
+                    float frictionImpulse = min(tangentLength / body.inverseMass,
+                        impulseN * sqrt(max(0.0f, body.friction * other.friction)));
+                    velocityDelta.xz -= tangent * frictionImpulse * body.inverseMass;
+                }
+            }
+            continue;
+        }
 
         float3 otherVelocity = other.linearVelocity;
         if (other.inverseMass > 0.0f)
