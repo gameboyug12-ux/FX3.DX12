@@ -211,6 +211,19 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_physics_dx12 PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
+    option(XWE_BUILD_PHYSICS_SANDBOX "Build the DX12 compute physics starter app" OFF)
+    if(XWE_BUILD_PHYSICS_SANDBOX)
+        add_executable(xwe_physics_sandbox WIN32 samples/PhysicsSandbox/main.cpp)
+        target_include_directories(xwe_physics_sandbox PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_definitions(xwe_physics_sandbox PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_physics_sandbox PRIVATE cxx_std_20)
+        target_link_libraries(xwe_physics_sandbox PRIVATE xwe_core xwe_physics_dx12)
+        if(MSVC)
+            target_compile_options(xwe_physics_sandbox PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        endif()
+    endif()
+
     option(XWE_BUILD_PHYSICS_TESTS "Build custom physics object registry smoke test" OFF)
     if(XWE_BUILD_PHYSICS_TESTS)
         enable_testing()
@@ -272,7 +285,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_registry_smoke xwe_script xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
