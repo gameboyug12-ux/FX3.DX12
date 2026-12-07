@@ -139,6 +139,14 @@ class EditorViewport(QOpenGLWidget):
 
     def __init__(self, scene, parent=None):
         super().__init__(parent)
+        # Request a context capable of compiling the GLSL 330 shaders.
+        fmt = QSurfaceFormat()
+        fmt.setRenderableType(QSurfaceFormat.RenderableType.OpenGL)
+        fmt.setVersion(3, 3)
+        fmt.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+        fmt.setDepthBufferSize(24)
+        fmt.setStencilBufferSize(8)
+        self.setFormat(fmt)
         self.scene = scene
         self.selected_id = None
         self.show_grid = True
@@ -158,6 +166,16 @@ class EditorViewport(QOpenGLWidget):
             # QOpenGLWidget owns the native context. Explicitly make it current
             # before wrapping it with ModernGL; never create a second context.
             self.makeCurrent()
+            qt_context = self.context()
+            if qt_context is None or not qt_context.isValid():
+                raise RuntimeError("Qt did not create a valid OpenGL context")
+            actual = qt_context.format()
+            if (actual.majorVersion(), actual.minorVersion()) < (3, 3):
+                raise RuntimeError(
+                    f"OpenGL 3.3 Core required; Qt created "
+                    f"{actual.majorVersion()}.{actual.minorVersion()} "
+                    f"(profile={actual.profile()})"
+                )
             self._ctx = moderngl.create_context(require=330)
             self._ctx.enable(moderngl.DEPTH_TEST)
             self._program = self._ctx.program(vertex_shader=_VERTEX_SHADER, fragment_shader=_FRAGMENT_SHADER)
@@ -168,8 +186,16 @@ class EditorViewport(QOpenGLWidget):
             self._initialized = True
             self._error = ""
         except Exception as exc:
-            self._error = f"ModernGL initialization failed: {exc}"
+            qt_context = self.context()
+            fmt = qt_context.format() if qt_context else None
+            gl_version = f"{fmt.majorVersion()}.{fmt.minorVersion()}" if fmt else "unavailable"
+            self._error = (
+                f"ModernGL initialization failed: {exc}\\n"
+                f"Qt OpenGL context: {gl_version}\\n"
+                "Required: OpenGL 3.3 Core"
+            )
             self.runtimeError.emit(self._error)
+            self.update()
 
     def paintGL(self):
         if not self._initialized:
@@ -221,7 +247,7 @@ class EditorViewport(QOpenGLWidget):
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        if not self._error:
+        if not self._error and self._initialized:
             return
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor("#151c24"))
