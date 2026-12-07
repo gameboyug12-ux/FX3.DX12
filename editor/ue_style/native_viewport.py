@@ -306,6 +306,7 @@ class EditorViewport(QOpenGLWidget):
                         tri(b0,b1,t1,((u0,0),(u1,0),(u1,1)))
                         if key == "cylinder":
                             tri(b0,t1,t0,((u0,0),(u1,1),(u0,1)))
+                            tri((0,1,0),t0,t1,((0.5,0.5),(0.5+0.5*math.cos(a0),0.5+0.5*math.sin(a0)),(0.5+0.5*math.cos(a1),0.5+0.5*math.sin(a1))))
                         center=(0,-1,0)
                         tri(center,b1,b0,((0.5,0.5),(0.5+0.5*math.cos(a1),0.5+0.5*math.sin(a1)),(0.5+0.5*math.cos(a0),0.5+0.5*math.sin(a0))))
         else:
