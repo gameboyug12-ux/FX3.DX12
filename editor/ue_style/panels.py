@@ -119,6 +119,16 @@ class InspectorPanel(QWidget):
         form.addRow("Name", self.name)
         form.addRow("Type", self.kind)
         root.addWidget(identity)
+        mesh_group = QGroupBox("Mesh Asset")
+        mesh_row = QHBoxLayout(mesh_group)
+        self.mesh = QLineEdit()
+        self.mesh.setPlaceholderText("Assign .obj / .fbx / .gltf / .glb")
+        self.mesh.editingFinished.connect(lambda: self._emit("mesh", self.mesh.text()))
+        browse_mesh = QPushButton("Browse…")
+        browse_mesh.clicked.connect(self._browse_mesh)
+        mesh_row.addWidget(self.mesh, 1)
+        mesh_row.addWidget(browse_mesh)
+        root.addWidget(mesh_group)
         transform = QGroupBox("Transform")
         tf = QFormLayout(transform)
         self.vectors = {}
@@ -183,6 +193,7 @@ class InspectorPanel(QWidget):
         self.header.setText(obj.kind)
         self.name.setText(obj.name)
         self.kind.setCurrentText(obj.kind if obj.kind in OBJECT_TYPES else "Empty")
+        self.mesh.setText(str(getattr(obj, "mesh", "")))
         for key in self.vectors:
             for spin, value in zip(self.vectors[key], getattr(obj, key)):
                 spin.setValue(value)
@@ -211,6 +222,14 @@ class InspectorPanel(QWidget):
         if color.isValid():
             self.color.setText(color.name())
             self._emit("material.base_color", color.name())
+
+    def _browse_mesh(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Assign Mesh Asset", "",
+            "3D Meshes (*.obj *.fbx *.gltf *.glb *.dae *.stl);;All Files (*)")
+        if path:
+            self.mesh.setText(path)
+            self._emit("mesh", path)
 
 
 class ConsolePanel(QPlainTextEdit):
