@@ -23,6 +23,7 @@ from .native_viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
 from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
+from .material_library import MaterialLibraryDialog
 from .workspace_panels import (
     PlaceActorsPanel, WorldSettingsPanel, LayersPanel, AssetDetailsPanel,
     StatisticsPanel, WorkspaceCommandPanel, ViewportToolbar
@@ -172,6 +173,7 @@ class FX3Editor(QMainWindow):
         self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
         self._action(tools_menu, "Project Settings", "", self.open_project_settings)
         self._action(tools_menu, "Material Lab", "", self.open_material_lab)
+        self._action(tools_menu, "Material & Texture Library…", "", self.open_material_library)
         self._action(tools_menu, "Command Palette…", "Ctrl+Shift+P", self.open_command_palette)
 
         toolbar = QToolBar("Main Toolbar")
@@ -279,6 +281,11 @@ class FX3Editor(QMainWindow):
             setattr(obj, key, list(value))
         elif key == "kind":
             obj.kind = value
+        elif key == "mesh":
+            obj.mesh = str(value)
+            for component in obj.components:
+                if component.kind == "StaticMeshRenderer":
+                    component.properties["mesh"] = obj.mesh
         elif key.startswith("material."):
             obj.material[key.split(".", 1)[1]] = value
         elif key == "add_component":
@@ -492,6 +499,22 @@ class FX3Editor(QMainWindow):
             self.refresh_all()
             self.log(f"Material applied to {actor.name}")
         dialog.materialChanged.connect(apply_material)
+        dialog.exec()
+
+    def open_material_library(self):
+        actor = self.scene.find(self.selected_id)
+        initial = actor.material if actor else None
+        dialog = MaterialLibraryDialog(self.project_dir, initial, self)
+        def apply_material(material):
+            target = self.scene.find(self.selected_id)
+            if not target:
+                self.log("Select an actor before applying a material asset.", "WARN")
+                return
+            target.material.update(material)
+            self.scene.dirty = True
+            self.refresh_all()
+            self.log(f"Material asset '{material.get('name', 'Material')}' applied to {target.name}")
+        dialog.materialApplied.connect(apply_material)
         dialog.exec()
 
     def play(self):
