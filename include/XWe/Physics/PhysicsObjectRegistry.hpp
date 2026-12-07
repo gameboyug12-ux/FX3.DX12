@@ -52,7 +52,7 @@ struct PhysicsObjectLink final {
     PhysicsObjectID physics_object{};
 };
 
-struct alignas(16) PhysicsGpuBody final {\n    float position[3]{};\n    float inverse_mass = 0.0f;\n    float linear_velocity[3]{};\n    float padding = 0.0f;\n};\n\nstruct PhysicsObjectState final {
+struct alignas(16) PhysicsGpuBody final {\n    float position[3]{};\n    float inverse_mass = 0.0f;\n    float linear_velocity[3]{};\n    float radius = 0.5f;\n    float restitution = 0.0f;\n    float friction = 0.5f;\n    float padding[2]{};\n};\n\nstruct PhysicsObjectState final {
     Gameplay::Vec3 position{};
     Gameplay::Vec3 linear_velocity{};
     Gameplay::Vec3 angular_velocity{};
