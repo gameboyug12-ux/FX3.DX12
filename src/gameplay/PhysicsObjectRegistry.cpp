@@ -83,6 +83,15 @@ std::vector<PhysicsGpuBody> PhysicsObjectRegistry::BuildGpuBodySnapshot() const 
         body.position[2] = slot.state.position.z;
         body.inverse_mass = slot.desc.motion_type == PhysicsMotionType::Dynamic
             ? 1.0f / slot.desc.mass : 0.0f;
+        const auto& d = slot.desc.dimensions;
+        switch (slot.desc.shape) {
+        case PhysicsShapeType::Sphere: body.radius = d.x; break;
+        case PhysicsShapeType::Capsule: body.radius = d.x + d.y; break;
+        case PhysicsShapeType::Box: body.radius = std::sqrt(d.x*d.x + d.y*d.y + d.z*d.z); break;
+        case PhysicsShapeType::Plane: body.radius = 0.0f; break;
+        }
+        body.restitution = slot.desc.restitution;
+        body.friction = slot.desc.friction;
         body.linear_velocity[0] = slot.state.linear_velocity.x;
         body.linear_velocity[1] = slot.state.linear_velocity.y;
         body.linear_velocity[2] = slot.state.linear_velocity.z;
