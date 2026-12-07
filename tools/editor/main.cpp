@@ -6,6 +6,12 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <filesystem>
+#include <memory>
+#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <wrl/client.h>
+#include "XWe/DX/DX12/DX12RaytracingApi.hpp"
 
 namespace {
 constexpr COLORREF kBg = RGB(24, 25, 28), kPanel = RGB(31, 32, 36);
@@ -13,7 +19,49 @@ constexpr COLORREF kHeader = RGB(39, 40, 45), kAccent = RGB(58, 126, 205);
 HWND gWindow{};
 bool gPlaying = false;
 int gSelected = 0;
-std::wstring gStatus = L"Ready  |  FX3.DX12 Editor 0.5.1";
+std::wstring gStatus = L"Starting DXR diagnostics...";
+std::wstring gDxrDiagnostic = L"DXR preview backend not yet dispatching rays";
+Microsoft::WRL::ComPtr<ID3D12Device> gDxrDevice;
+std::unique_ptr<XWe::DX::DX12::DX12RaytracingApi> gDxrApi;
+
+void InitializeDxrDiagnostics() {
+    HRESULT hr = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0,
+                                   IID_PPV_ARGS(&gDxrDevice));
+    if (FAILED(hr)) {
+        gDxrDiagnostic = L"D3D12 device creation failed (HRESULT " +
+            std::to_wstring(static_cast<unsigned long>(hr)) + L")";
+        gStatus = gDxrDiagnostic;
+        return;
+    }
+    D3D12_FEATURE_DATA_D3D12_OPTIONS5 options{};
+    hr = gDxrDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5,
+                                         &options, sizeof(options));
+    if (FAILED(hr) || options.RaytracingTier == D3D12_RAYTRACING_TIER_NOT_SUPPORTED) {
+        gDxrDiagnostic = L"GPU/driver reports DXR unsupported";
+        gStatus = gDxrDiagnostic;
+        return;
+    }
+    gDxrApi = std::make_unique<XWe::DX::DX12::DX12RaytracingApi>();
+    hr = gDxrApi->Initialize(gDxrDevice.Get());
+    if (FAILED(hr)) {
+        gDxrDiagnostic = L"DXR device interface init failed (HRESULT " +
+            std::to_wstring(static_cast<unsigned long>(hr)) + L")";
+        gStatus = gDxrDiagnostic;
+        return;
+    }
+    wchar_t exe[MAX_PATH]{};
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    const auto library = std::filesystem::path(exe).parent_path() / L"shaders" / L"pathtrace.dxil";
+    hr = gDxrApi->CreatePipeline(library.wstring(), 1);
+    if (FAILED(hr)) {
+        gDxrDiagnostic = L"DXR tier available; pipeline creation failed (HRESULT " +
+            std::to_wstring(static_cast<unsigned long>(hr)) + L")";
+        gStatus = gDxrDiagnostic;
+        return;
+    }
+    gDxrDiagnostic = L"DXR 1.0 supported; state object created. Ray dispatch/output hookup pending.";
+    gStatus = L"DXR supported | pipeline created | viewport dispatch pending";
+}
 const wchar_t* gObjects[] = { L"DirectionalLight", L"Camera", L"Floor", L"PhysicsSphere_01", L"PhysicsSphere_02", L"PhysicsSphere_03" };
 
 void Fill(HDC dc, RECT r, COLORREF c) { HBRUSH b=CreateSolidBrush(c); FillRect(dc,&r,b); DeleteObject(b); }
@@ -52,7 +100,7 @@ void LayoutPaint(HWND hwnd, HDC dc) {
     for(int i=0;i<13;i++){int yy=cy+i*i*2;MoveToEx(dc,content.left+12,yy,nullptr);LineTo(dc,content.right-12,yy);}
     SelectObject(dc,old);DeleteObject(grid);
     Text(dc,content.left+18,content.top+40,L"Scene viewport",RGB(120,124,132),12,true);
-    Text(dc,content.left+18,content.top+60,L"Renderer integration pending  |  Grid / axes preview",RGB(100,104,112),10);
+    Text(dc,content.left+18,content.top+60,gDxrDiagnostic.c_str(),RGB(100,150,190),10);
     Text(dc,cx-36,cy-10,L"XYZ",RGB(85,150,225),12,true);
     RECT inspector{w-right,top,w,h-bottom}; Panel(dc,inspector,L"DETAILS");
     Text(dc,w-right+12,top+38,gObjects[gSelected],RGB(230,231,234),12,true);
@@ -87,6 +135,8 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE, PWSTR,int show){
     WNDCLASSW wc{};wc.hInstance=inst;wc.lpfnWndProc=Proc;wc.lpszClassName=L"FX3Editor051";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);
     RegisterClassW(&wc);gWindow=CreateWindowW(wc.lpszClassName,L"FX3.DX12 Editor — 0.5.1",WS_OVERLAPPEDWINDOW|WS_VISIBLE,
         CW_USEDEFAULT,CW_USEDEFAULT,1440,900,nullptr,nullptr,inst,nullptr);
-    if(!gWindow)return 1;ShowWindow(gWindow,show);UpdateWindow(gWindow);
+    if(!gWindow)return 1;
+    InitializeDxrDiagnostics();
+    ShowWindow(gWindow,show);UpdateWindow(gWindow);
     MSG m{};while(GetMessageW(&m,nullptr,0,0)>0){TranslateMessage(&m);DispatchMessageW(&m);}return (int)m.wParam;
 }
