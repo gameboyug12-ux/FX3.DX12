@@ -170,6 +170,7 @@ class EditorViewport(QOpenGLWidget):
         self._cube_buffer = self._grid_buffer = None
         self._texture_cache = {}
         self._mesh_cache = {}
+        self._primitive_cache = {}
         self._error = "" if moderngl else "ModernGL is missing. Install with: python -m pip install moderngl"
         self._initialized = False
         self.setMinimumSize(500, 360)
@@ -254,15 +255,67 @@ class EditorViewport(QOpenGLWidget):
                 if texture is not None:
                     texture.use(location=0)
                 mesh_path = str(getattr(obj, "mesh", "") or "")
-                mesh = self._load_obj(mesh_path) if pathlib.Path(mesh_path).suffix.lower() == ".obj" else None
-                if mesh is not None:
-                    mesh[0].render(mode=moderngl.TRIANGLES, vertices=mesh[1])
+                if mesh_path.startswith("builtin://"):
+                    primitive = self._load_primitive(mesh_path.split("://", 1)[1])
+                    primitive[0].render(mode=moderngl.TRIANGLES, vertices=primitive[1])
                 else:
-                    self._cube_vao.render(mode=moderngl.TRIANGLES)
+                    mesh = self._load_obj(mesh_path) if pathlib.Path(mesh_path).suffix.lower() == ".obj" else None
+                    if mesh is not None:
+                        mesh[0].render(mode=moderngl.TRIANGLES, vertices=mesh[1])
+                    else:
+                        self._cube_vao.render(mode=moderngl.TRIANGLES)
         except Exception as exc:
             self._error = f"Viewport rendering error: {exc}"
             self.runtimeError.emit(self._error)
             self._initialized = False
+
+    def _load_primitive(self, kind):
+        key = kind.casefold()
+        if key in self._primitive_cache:
+            return self._primitive_cache[key]
+        data = []
+        def tri(a, b, c, uvs=((0,0),(1,0),(0.5,1))):
+            for point, uv in zip((a,b,c), uvs):
+                data.extend((*point, 1.0, 1.0, 1.0, *uv))
+        if key == "plane":
+            tri((-1,0,-1),(1,0,-1),(1,0,1),((0,0),(1,0),(1,1)))
+            tri((-1,0,-1),(1,0,1),(-1,0,1),((0,0),(1,1),(0,1)))
+        elif key in ("sphere", "cylinder", "cone"):
+            segments = 32
+            rings = 16 if key == "sphere" else 1
+            for j in range(rings):
+                v0 = j / rings
+                v1 = (j + 1) / rings
+                for i in range(segments):
+                    u0, u1 = i / segments, (i + 1) / segments
+                    a0, a1 = u0 * math.tau, u1 * math.tau
+                    if key == "sphere":
+                        def sph(u, v):
+                            lat = (v - 0.5) * math.pi
+                            return (math.cos(lat)*math.cos(u), math.sin(lat), math.cos(lat)*math.sin(u))
+                        p00,p10,p11,p01=sph(a0,v0),sph(a1,v0),sph(a1,v1),sph(a0,v1)
+                        tri(p00,p10,p11,((u0,v0),(u1,v0),(u1,v1)))
+                        tri(p00,p11,p01,((u0,v0),(u1,v1),(u0,v1)))
+                    else:
+                        def ring(u, y, radius):
+                            return (radius*math.cos(u), y, radius*math.sin(u))
+                        if key == "cylinder":
+                            b0,b1,t1,t0=ring(a0,-1,1),ring(a1,-1,1),ring(a1,1,1),ring(a0,1,1)
+                        else:
+                            b0,b1,t1,t0=ring(a0,-1,1),ring(a1,-1,1),(0,1,0),(0,1,0)
+                        tri(b0,b1,t1,((u0,0),(u1,0),(u1,1)))
+                        if key == "cylinder":
+                            tri(b0,t1,t0,((u0,0),(u1,1),(u0,1)))
+                        center=(0,-1,0)
+                        tri(center,b1,b0,((0.5,0.5),(0.5+0.5*math.cos(a1),0.5+0.5*math.sin(a1)),(0.5+0.5*math.cos(a0),0.5+0.5*math.sin(a0))))
+        else:
+            return (self._cube_vao, 36)
+        packed = struct.pack(f"{len(data)}f", *data)
+        buffer = self._ctx.buffer(packed)
+        vao = self._ctx.vertex_array(self._program, [(buffer,"3f 3f 2f","in_position","in_color","in_uv")])
+        result=(vao,len(data)//8,buffer)
+        self._primitive_cache[key]=result
+        return result
 
     def _load_obj(self, filename):
         path = pathlib.Path(filename).expanduser()
