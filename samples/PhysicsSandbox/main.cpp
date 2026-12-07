@@ -3,6 +3,7 @@
 
 #include <Windows.h>
 #include <filesystem>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 
