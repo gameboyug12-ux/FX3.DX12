@@ -90,7 +90,7 @@ class ProjectManager:
             extension_id = "fx3-engine.fx3-project-tools"
             if extension_id not in recommendations:
                 recommendations.append(extension_id)
-            recommendation.write_text(json.dumps(data, indent=2) + "\\n", encoding="utf-8")
+            recommendation.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         except (OSError, json.JSONDecodeError, AttributeError, TypeError):
             # Preserve malformed/unwritable user settings rather than blocking project load.
             return False
