@@ -439,7 +439,7 @@ class FX3Editor(QMainWindow):
         except FileNotFoundError:
             QMessageBox.warning(
                 self, "VS Code CLI Not Found",
-                "Install VS Code and enable its 'code' command in PATH.\\n"
+                "Install VS Code and enable its 'code' command in PATH.\n"
                 "Then install FX3 Project Tools once; it activates automatically for FX3 workspaces."
             )
             self.log("VS Code command 'code' was not found in PATH.", "WARN")
