@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import subprocess
 import sys
 
 # Support both the documented package launch and direct execution of this file.
@@ -172,6 +173,7 @@ class FX3Editor(QMainWindow):
         tools_menu = bar.addMenu("&Tools")
         self._action(tools_menu, "Validate Scene", "", self.validate_scene)
         self._action(tools_menu, "Open Scene Folder", "", self.open_scene_folder)
+        self._action(tools_menu, "Open Project in VS Code", "Ctrl+Alt+E", self.open_code_editor)
         self._action(tools_menu, "C# Script Workbench", "", self.open_script_workbench)
         self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
         self._action(tools_menu, "Project Settings", "", self.open_project_settings)
@@ -429,6 +431,18 @@ class FX3Editor(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, "Open Project Failed", str(exc))
             self.log(f"Open project failed: {exc}", "ERROR")
+
+    def open_code_editor(self):
+        try:
+            subprocess.Popen(["code", "-r", str(self.project_dir)])
+            self.log(f"Opening workspace in VS Code: {self.project_dir}")
+        except FileNotFoundError:
+            QMessageBox.warning(
+                self, "VS Code CLI Not Found",
+                "Install VS Code and enable its 'code' command in PATH.\\n"
+                "Then install FX3 Project Tools once; it activates automatically for FX3 workspaces."
+            )
+            self.log("VS Code command 'code' was not found in PATH.", "WARN")
 
     def open_scene_folder(self):
         folder = self.scene.path.parent if self.scene.path else self.project_dir
