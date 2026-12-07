@@ -11,6 +11,7 @@
 #include <DirectXMath.h>
 #include <wrl/client.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
