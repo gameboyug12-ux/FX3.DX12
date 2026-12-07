@@ -72,6 +72,36 @@ const PhysicsObjectState* PhysicsObjectRegistry::GetState(PhysicsObjectID id) co
     return slot == nullptr ? nullptr : &slot->state;
 }
 
+std::vector<PhysicsGpuBody> PhysicsObjectRegistry::BuildGpuBodySnapshot() const {
+    std::vector<PhysicsGpuBody> result(slots_.size());
+    for (std::size_t i = 0; i < slots_.size(); ++i) {
+        const Slot& slot = slots_[i];
+        PhysicsGpuBody& body = result[i];
+        if (!slot.alive) continue;
+        body.position[0] = slot.state.position.x;
+        body.position[1] = slot.state.position.y;
+        body.position[2] = slot.state.position.z;
+        body.inverse_mass = slot.desc.motion_type == PhysicsMotionType::Dynamic
+            ? 1.0f / slot.desc.mass : 0.0f;
+        body.linear_velocity[0] = slot.state.linear_velocity.x;
+        body.linear_velocity[1] = slot.state.linear_velocity.y;
+        body.linear_velocity[2] = slot.state.linear_velocity.z;
+    }
+    return result;
+}
+
+void PhysicsObjectRegistry::ApplyGpuBodySnapshot(
+    const PhysicsGpuBody* bodies, std::uint32_t count) noexcept {
+    if (bodies == nullptr) return;
+    const std::size_t limit = count < slots_.size() ? count : slots_.size();
+    for (std::size_t i = 0; i < limit; ++i) {
+        Slot& slot = slots_[i];
+        if (!slot.alive || bodies[i].inverse_mass <= 0.0f) continue;
+        slot.state.position = {bodies[i].position[0], bodies[i].position[1], bodies[i].position[2]};
+        slot.state.linear_velocity = {bodies[i].linear_velocity[0], bodies[i].linear_velocity[1], bodies[i].linear_velocity[2]};
+    }
+}
+
 std::uint32_t PhysicsObjectRegistry::ActiveCount() const noexcept {
     return active_count_;
 }
