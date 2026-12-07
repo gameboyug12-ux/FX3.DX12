@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QTreeWidget, QTreeWidgetItem, QLineEdit,
     QLabel, QFormLayout, QDoubleSpinBox, QCheckBox, QComboBox, QPushButton,
     QPlainTextEdit, QFileSystemModel, QTreeView, QSplitter, QColorDialog,
-    QGroupBox, QToolButton, QMenu
+    QGroupBox, QToolButton, QMenu, QFileDialog
 )
 from .model import OBJECT_TYPES, COMPONENT_TYPES, scan_assets
 
