@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import struct
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPainter, QColor, QFont
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
@@ -149,19 +149,16 @@ class EditorViewport(QOpenGLWidget):
         self._initialized = False
         self.setMinimumSize(500, 360)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self._timer = QTimer(self)
-        self._timer.setInterval(16)
-        self._timer.timeout.connect(self.update)
-        self._timer.start()
 
     def initializeGL(self):
         if moderngl is None:
             return
         try:
-            self._ctx = moderngl.create_context()
-            self._ctx.enable(moderngl.DEPTH_TEST | moderngl.CULL_FACE)
-            self._ctx.front_face = "ccw"
-            self._ctx.cull_face = "back"
+            # QOpenGLWidget owns the native context. Explicitly make it current
+            # before wrapping it with ModernGL; never create a second context.
+            self.makeCurrent()
+            self._ctx = moderngl.create_context(require=330)
+            self._ctx.enable(moderngl.DEPTH_TEST)
             self._program = self._ctx.program(vertex_shader=_VERTEX_SHADER, fragment_shader=_FRAGMENT_SHADER)
             self._cube_buffer = self._ctx.buffer(_cube_vertices())
             self._cube_vao = self._ctx.vertex_array(self._program, [(self._cube_buffer, "3f 3f", "in_position", "in_color")])
@@ -220,10 +217,6 @@ class EditorViewport(QOpenGLWidget):
         self.setFocus()
         self.cameraChanged.emit()
         self.update()
-
-    def closeEvent(self, event):
-        self._timer.stop()
-        super().closeEvent(event)
 
     def paintEvent(self, event):
         super().paintEvent(event)
