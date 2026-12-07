@@ -109,6 +109,17 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_dx PUBLIC cxx_std_20)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
+    # Public native C++ SDK: module ABI, DLL loader and engine service registry.
+    add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
+    target_include_directories(xwe_sdk PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_sdk PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_SDK_BUILD)
+    target_compile_features(xwe_sdk PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_sdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     add_library(xwe_core SHARED src/xwe_application.cpp)
     target_include_directories(xwe_core PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -129,6 +140,44 @@ if(XWE_BUILD_ENGINE)
         COMMENT "Creating legacy xwe_engine.dll compatibility copy"
         VERBATIM)
 
+    # Native-call script runtime. Game scripts invoke registered engine natives by name.
+    add_library(xwe_script SHARED
+        src/scripting/NativeRegistry.cpp
+        src/scripting/Compiler.cpp
+        src/scripting/BinaryModule.cpp
+        src/scripting/VirtualMachine.cpp
+        src/scripting/EngineScriptSDK.cpp)
+    target_include_directories(xwe_script PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_script PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_SCRIPT_BUILD)
+    target_compile_features(xwe_script PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_script PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
+    option(XWE_BUILD_SCRIPT_TESTS "Build XWS compiler/bytecode/VM SDK smoke test" OFF)
+    if(XWE_BUILD_SCRIPT_TESTS)
+        enable_testing()
+        add_executable(xwe_script_smoke tests/scripting/XwsSdkSmoke.cpp)
+        target_include_directories(xwe_script_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_script_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_script_smoke PRIVATE xwe_script)
+        add_test(NAME xwe_script_sdk_smoke COMMAND xwe_script_smoke)
+    endif()
+
+    option(XWE_BUILD_SDK_TESTS "Build native Engine SDK smoke test" OFF)
+    if(XWE_BUILD_SDK_TESTS)
+        enable_testing()
+        add_executable(xwe_sdk_smoke tests/sdk/EngineSDKSmoke.cpp)
+        target_include_directories(xwe_sdk_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_sdk_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_sdk_smoke PRIVATE xwe_sdk)
+        add_test(NAME xwe_native_sdk_smoke COMMAND xwe_sdk_smoke)
+    endif()
+
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
     add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
     target_include_directories(xwe_render PUBLIC
@@ -136,6 +185,29 @@ if(XWE_BUILD_ENGINE)
     target_compile_definitions(xwe_render PRIVATE
         ${FX3_COMMON_DEFINITIONS} XWE_RENDER_BUILD)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
+
+    # Gameplay foundation: renderer-independent world/entity/component runtime.
+    add_library(xwe_gameplay SHARED src/gameplay/World.cpp)
+    target_include_directories(xwe_gameplay
+        PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_gameplay PRIVATE
+        ${FX3_COMMON_DEFINITIONS} XWE_GAMEPLAY_BUILD)
+    target_compile_features(xwe_gameplay PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
+    option(XWE_BUILD_GAMEPLAY_TESTS "Build lightweight XWe gameplay smoke tests" OFF)
+    if(XWE_BUILD_GAMEPLAY_TESTS)
+        enable_testing()
+        add_executable(xwe_gameplay_smoke tests/gameplay/WorldSmoke.cpp)
+        target_include_directories(xwe_gameplay_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_definitions(xwe_gameplay_smoke PRIVATE ${FX3_COMMON_DEFINITIONS})
+        target_compile_features(xwe_gameplay_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_gameplay_smoke PRIVATE xwe_gameplay)
+        add_test(NAME xwe_gameplay_world_smoke COMMAND xwe_gameplay_smoke)
+    endif()
 
     option(XWE_BUILD_VULKAN_BACKEND "Build the Vulkan backend when the Vulkan SDK is available" ON)
     if(XWE_BUILD_VULKAN_BACKEND)
@@ -175,7 +247,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_render xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_script xwevk)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
