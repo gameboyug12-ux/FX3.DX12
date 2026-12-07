@@ -445,6 +445,21 @@ class FX3Editor(QMainWindow):
                 self.refresh_all()
             except Exception as exc:
                 self.log(f"Could not open asset: {exc}", "ERROR")
+        elif suffix == ".fx3mat":
+            actor = self.scene.find(self.selected_id)
+            dialog = MaterialLibraryDialog(self.project_dir, actor.material if actor else None, self)
+            dialog._load_path(path)
+            def apply_material(material):
+                target = self.scene.find(self.selected_id)
+                if target:
+                    target.material.update(material)
+                    self.scene.dirty = True
+                    self.refresh_all()
+                    self.log(f"Loaded material asset '{material.get('name', 'Material')}' onto {target.name}")
+                else:
+                    self.log("Select an actor to apply this material asset.", "WARN")
+            dialog.materialApplied.connect(apply_material)
+            dialog.exec()
 
     def open_script_workbench(self):
         dialog = ScriptWorkbench(parent=self)
