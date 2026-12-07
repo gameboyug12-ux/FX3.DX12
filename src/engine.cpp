@@ -12,6 +12,7 @@
 #include <wrl/client.h>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cmath>
 #include <cstdio>
@@ -229,6 +230,8 @@ public:
             CloseHandle(fence_event_);
         }
     }
+
+    ID3D12Device* GetDevice() noexcept { return device_.Get(); }
 
     void Render() {
         WaitForFrame(frame_index_);
@@ -938,6 +941,10 @@ public:
             renderer_.Initialize(window_, config_.window_width,
                                  config_.window_height, config_.enable_debug_layer,
                                  config_.upscaling);
+            if (config_.callbacks.on_initialize) {
+                config_.callbacks.on_initialize(renderer_.GetDevice());
+            }
+            auto previous_frame = std::chrono::steady_clock::now();
             ShowWindow(window_, show_command);
             UpdateWindow(window_);
 
@@ -947,9 +954,17 @@ public:
                     TranslateMessage(&message);
                     DispatchMessageW(&message);
                 } else {
+                    const auto now = std::chrono::steady_clock::now();
+                    float delta_seconds = std::chrono::duration<float>(now - previous_frame).count();
+                    previous_frame = now;
+                    delta_seconds = (std::min)(delta_seconds, 0.1f);
+                    if (config_.callbacks.on_update) {
+                        config_.callbacks.on_update(delta_seconds, BuildInputFrame());
+                    }
                     renderer_.Render();
                 }
             }
+            if (config_.callbacks.on_shutdown) config_.callbacks.on_shutdown();
             return static_cast<int>(message.wParam);
         } catch (const std::exception& error) {
             const std::string message = error.what();
@@ -960,6 +975,33 @@ public:
     }
 
 private:
+    Input::GameplayInputFrame BuildInputFrame() noexcept {
+        struct Binding { Input::GameplayAction action; int virtual_key; };
+        static constexpr Binding bindings[] = {
+            {Input::GameplayAction::MoveForward, 'W'},
+            {Input::GameplayAction::MoveBackward, 'S'},
+            {Input::GameplayAction::MoveLeft, 'A'},
+            {Input::GameplayAction::MoveRight, 'D'},
+            {Input::GameplayAction::Jump, VK_SPACE},
+            {Input::GameplayAction::Sprint, VK_SHIFT},
+            {Input::GameplayAction::Crouch, VK_CONTROL},
+            {Input::GameplayAction::Interact, 'E'},
+            {Input::GameplayAction::Fire, VK_LBUTTON},
+            {Input::GameplayAction::Aim, VK_RBUTTON}
+        };
+        Input::GameplayInputFrame frame;
+        const bool focused = GetForegroundWindow() == window_;
+        for (const auto& binding : bindings) {
+            const auto index = static_cast<std::size_t>(binding.action);
+            const bool held = focused && (GetAsyncKeyState(binding.virtual_key) & 0x8000) != 0;
+            const bool was_held = previous_actions_[index];
+            frame.Set(binding.action, {held && !was_held, held, !held && was_held,
+                                      held ? 1.0f : 0.0f});
+            previous_actions_[index] = held;
+        }
+        return frame;
+    }
+
     static constexpr const wchar_t* WindowClassName() {
         return L"FX3DX12WindowClass";
     }
@@ -1008,6 +1050,7 @@ private:
 
     EngineConfig config_;
     HWND window_ = nullptr;
+    std::array<bool, static_cast<std::size_t>(Input::GameplayAction::Count)> previous_actions_{};
     D3D12Renderer renderer_;
 };
 
