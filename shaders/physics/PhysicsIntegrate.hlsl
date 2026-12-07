@@ -1,15 +1,18 @@
-// First GPU simulation kernel for FX3's custom compute physics.
-// One thread owns one body state. Collision/contact solving is added in later passes.
+// Prototype GPU rigid-body kernel: gravity + sphere/bounding-sphere contacts.
+// Shape-specific box/capsule/plane manifolds and scalable broadphase are subsequent passes.
 struct BodyState
 {
     float3 position;
     float inverseMass;
     float3 linearVelocity;
-    float pad0;
+    float radius;
+    float restitution;
+    float friction;
+    float2 padding;
 };
 
-StructuredBuffer<float> BodyInverseMass : register(t1); // Reserved for split-property layout.
-RWStructuredBuffer<BodyState> Bodies : register(u0);
+StructuredBuffer<BodyState> InputBodies : register(t0);
+RWStructuredBuffer<BodyState> OutputBodies : register(u0);
 
 cbuffer IntegrateConstants : register(b0)
 {
@@ -22,15 +25,69 @@ cbuffer IntegrateConstants : register(b0)
 [numthreads(256, 1, 1)]
 void CSMain(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
-    const uint index = dispatchThreadId.x;
-    if (index >= BodyCount)
+    const uint i = dispatchThreadId.x;
+    if (i >= BodyCount)
         return;
 
-    BodyState body = Bodies[index];
-    if (body.inverseMass <= 0.0f)
-        return; // Static/kinematic bodies are not integrated by this kernel.
+    BodyState body = InputBodies[i];
+    if (body.inverseMass <= 0.0f || body.radius <= 0.0f)
+    {
+        OutputBodies[i] = body;
+        return;
+    }
 
     body.linearVelocity += Gravity * DeltaSeconds;
-    body.position += body.linearVelocity * DeltaSeconds;
-    Bodies[index] = body;
+    float3 predicted = body.position + body.linearVelocity * DeltaSeconds;
+    float3 correction = 0.0f;
+    float3 velocityDelta = 0.0f;
+
+    // O(N^2) starter broadphase: intended for small prototype scenes.
+    // Each thread writes only its own output slot, so no inter-thread atomics are needed.
+    [loop]
+    for (uint j = 0; j < BodyCount; ++j)
+    {
+        if (j == i) continue;
+        BodyState other = InputBodies[j];
+        if (other.radius <= 0.0f) continue;
+        if (body.inverseMass + other.inverseMass <= 0.0f) continue;
+
+        float3 otherVelocity = other.linearVelocity;
+        if (other.inverseMass > 0.0f)
+            otherVelocity += Gravity * DeltaSeconds;
+        float3 otherPredicted = other.position + otherVelocity * DeltaSeconds;
+        float3 separation = predicted - otherPredicted;
+        float distanceSquared = dot(separation, separation);
+        float combinedRadius = body.radius + other.radius;
+        if (distanceSquared >= combinedRadius * combinedRadius) continue;
+
+        float distance = sqrt(max(distanceSquared, 1.0e-10f));
+        float3 normal = distance > 1.0e-5f ? separation / distance : float3(0.0f, 1.0f, 0.0f);
+        float invMassSum = body.inverseMass + other.inverseMass;
+        float penetration = combinedRadius - distance;
+        correction += normal * (penetration * 0.8f * body.inverseMass / invMassSum);
+
+        float3 relativeVelocity = body.linearVelocity - otherVelocity;
+        float normalSpeed = dot(relativeVelocity, normal);
+        if (normalSpeed < 0.0f)
+        {
+            float restitution = min(body.restitution, other.restitution);
+            float impulseMagnitude = -(1.0f + restitution) * normalSpeed / invMassSum;
+            float3 impulse = normal * impulseMagnitude;
+            velocityDelta += impulse * body.inverseMass;
+
+            float3 tangentVelocity = relativeVelocity - normal * normalSpeed;
+            float tangentLength = length(tangentVelocity);
+            if (tangentLength > 1.0e-5f)
+            {
+                float3 tangent = tangentVelocity / tangentLength;
+                float frictionImpulse = min(tangentLength / invMassSum,
+                    impulseMagnitude * sqrt(max(0.0f, body.friction * other.friction)));
+                velocityDelta -= tangent * frictionImpulse * body.inverseMass;
+            }
+        }
+    }
+
+    body.position = predicted + correction;
+    body.linearVelocity += velocityDelta;
+    OutputBodies[i] = body;
 }
