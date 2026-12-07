@@ -50,7 +50,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12RootSignature> root_signature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptor_heap_;
-    Microsoft::WRL::ComPtr<ID3D12Resource> body_buffer_;\n    Microsoft::WRL::ComPtr<ID3D12Resource> output_buffer_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> body_buffer_;
+    Microsoft::WRL::ComPtr<ID3D12Resource> output_buffer_;
     Microsoft::WRL::ComPtr<ID3D12Resource> upload_buffer_;
     Microsoft::WRL::ComPtr<ID3D12Resource> readback_buffer_;
     Microsoft::WRL::ComPtr<ID3D12Resource> constants_buffer_;
