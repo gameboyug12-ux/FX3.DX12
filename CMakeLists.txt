@@ -201,7 +201,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     # Standalone custom DX12 compute physics module; no external physics SDK.
-    add_library(xwe_physics_dx12 STATIC src/physics/dx12/DX12ComputePhysicsBackend.cpp)
+    add_library(xwe_physics_dx12 STATIC\n        src/physics/dx12/DX12ComputePhysicsBackend.cpp\n        src/physics/DX12PhysicsWorld.cpp)
     target_include_directories(xwe_physics_dx12 PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_compile_definitions(xwe_physics_dx12 PRIVATE ${FX3_COMMON_DEFINITIONS})
