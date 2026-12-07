@@ -28,6 +28,10 @@ PhysicsObjectID PhysicsObjectRegistry::Create(const PhysicsObjectDesc& desc) {
         desc.shape != PhysicsShapeType::Capsule && desc.shape != PhysicsShapeType::Plane) {
         throw std::invalid_argument("Unknown PhysicsShapeType");
     }
+    if (desc.shape == PhysicsShapeType::Plane &&
+        desc.motion_type == PhysicsMotionType::Dynamic) {
+        throw std::invalid_argument("Plane primitives must be static or kinematic");
+    }
 
     std::uint32_t index = 0;
     if (!free_indices_.empty()) {
