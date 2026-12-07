@@ -1,11 +1,14 @@
 #include "XWe/Physics/PhysicsObjectRegistry.hpp"
 
+#include <cmath>
 #include <stdexcept>
 
 namespace XWe::Physics {
 
 PhysicsObjectID PhysicsObjectRegistry::Create(const PhysicsObjectDesc& desc) {
-    if (desc.mass < 0.0f || desc.friction < 0.0f || desc.restitution < 0.0f) {
+    if (!std::isfinite(desc.mass) || !std::isfinite(desc.friction) ||
+        !std::isfinite(desc.restitution) || desc.mass < 0.0f ||
+        desc.friction < 0.0f || desc.restitution < 0.0f || desc.restitution > 1.0f) {
         throw std::invalid_argument("Physics object mass/material values must be non-negative");
     }
     if (desc.motion_type == PhysicsMotionType::Dynamic && desc.mass == 0.0f) {
