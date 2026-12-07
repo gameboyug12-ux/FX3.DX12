@@ -24,7 +24,11 @@ The sandbox executable and engine shaders are emitted into the build's `engine/`
 
 Default sample input mapping is WASD, Space, Shift, Ctrl, E, left mouse, right mouse. Applications can replace this input layer with their own bindings.
 
-## Engine-facing PhysicsWorld API\n\nThe public facade is `XWe::Physics::DX12PhysicsWorld`, implementing the existing `IPhysicsWorld` interface. It provides object create/destroy/state access, fixed-step forwarding and a bounding-volume raycast query. Raycast currently uses bounding spheres for Box/Capsule and a horizontal plane query; it is not exact mesh/shape ray tracing.\n\n## Physics prototype usage
+## Engine-facing PhysicsWorld API
+
+The public facade is `XWe::Physics::DX12PhysicsWorld`, implementing the existing `IPhysicsWorld` interface. It provides object create/destroy/state access, fixed-step forwarding and a bounding-volume raycast query. Raycast currently uses bounding spheres for Box/Capsule and a horizontal plane query; it is not exact mesh/shape ray tracing.
+
+## Physics prototype usage
 
 ```cpp
 XWe::Physics::PhysicsObjectRegistry bodies;
