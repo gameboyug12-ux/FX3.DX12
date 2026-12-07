@@ -25,7 +25,7 @@ Microsoft::WRL::ComPtr<ID3D12Device> gDxrDevice;
 std::unique_ptr<XWe::DX::DX12::DX12RaytracingApi> gDxrApi;
 
 void InitializeDxrDiagnostics() {
-    HRESULT hr = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_12_0,
+    HRESULT hr = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0,
                                    IID_PPV_ARGS(&gDxrDevice));
     if (FAILED(hr)) {
         gDxrDiagnostic = L"D3D12 device creation failed (HRESULT " +
