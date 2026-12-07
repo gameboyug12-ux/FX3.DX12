@@ -5,6 +5,8 @@
 #include <wrl/client.h>
 
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 #include <cstring>
 #include <fstream>
 #include <limits>
