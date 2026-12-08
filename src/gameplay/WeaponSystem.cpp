@@ -1,6 +1,7 @@
 #include "xwe/gameplay/WeaponSystem.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <utility>
 
