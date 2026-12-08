@@ -1,6 +1,6 @@
-# FX3 UE-style Editor (0.4.5)
+# XWE Editor 0.5.2 — UE5-inspired PySide6 workspace
 
-A dockable PySide6 editor foundation inspired by the workflow of Unreal Engine 4/5.
+A dockable PySide6 editor workspace styled around the familiar Unreal Editor workflow. This is an independent XWE editor, not Unreal Engine and not feature-equivalent to UE 5.5.
 
 ## Run from repository root
 
@@ -34,3 +34,10 @@ The advanced runtime settings are configuration only. The editor does not yet ex
 ## Honest integration status
 
 The central viewport now has a C ABI that creates a D3D12 swap chain directly for the native HWND owned by the Qt widget; it does not create a second top-level window. The first embedded-renderer milestone currently displays the engine's existing animated test cube. Scene actor synchronization, picking, editor camera controls, grid/gizmos, and Play-mode scene handoff are not implemented yet. The editor shows a build/runtime status message if `xwe_dx.dll` is unavailable. The D3D12 host path still requires a Windows/MSVC build and runtime validation. C# script execution requires the separate Mono runtime/API implementation.
+
+
+## UE5.5-style workspace update (0.5.2)
+
+The main window theme now uses a refined dark slate palette, dock-title treatment, selected-tab accent, menu/toolbar states, and consistent controls to evoke a contemporary Unreal-like workspace. Existing editor tools and native viewport integration are retained.
+
+**Parity note:** matching UE5.5 visually/workflow-wise is an iterative target, not a claim of feature parity. XWE still lacks full Unreal-grade asset import pipelines, Blueprint graph authoring, production gizmos/manipulators, viewport camera/picking integration, complete Play-in-Editor, profiling, and broad plugin ecosystem.
