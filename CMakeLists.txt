@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FX3DX12 VERSION 0.5.4 DESCRIPTION "FX3.DX12 modular engine" LANGUAGES CXX)
+project(FX3DX12 VERSION 0.5.5 DESCRIPTION "FX3.DX12 modular engine special systems branch" LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "FX3.DX12 currently requires Windows 10/11.")
@@ -190,7 +190,8 @@ if(XWE_BUILD_ENGINE)
     # Gameplay foundation: renderer-independent world/entity/component runtime.
     add_library(xwe_gameplay SHARED
         src/gameplay/World.cpp
-        src/gameplay/PhysicsObjectRegistry.cpp)
+        src/gameplay/PhysicsObjectRegistry.cpp
+        src/gameplay/WeaponSystem.cpp)
     target_include_directories(xwe_gameplay
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_gameplay PRIVATE
@@ -254,6 +255,17 @@ if(XWE_BUILD_ENGINE)
         target_compile_features(xwe_physics_registry_smoke PRIVATE cxx_std_20)
         target_link_libraries(xwe_physics_registry_smoke PRIVATE xwe_gameplay)
         add_test(NAME xwe_physics_registry_smoke COMMAND xwe_physics_registry_smoke)
+    endif()
+
+    option(XWE_BUILD_WEAPON_TESTS "Build XWe weapon system smoke test" OFF)
+    if(XWE_BUILD_WEAPON_TESTS)
+        enable_testing()
+        add_executable(xwe_weapon_smoke tests/gameplay/WeaponSystemSmoke.cpp)
+        target_include_directories(xwe_weapon_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_weapon_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_weapon_smoke PRIVATE xwe_gameplay)
+        add_test(NAME xwe_weapon_system_smoke COMMAND xwe_weapon_smoke)
     endif()
 
     option(XWE_BUILD_GAMEPLAY_TESTS "Build lightweight XWe gameplay smoke tests" OFF)
@@ -340,7 +352,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
