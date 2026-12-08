@@ -259,6 +259,7 @@ class TransformCommand(Command):
 def scan_assets(root: str | pathlib.Path) -> list[pathlib.Path]:
     base = pathlib.Path(root)
     if not base.exists(): return []
-    supported = {".obj", ".fbx", ".gltf", ".glb", ".png", ".jpg", ".jpeg", ".tga",
-                 ".dds", ".wav", ".ogg", ".cs", ".hlsl", ".fx3scene", ".json"}
+    supported = {".obj", ".fbx", ".gltf", ".glb", ".dae", ".stl",
+                 ".png", ".jpg", ".jpeg", ".bmp", ".tga", ".dds", ".tif", ".tiff",
+                 ".wav", ".ogg", ".cs", ".hlsl", ".fx3scene", ".fx3mat", ".json"}
     return sorted(p for p in base.rglob("*") if p.is_file() and p.suffix.lower() in supported)
