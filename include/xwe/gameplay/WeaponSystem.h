@@ -32,9 +32,10 @@ struct WeaponSnapshot {
     float reloadRemaining{0.0f};
 };
 
-class WeaponSystem final {
+class WeaponSystem {
 public:
     explicit WeaponSystem(WeaponConfig config);
+    virtual ~WeaponSystem() = default;
 
     bool setFireMode(FireMode mode) noexcept;
     bool setEnabled(bool enabled) noexcept;
