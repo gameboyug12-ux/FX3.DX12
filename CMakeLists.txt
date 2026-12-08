@@ -301,6 +301,25 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    if(XWE_BUILD_CSHARP_RUNTIME)
+        find_program(XWE_DOTNET_EXECUTABLE NAMES dotnet)
+        if(XWE_DOTNET_EXECUTABLE)
+            add_custom_target(xwe_runtime_host_managed ALL
+                COMMAND "${XWE_DOTNET_EXECUTABLE}" build
+                        "${CMAKE_CURRENT_SOURCE_DIR}/managed/XWe.RuntimeHost/XWe.RuntimeHost.csproj"
+                        --configuration $<CONFIG>
+                        --output "${CMAKE_BINARY_DIR}/engine" --nologo
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                        "${CMAKE_CURRENT_SOURCE_DIR}/managed/XWe.RuntimeHost/RuntimeConfig.runtimeconfig.json"
+                        "${CMAKE_BINARY_DIR}/engine/XWe.RuntimeHost.runtimeconfig.json"
+                BYPRODUCTS "${CMAKE_BINARY_DIR}/engine/XWe.RuntimeHost.dll"
+                COMMENT "Building managed XWe CoreCLR host support assembly"
+                VERBATIM)
+        else()
+            message(WARNING "dotnet SDK not found: native CoreCLR host adapter builds, managed sample assembly is skipped.")
+        endif()
+    endif()
+
     if(XWE_BUILD_CSHARP)
         find_program(DOTNET_EXECUTABLE NAMES dotnet)
         if(DOTNET_EXECUTABLE)
