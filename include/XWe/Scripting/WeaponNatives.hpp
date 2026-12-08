@@ -3,6 +3,7 @@
 #include "XWe/Scripting/NativeRegistry.hpp"
 #include "xwe/gameplay/XWesWeapon.h"
 #include "xwe/gameplay/AmmoSystem.h"
+#include "xwe/gameplay/BodyArmor.h"
 
 #include <map>
 #include <memory>
@@ -23,6 +24,8 @@ public:
 private:
     xwe::gameplay::WeaponFactory factory;
     xwe::gameplay::AmmoInventory ammoInventory;
+    std::map<std::string, std::unique_ptr<xwe::gameplay::XWesBodyArmor>> armorItems;
+    xwe::gameplay::ArmorInventory armorInventory;
     std::map<std::string, std::unique_ptr<xwe::gameplay::XWesWeapon>> weapons;
     std::map<std::string, std::string> activePresets;
     std::map<std::string, std::map<std::string, std::string>> inputBindings;
