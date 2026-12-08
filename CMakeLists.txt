@@ -288,6 +288,19 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    option(XWE_BUILD_CSHARP_RUNTIME "Build the native CoreCLR host adapter" ON)
+    if(XWE_BUILD_CSHARP_RUNTIME)
+        add_library(xwe_managed_runtime SHARED src/managed/ManagedRuntime.cpp)
+        target_include_directories(xwe_managed_runtime PUBLIC
+            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+        target_compile_definitions(xwe_managed_runtime PRIVATE
+            ${FX3_COMMON_DEFINITIONS} XWE_MANAGED_RUNTIME_BUILD)
+        target_compile_features(xwe_managed_runtime PUBLIC cxx_std_20)
+        if(MSVC)
+            target_compile_options(xwe_managed_runtime PRIVATE /W4 /permissive- /Zc:__cplusplus)
+        endif()
+    endif()
+
     if(XWE_BUILD_CSHARP)
         find_program(DOTNET_EXECUTABLE NAMES dotnet)
         if(DOTNET_EXECUTABLE)
@@ -306,7 +319,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
