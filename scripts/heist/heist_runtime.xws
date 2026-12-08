@@ -1,0 +1,18 @@
+// XWS - Heist mission script (0.5.5_s)
+// Host must register the Mission.Heist.* native bindings before execution.
+
+let heistId = "downtown_vault";
+let phase = "planning";
+let crewRequired = 4;
+let stealthBonus = 1.35;
+let loudBonus = 1.0;
+let alarmLimit = 100;
+
+native Engine.Log("Heist: " + heistId);
+native Mission.Heist.Configure(heistId, crewRequired, alarmLimit);
+native Mission.Heist.SetPhase(phase);
+native Mission.Heist.SetPayoutMultiplier(stealthBonus);
+native Mission.Heist.RegisterObjective("vault_entry", "Enter the vault", true);
+native Mission.Heist.RegisterObjective("loot_secured", "Secure the loot", true);
+native Mission.Heist.RegisterObjective("escape", "Reach extraction", true);
+native Mission.Heist.Start();
