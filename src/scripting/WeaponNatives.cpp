@@ -1,0 +1,100 @@
+#include "XWe/Scripting/WeaponNatives.hpp"
+
+#include <cmath>
+#include <cstdint>
+#include <string_view>
+
+namespace XWe::Scripting {
+namespace {
+const std::string* stringArg(std::span<const ScriptValue> a, std::size_t i) {
+    return i < a.size() ? std::get_if<std::string>(&a[i]) : nullptr;
+}
+const std::int64_t* intArg(std::span<const ScriptValue> a, std::size_t i) {
+    return i < a.size() ? std::get_if<std::int64_t>(&a[i]) : nullptr;
+}
+const double* numberArg(std::span<const ScriptValue> a, std::size_t i) {
+    return i < a.size() ? std::get_if<double>(&a[i]) : nullptr;
+}
+ScriptValue boolean(bool b) { return ScriptValue{b}; }
+}
+
+xwe::gameplay::WeaponSystem* WeaponNativeBindings::Find(std::string_view id) noexcept {
+    auto it = weapons.find(std::string(id));
+    return it == weapons.end() ? nullptr : it->second.get();
+}
+
+bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
+    bool ok = true;
+    auto add = [&](std::string name, NativeFunction fn) {
+        ok = r.Register(std::move(name), std::move(fn)) && ok;
+    };
+
+    add("Weapon.Register", [this](auto a) -> ScriptValue {
+        auto id = stringArg(a, 0); if (!id || id->empty() || weapons.contains(*id)) return boolean(false);
+        xwe::gameplay::WeaponConfig cfg; cfg.id = *id;
+        weapons.emplace(*id, std::make_unique<xwe::gameplay::WeaponSystem>(std::move(cfg)));
+        return boolean(true);
+    });
+    add("Weapon.SetFireMode", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), mode=stringArg(a,1); auto* w=id?Find(*id):nullptr;
+        if(!w||!mode) return boolean(false);
+        using F=xwe::gameplay::FireMode;
+        if(*mode=="semi") return boolean(w->setFireMode(F::SemiAutomatic));
+        if(*mode=="auto") return boolean(w->setFireMode(F::Automatic));
+        if(*mode=="burst") return boolean(w->setFireMode(F::Burst));
+        return boolean(false);
+    });
+    add("Weapon.SetAmmo", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto mag=intArg(a,1), reserve=intArg(a,2); auto* w=id?Find(*id):nullptr;
+        return boolean(w&&mag&&reserve&&w->setAmmo(static_cast<int>(*mag),static_cast<int>(*reserve)));
+    });
+    add("Weapon.SetTiming", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto shot=numberArg(a,1), reload=numberArg(a,2); auto* w=id?Find(*id):nullptr;
+        return boolean(w&&shot&&reload&&w->setTiming(static_cast<float>(*shot),static_cast<float>(*reload)));
+    });
+    add("Weapon.Enable", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr; return boolean(w&&w->setEnabled(true));
+    });
+    add("Weapon.Disable", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr; return boolean(w&&w->setEnabled(false));
+    });
+    add("Weapon.Fire", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr;
+        if(!w) return boolean(false);
+        return boolean(w->tryFire()==xwe::gameplay::WeaponResult::Fired);
+    });
+    add("Weapon.Reload", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr; return boolean(w&&w->beginReload());
+    });
+    add("Weapon.Mods.BeginPreset", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), preset=stringArg(a,1);
+        if(!id||!preset||!Find(*id)) return boolean(false);
+        activePresets[*id]=*preset; return boolean(true);
+    });
+    add("Weapon.Mods.SetSlot", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), slot=stringArg(a,1), attachment=stringArg(a,2); auto* w=id?Find(*id):nullptr;
+        return boolean(w&&slot&&attachment&&w->setAttachment(*slot,*attachment));
+    });
+    add("Weapon.Mods.Validate", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr;
+        return boolean(w!=nullptr);
+    });
+    add("Weapon.Mods.ApplyPreset", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); return boolean(id&&Find(*id)&&activePresets.contains(*id));
+    });
+    add("Weapon.BindInput", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), input=stringArg(a,1), action=stringArg(a,2);
+        if(!id||!input||!action||!Find(*id)) return boolean(false);
+        inputBindings[*id][*input]=*action; return boolean(true);
+    });
+    add("Weapon.Aim", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr; if(!w) return boolean(false);
+        w->setAiming(true); return boolean(true);
+    });
+    add("Weapon.StopAim", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* w=id?Find(*id):nullptr; if(!w) return boolean(false);
+        w->setAiming(false); return boolean(true);
+    });
+    return ok;
+}
+} // namespace XWe::Scripting
