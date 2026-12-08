@@ -1,5 +1,6 @@
 #include "XWe/Scripting/WeaponNatives.hpp"
 #include "xwe/gameplay/XWesWeapon.h"
+#include "xwe/gameplay/AmmoSystem.h"
 
 #include <cmath>
 #include <cstdint>
@@ -32,6 +33,21 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
         ok = r.Register(std::move(name), std::move(fn)) && ok;
     };
 
+    add("Ammo.Add", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), quality=intArg(a,1), rounds=intArg(a,2);
+        if(!id||!quality||!rounds||*quality<1||*quality>6) return boolean(false);
+        return boolean(ammoInventory.Add(*id,static_cast<xwe::gameplay::AmmoQuality>(*quality),static_cast<int>(*rounds)));
+    });
+    add("Ammo.Consume", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), quality=intArg(a,1), rounds=intArg(a,2);
+        if(!id||!quality||!rounds||*quality<1||*quality>6) return boolean(false);
+        return boolean(ammoInventory.Consume(*id,static_cast<xwe::gameplay::AmmoQuality>(*quality),static_cast<int>(*rounds)));
+    });
+    add("Ammo.Count", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), quality=intArg(a,1);
+        if(!id||!quality||*quality<1||*quality>6) return ScriptValue{std::int64_t{0}};
+        return ScriptValue{static_cast<std::int64_t>(ammoInventory.Count(*id,static_cast<xwe::gameplay::AmmoQuality>(*quality)))};
+    });
     add("Weapon.Create", [this](auto a) -> ScriptValue {
         auto id=stringArg(a,0), type=stringArg(a,1);
         if(!id||id->empty()||!type||weapons.contains(*id)) return boolean(false);
