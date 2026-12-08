@@ -69,14 +69,14 @@ class FX3Editor(QMainWindow):
         self.project_dir = pathlib.Path.cwd()
         self.project = ProjectManager()
         self.commands = CommandStack(self._command_changed)
-        self.setWindowTitle("XWE Editor 0.5.2")
+        self.setWindowTitle("XWE Editor 0.5.3")
         self.resize(1600, 980)
         self._create_panels()
         self._create_actions()
         self._create_layout()
         self._connect()
         self.refresh_all()
-        self.log("XWE Editor 0.5.2 initialized")
+        self.log("XWE Editor 0.5.3 initialized")
         self.viewport.runtimeError.connect(lambda message: self.log(message, "ERROR"))
 
     def log(self, message, level="INFO"):
@@ -191,7 +191,7 @@ class FX3Editor(QMainWindow):
             button.clicked.connect(callback)
             toolbar.addWidget(button)
         toolbar.addSeparator()
-        toolbar.addWidget(QLabel("  XWE ENGINE  •  0.5.2  "))
+        toolbar.addWidget(QLabel("  XWE ENGINE  •  0.5.3  "))
 
     def _connect(self):
         self.outliner.selectionChanged.connect(self.select_actor)
@@ -224,7 +224,7 @@ class FX3Editor(QMainWindow):
         self.layers.set_scene(self.scene)
         self.statistics.update_scene(self.scene, self.selected_id, len(scan_assets(self.project_dir)))
         name = self.scene.path.name if self.scene.path else "Untitled"
-        self.setWindowTitle(f"XWE Editor 0.5.2 — {name}{' *' if self.scene.dirty else ''}")
+        self.setWindowTitle(f"XWE Editor 0.5.3 — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
 
     def select_actor(self, object_id):
