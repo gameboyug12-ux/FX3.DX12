@@ -41,3 +41,8 @@ The factory's built-in type keys are `pistol`, `rifle`, `shotgun`, `smg`, and `s
 ## Six-tier ammunition
 
 `XWesAmmo` is a polymorphic base with six concrete C++ tier classes: `XWesAmmoQ1` through `XWesAmmoQ6`. Quality multipliers are applied by the ammo definition (damage, penetration, velocity, economy price). `AmmoFactory::Create(typeId, quality)` creates the concrete class, and `AmmoInventory` stores/consumes stacks by ammo type and quality. Script natives: `Ammo.Add(type, quality, rounds)`, `Ammo.Consume(type, quality, rounds)`, `Ammo.Count(type, quality)`. Quality tiers are 1–6; names are Training, Standard, Improved, Premium, Specialist, Prototype.
+
+
+## Body armor
+
+`XWesBodyArmor` provides durability, protection fraction, penetration interaction, mobility penalty and weight. Concrete slot classes are `XWesHelmet`, `XWesVest`, `XWesArmArmor`, and `XWesLegArmor`; `ArmorInventory` tracks equipped IDs by slot. Native calls include `Armor.Create(id, slot)`, `Armor.Equip(id)`, `Armor.Unequip(slot)`, `Armor.ApplyDamage(id, damage, penetration)`, `Armor.Repair(id, amount)`, and `Armor.SetProtection(id, fraction)`. This is a gameplay abstraction, not a real-world armor rating model; values are game tuning parameters.
