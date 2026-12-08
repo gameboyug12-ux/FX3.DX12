@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 namespace xwe::gameplay {
 enum class ArmorSlot : std::uint8_t { Head, Torso, Arms, Legs };
 enum class ArmorMaterial : std::uint8_t { Fabric, Ceramic, Composite, Steel, Titanium };
