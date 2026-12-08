@@ -192,7 +192,7 @@ if(XWE_BUILD_ENGINE)
     add_library(xwe_gameplay SHARED
         src/gameplay/World.cpp
         src/gameplay/PhysicsObjectRegistry.cpp
-        src/gameplay/WeaponSystem.cpp)
+        src/gameplay/WeaponSystem.cpp\n        src/gameplay/AmmoSystem.cpp)
     target_include_directories(xwe_gameplay
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_gameplay PRIVATE
