@@ -13,11 +13,11 @@ namespace XWe::Scripting {
 // Keep this object alive for as long as scripts may invoke its registered closures.
 class WeaponNativeBindings final {
 public:
-    bool RegisterAll(NativeRegistry& registry);
+    WeaponNativeBindings();\n    bool RegisterAll(NativeRegistry& registry);
     xwe::gameplay::XWesWeapon* Find(std::string_view id) noexcept;
 
 private:
-    std::map<std::string, std::unique_ptr<xwe::gameplay::XWesWeapon>> weapons;
+    xwe::gameplay::WeaponFactory factory;\n    std::map<std::string, std::unique_ptr<xwe::gameplay::XWesWeapon>> weapons;
     std::map<std::string, std::string> activePresets;
     std::map<std::string, std::map<std::string, std::string>> inputBindings;
 };
