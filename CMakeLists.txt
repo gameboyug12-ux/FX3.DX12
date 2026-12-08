@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FX3DX12 VERSION 0.4.5 DESCRIPTION "FX3.DX12 modular engine" LANGUAGES CXX)
+project(FX3DX12 VERSION 0.5.4 DESCRIPTION "FX3.DX12 modular engine" LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "FX3.DX12 currently requires Windows 10/11.")
@@ -338,7 +338,9 @@ if(XWE_BUILD_ENGINE)
     endif()
 endif()
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_managed_runtime)
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
+
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
