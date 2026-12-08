@@ -14,7 +14,7 @@ namespace XWe::Scripting {
 class WeaponNativeBindings final {
 public:
     WeaponNativeBindings();\n    bool RegisterAll(NativeRegistry& registry);
-    xwe::gameplay::XWesWeapon* Find(std::string_view id) noexcept;
+    xwe::gameplay::XWesWeapon* Find(std::string_view id) noexcept;\n    xwe::gameplay::WeaponFactory& Factory() noexcept { return factory; }
 
 private:
     xwe::gameplay::WeaponFactory factory;\n    std::map<std::string, std::unique_ptr<xwe::gameplay::XWesWeapon>> weapons;
