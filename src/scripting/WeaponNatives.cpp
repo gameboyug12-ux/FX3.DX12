@@ -1,4 +1,4 @@
-#include "XWe/Scripting/WeaponNatives.hpp"
+#include "XWe/Scripting/WeaponNatives.hpp"\n#include "xwe/gameplay/XWesWeapon.h"
 
 #include <cmath>
 #include <cstdint>
@@ -18,7 +18,7 @@ const double* numberArg(std::span<const ScriptValue> a, std::size_t i) {
 ScriptValue boolean(bool b) { return ScriptValue{b}; }
 }
 
-xwe::gameplay::WeaponSystem* WeaponNativeBindings::Find(std::string_view id) noexcept {
+xwe::gameplay::XWesWeapon* WeaponNativeBindings::Find(std::string_view id) noexcept {
     auto it = weapons.find(std::string(id));
     return it == weapons.end() ? nullptr : it->second.get();
 }
@@ -32,7 +32,7 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
     add("Weapon.Register", [this](auto a) -> ScriptValue {
         auto id = stringArg(a, 0); if (!id || id->empty() || weapons.contains(*id)) return boolean(false);
         xwe::gameplay::WeaponConfig cfg; cfg.id = *id;
-        weapons.emplace(*id, std::make_unique<xwe::gameplay::WeaponSystem>(std::move(cfg)));
+        weapons.emplace(*id, std::make_unique<xwe::gameplay::ScriptDefinedWeapon>(std::move(cfg)));
         return boolean(true);
     });
     add("Weapon.SetFireMode", [this](auto a) -> ScriptValue {
