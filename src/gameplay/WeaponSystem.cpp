@@ -65,6 +65,20 @@ WeaponResult WeaponSystem::tryFire() noexcept {
     return WeaponResult::Fired;
 }
 
+bool WeaponSystem::setAmmo(int magazine, int reserve) noexcept {
+    if (reloading_ || magazine < 0 || magazine > config_.magazineCapacity || reserve < 0) return false;
+    magazine_ = magazine;
+    reserve_ = reserve;
+    return true;
+}
+
+bool WeaponSystem::setTiming(float secondsPerShot, float reloadSeconds) noexcept {
+    if (!std::isfinite(secondsPerShot) || !std::isfinite(reloadSeconds) || secondsPerShot <= 0.0f || reloadSeconds <= 0.0f) return false;
+    config_.secondsPerShot = secondsPerShot;
+    config_.reloadSeconds = reloadSeconds;
+    return true;
+}
+
 bool WeaponSystem::beginReload() noexcept {
     if (!enabled_ || reloading_ || magazine_ >= config_.magazineCapacity || reserve_ <= 0)
         return false;
