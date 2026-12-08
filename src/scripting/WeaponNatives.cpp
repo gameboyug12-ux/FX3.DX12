@@ -18,7 +18,7 @@ const double* numberArg(std::span<const ScriptValue> a, std::size_t i) {
 ScriptValue boolean(bool b) { return ScriptValue{b}; }
 }
 
-xwe::gameplay::XWesWeapon* WeaponNativeBindings::Find(std::string_view id) noexcept {
+WeaponNativeBindings::WeaponNativeBindings() { factory.RegisterBuiltins(); }\n\nxwe::gameplay::XWesWeapon* WeaponNativeBindings::Find(std::string_view id) noexcept {
     auto it = weapons.find(std::string(id));
     return it == weapons.end() ? nullptr : it->second.get();
 }
@@ -29,10 +29,21 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
         ok = r.Register(std::move(name), std::move(fn)) && ok;
     };
 
+    add("Weapon.Create", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), type=stringArg(a,1);
+        if(!id||id->empty()||!type||weapons.contains(*id)) return boolean(false);
+        auto instance=factory.Create(*type,*id);
+        if(!instance) return boolean(false);
+        weapons.emplace(*id,std::move(instance));
+        return boolean(true);
+    });
+    add("Weapon.Factory.HasType", [this](auto a) -> ScriptValue {
+        auto type=stringArg(a,0); return boolean(type&&factory.Contains(*type));
+    });
     add("Weapon.Register", [this](auto a) -> ScriptValue {
         auto id = stringArg(a, 0); if (!id || id->empty() || weapons.contains(*id)) return boolean(false);
         xwe::gameplay::WeaponConfig cfg; cfg.id = *id;
-        weapons.emplace(*id, std::make_unique<xwe::gameplay::ScriptDefinedWeapon>(std::move(cfg)));
+        weapons.emplace(*id, factory.Create("script", *id));
         return boolean(true);
     });
     add("Weapon.SetFireMode", [this](auto a) -> ScriptValue {
