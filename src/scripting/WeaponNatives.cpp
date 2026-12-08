@@ -46,7 +46,7 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
         return boolean(true);
     });
     add("Armor.Equip", [this](auto a) -> ScriptValue {
-        auto id=stringArg(a,0); auto* ignored=(void*)nullptr;
+        auto id=stringArg(a,0);
         if(!id) return boolean(false);
         auto it=armorItems.find(*id); if(it==armorItems.end()) return boolean(false);
         return boolean(armorInventory.Equip(it->second->config().slot,*id));
@@ -58,6 +58,13 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
         if(*slot=="arms") return boolean(armorInventory.Unequip(xwe::gameplay::ArmorSlot::Arms));
         if(*slot=="legs") return boolean(armorInventory.Unequip(xwe::gameplay::ArmorSlot::Legs));
         return boolean(false);
+    });
+    add("Armor.ApplyDamage", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto damage=numberArg(a,1); auto penetration=numberArg(a,2);
+        if(!id||!damage) return ScriptValue{0.0};
+        auto it=armorItems.find(*id); if(it==armorItems.end()) return ScriptValue{*damage};
+        const float remaining=it->second->ApplyIncomingDamage(static_cast<float>(*damage),penetration?static_cast<float>(*penetration):0.0f);
+        return ScriptValue{static_cast<double>(remaining)};
     });
     add("Armor.Repair", [this](auto a) -> ScriptValue {
         auto id=stringArg(a,0); auto amount=numberArg(a,1);
