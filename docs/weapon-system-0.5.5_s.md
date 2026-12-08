@@ -10,7 +10,7 @@ The special systems branch now contains a renderer-independent C++ weapon state 
 - Aim state and attachment-slot identifiers.
 - Snapshot API for HUD, networking and script adapters.
 
-## XWS native adapter
+## Polymorphic weapon classes\nEvery weapon implementation derives from `xwe::gameplay::XWesWeapon` (`include/xwe/gameplay/XWesWeapon.h`). It extends the shared `WeaponSystem` state/mechanics and exposes a virtual `className()` discriminator. Included archetypes: `XWesPistol`, `XWesRifle`, `XWesShotgun`, `XWesSMG`; script-created instances use `ScriptDefinedWeapon`, which also derives from `XWesWeapon`. Native bindings now store and return base-class pointers, so subclasses can be substituted polymorphically.\n\n## XWS native adapter
 Registered names include `Weapon.Register`, `Weapon.SetFireMode`, `Weapon.SetAmmo`, `Weapon.SetTiming`, `Weapon.Enable/Disable`, `Weapon.Fire`, `Weapon.Reload`, `Weapon.Aim/StopAim`, `Weapon.BindInput`, and `Weapon.Mods.*`. Input binding and preset activation currently store validated logical metadata; they do not dispatch to a platform input system or apply mesh/material changes.
 
 ## API
