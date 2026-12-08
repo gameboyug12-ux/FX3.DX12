@@ -21,3 +21,18 @@ Attachment IDs are logical metadata. Model/mesh attachment, recoil animation, au
 
 ## Build/test
 The module is added to `xwe_gameplay`; `xwe_script` includes `WeaponNatives.cpp` and links the gameplay module. Create a long-lived `XWe::Scripting::WeaponNativeBindings` instance and call `RegisterAll(registry)` before running weapon XWS scripts. Enable `XWE_BUILD_WEAPON_TESTS` to compile and register the smoke test. Windows/MSVC build and runtime test were not executed in this remote change.
+
+
+## Weapon factory
+
+```cpp
+XWe::Scripting::WeaponNativeBindings bindings;
+bindings.Factory().Register("laser", [](std::string id) {
+    xwe::gameplay::WeaponConfig cfg;
+    cfg.id = std::move(id);
+    cfg.magazineCapacity = 50;
+    return std::make_unique<MyLaserWeapon>(std::move(cfg));
+});
+```
+
+The factory's built-in type keys are `pistol`, `rifle`, `shotgun`, `smg`, and `script`. XWS can create instances with `Weapon.Create("weapon_id", "rifle")`; `Weapon.Factory.HasType("rifle")` checks availability. The existing `Weapon.Register("weapon_id")` remains a compatibility shortcut for a script-defined weapon.
