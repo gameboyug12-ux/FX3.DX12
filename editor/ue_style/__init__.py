@@ -1,2 +1,2 @@
-"""FX3 UE-style editor package."""
-__version__ = "0.4.4"
+"""XWE UE-inspired editor package."""
+__version__ = "0.5.2"
