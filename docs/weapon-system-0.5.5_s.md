@@ -36,3 +36,8 @@ bindings.Factory().Register("laser", [](std::string id) {
 ```
 
 The factory's built-in type keys are `pistol`, `rifle`, `shotgun`, `smg`, and `script`. XWS can create instances with `Weapon.Create("weapon_id", "rifle")`; `Weapon.Factory.HasType("rifle")` checks availability. The existing `Weapon.Register("weapon_id")` remains a compatibility shortcut for a script-defined weapon.
+
+
+## Six-tier ammunition
+
+`XWesAmmo` is a polymorphic base with six concrete C++ tier classes: `XWesAmmoQ1` through `XWesAmmoQ6`. Quality multipliers are applied by the ammo definition (damage, penetration, velocity, economy price). `AmmoFactory::Create(typeId, quality)` creates the concrete class, and `AmmoInventory` stores/consumes stacks by ammo type and quality. Script natives: `Ammo.Add(type, quality, rounds)`, `Ammo.Consume(type, quality, rounds)`, `Ammo.Count(type, quality)`. Quality tiers are 1–6; names are Training, Standard, Improved, Premium, Specialist, Prototype.
