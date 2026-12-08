@@ -1,44 +1,29 @@
-# XWe C# Runtime Host (experimental)
+# XWe C# Runtime Host — .NET 10
 
-This adds a native C++ hosting layer for Microsoft's .NET CoreCLR via hostfxr.
-It is **not a reimplementation of the CLR or Mono**. The CLR/JIT, GC, metadata
-loader, exception machinery and BCL remain supplied by the installed .NET runtime.
-XWe owns initialization, native API surface, engine lifecycle and interop policy.
+XWe embeds Microsoft's .NET 10 CoreCLR using hostfxr. This is a native C++ hosting adapter, not a custom reimplementation of CLR/Mono. .NET supplies JIT, GC, metadata loader, exception engine and BCL; XWe supplies engine lifecycle, native API and interop conventions.
 
 ## Requirements
-
 - Windows x64
 - CMake 3.24+
-- Visual Studio 2022 C++ workload
-- .NET 8 runtime (SDK is needed to build managed assemblies)
-- A runtimeconfig file matching the target framework
+- Visual Studio C++ workload compatible with installed CMake
+- .NET 10 SDK to build managed projects
+- .NET 10 runtime (Microsoft.NETCore.App 10.x)
+- DXC for existing shader compilation
 
 ## Build
-
-Configure with the DXC path required by the engine:
-
-```bat
 cmake -S . -B build -A x64 -DDXC_EXECUTABLE="C:/XWe0.2/cmp-utils/dx/bin/x64/dxc.exe" -DXWE_BUILD_CSHARP_RUNTIME=ON
 cmake --build build --config Release
-```
 
-The native hosting DLL is emitted as `build/engine/xwe_managed_runtime.dll`.
+Managed projects target net10.0; runtimeconfig requests Microsoft.NETCore.App 10.0.0. Install a current .NET 10 servicing runtime. Framework-dependent runtime roll-forward normally selects a compatible installed 10.0 servicing runtime.
 
 ## Native API
+- XWeManagedRuntimeInitialize(runtimeconfig): loads hostfxr and initializes CoreCLR.
+- XWeManagedRuntimeGetFunctionPointer(assembly, type, method, delegateType, &ptr): resolves a managed method to a native-callable pointer.
+- XWeManagedRuntimeShutdown(): closes hostfxr context. CoreCLR is process-wide; this does not unload runtime and repeated init/shutdown cycles are not promised.
 
-- `XWeManagedRuntimeInitialize(runtimeconfig)`: loads hostfxr and initializes CoreCLR.
-- `XWeManagedRuntimeGetFunctionPointer(assembly, type, method, delegateType, &ptr)`: resolves a static managed method to a native-callable function pointer.
-- `XWeManagedRuntimeShutdown()`: closes the hostfxr context. CoreCLR is process-wide and cannot be safely unloaded/restarted; shutdown is not a CLR unload.
+Use assembly-qualified delegate types and blittable/native-compatible signatures initially. Do not pass managed strings, arrays, arbitrary objects or exceptions across raw ABI.
 
-Delegate types must be assembly-qualified and have a blittable/native-compatible signature.
-Use blittable arguments (integers, floats, pointers) for the initial ABI. Do not pass
-managed strings, arrays, arbitrary objects or exceptions directly across the native ABI.
+## Scope and limitations
+Experimental host adapter, not complete scripting. Roslyn compiler integration, sandbox, collectible AssemblyLoadContext/hot reload, engine object bindings, exception-to-engine logging, lifecycle scheduler and tests remain to be implemented.
 
-## Safety and limitations
-
-- Experimental hosting adapter; not yet a full scripting system.
-- No Roslyn compiler embedding, script sandbox, hot reload, collectible AssemblyLoadContext,
-  per-script GC, engine object bindings, or exception-to-engine logging bridge yet.
-- The runtime must be initialized once per process and should not be repeatedly torn down.
-- Load only trusted managed assemblies: CoreCLR hosting is not a security sandbox.
-- API signatures and return codes are stable C ABI; C++ implementation uses hostfxr ABI.
+Loading managed assemblies is not a security sandbox. Load only trusted scripts. hostfxr/nethost hosting APIs are governed by installed .NET runtime. hostfxr_close releases the host context but does not unload CoreCLR from process.
