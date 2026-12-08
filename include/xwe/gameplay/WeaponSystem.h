@@ -42,6 +42,8 @@ public:
     void tick(float deltaSeconds) noexcept;
 
     WeaponResult tryFire() noexcept;
+    bool setAmmo(int magazine, int reserve) noexcept;
+    bool setTiming(float secondsPerShot, float reloadSeconds) noexcept;
     bool beginReload() noexcept;
     bool cancelReload() noexcept;
 
