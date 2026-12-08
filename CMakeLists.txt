@@ -147,7 +147,8 @@ if(XWE_BUILD_ENGINE)
         src/scripting/Compiler.cpp
         src/scripting/BinaryModule.cpp
         src/scripting/VirtualMachine.cpp
-        src/scripting/EngineScriptSDK.cpp)
+        src/scripting/EngineScriptSDK.cpp
+        src/scripting/WeaponNatives.cpp)
     target_include_directories(xwe_script PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_script PRIVATE
@@ -197,6 +198,7 @@ if(XWE_BUILD_ENGINE)
     target_compile_definitions(xwe_gameplay PRIVATE
         ${FX3_COMMON_DEFINITIONS} XWE_GAMEPLAY_BUILD)
     target_compile_features(xwe_gameplay PUBLIC cxx_std_20)
+    target_link_libraries(xwe_script PRIVATE xwe_gameplay)
     if(MSVC)
         target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
