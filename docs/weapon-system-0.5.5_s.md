@@ -10,6 +10,9 @@ The special systems branch now contains a renderer-independent C++ weapon state 
 - Aim state and attachment-slot identifiers.
 - Snapshot API for HUD, networking and script adapters.
 
+## XWS native adapter
+Registered names include `Weapon.Register`, `Weapon.SetFireMode`, `Weapon.SetAmmo`, `Weapon.SetTiming`, `Weapon.Enable/Disable`, `Weapon.Fire`, `Weapon.Reload`, `Weapon.Aim/StopAim`, `Weapon.BindInput`, and `Weapon.Mods.*`. Input binding and preset activation currently store validated logical metadata; they do not dispatch to a platform input system or apply mesh/material changes.
+
 ## API
 Header: `include/xwe/gameplay/WeaponSystem.h`
 Implementation: `src/gameplay/WeaponSystem.cpp`
@@ -17,4 +20,4 @@ Implementation: `src/gameplay/WeaponSystem.cpp`
 Attachment IDs are logical metadata. Model/mesh attachment, recoil animation, audio, hit detection, ballistics, damage authority and replication are intentionally separate host systems and are not falsely represented as implemented here.
 
 ## Build/test
-The module is added to `xwe_gameplay`. Enable `XWE_BUILD_WEAPON_TESTS` to compile and register the smoke test. Windows/MSVC build and runtime test were not executed in this remote change.
+The module is added to `xwe_gameplay`; `xwe_script` includes `WeaponNatives.cpp` and links the gameplay module. Create a long-lived `XWe::Scripting::WeaponNativeBindings` instance and call `RegisterAll(registry)` before running weapon XWS scripts. Enable `XWE_BUILD_WEAPON_TESTS` to compile and register the smoke test. Windows/MSVC build and runtime test were not executed in this remote change.
