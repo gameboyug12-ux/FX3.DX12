@@ -1,6 +1,7 @@
 #include "XWe/Scripting/WeaponNatives.hpp"
 #include "xwe/gameplay/XWesWeapon.h"
 #include "xwe/gameplay/AmmoSystem.h"
+#include "xwe/gameplay/BodyArmor.h"
 
 #include <cmath>
 #include <cstdint>
@@ -33,6 +34,41 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
         ok = r.Register(std::move(name), std::move(fn)) && ok;
     };
 
+    add("Armor.Create", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0), slot=stringArg(a,1);
+        if(!id||id->empty()||!slot||armorItems.contains(*id)) return boolean(false);
+        xwe::gameplay::ArmorConfig cfg; cfg.id=*id;
+        if(*slot=="head"){cfg.slot=xwe::gameplay::ArmorSlot::Head;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesHelmet>(cfg));}
+        else if(*slot=="torso"){cfg.slot=xwe::gameplay::ArmorSlot::Torso;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesVest>(cfg));}
+        else if(*slot=="arms"){cfg.slot=xwe::gameplay::ArmorSlot::Arms;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesArmArmor>(cfg));}
+        else if(*slot=="legs"){cfg.slot=xwe::gameplay::ArmorSlot::Legs;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesLegArmor>(cfg));}
+        else return boolean(false);
+        return boolean(true);
+    });
+    add("Armor.Equip", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto* ignored=(void*)nullptr;
+        if(!id) return boolean(false);
+        auto it=armorItems.find(*id); if(it==armorItems.end()) return boolean(false);
+        return boolean(armorInventory.Equip(it->second->config().slot,*id));
+    });
+    add("Armor.Unequip", [this](auto a) -> ScriptValue {
+        auto slot=stringArg(a,0); if(!slot) return boolean(false);
+        if(*slot=="head") return boolean(armorInventory.Unequip(xwe::gameplay::ArmorSlot::Head));
+        if(*slot=="torso") return boolean(armorInventory.Unequip(xwe::gameplay::ArmorSlot::Torso));
+        if(*slot=="arms") return boolean(armorInventory.Unequip(xwe::gameplay::ArmorSlot::Arms));
+        if(*slot=="legs") return boolean(armorInventory.Unequip(xwe::gameplay::ArmorSlot::Legs));
+        return boolean(false);
+    });
+    add("Armor.Repair", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto amount=numberArg(a,1);
+        if(!id||!amount) return boolean(false); auto it=armorItems.find(*id);
+        return boolean(it!=armorItems.end()&&it->second->Repair(static_cast<float>(*amount)));
+    });
+    add("Armor.SetProtection", [this](auto a) -> ScriptValue {
+        auto id=stringArg(a,0); auto value=numberArg(a,1);
+        if(!id||!value) return boolean(false); auto it=armorItems.find(*id);
+        return boolean(it!=armorItems.end()&&it->second->SetProtection(static_cast<float>(*value)));
+    });
     add("Ammo.Add", [this](auto a) -> ScriptValue {
         auto id=stringArg(a,0), quality=intArg(a,1), rounds=intArg(a,2);
         if(!id||!quality||!rounds||*quality<1||*quality>6) return boolean(false);
