@@ -15,8 +15,8 @@ extern "C" XWE_RENDER_API void* XWeDX11CreateDevice(XWeRenderBackendInfo* out,ch
  auto*s=new(std::nothrow)State{};if(!s)return nullptr;D3D_FEATURE_LEVEL level{};
  HRESULT hr=D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&s->device,&level,&s->context);
  if(FAILED(hr)){hr=D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&s->device,&level,&s->context);}
- if(FAILED(hr)){if(err&&cap)std::strncpy(err,"D3D11 device creation failed",cap-1);destroy(s);return nullptr;}
- XWeRenderBackendInfo info{};info.struct_size=sizeof(info);info.backend=XWE_RENDER_BACKEND_D3D11;info.api_major=11;info.api_minor=(uint32_t)level;
+ if(FAILED(hr)){if(err&&cap){std::strncpy(err,"D3D11 device creation failed",cap-1);err[cap-1]=0;}destroy(s);return nullptr;}
+ XWeRenderBackendInfo info{};info.struct_size=sizeof(info);info.backend=XWE_RENDER_BACKEND_D3D11;info.api_major=11;info.api_minor=0;
  IDXGIDevice* dxgi=nullptr;IDXGIAdapter* adapter=nullptr;DXGI_ADAPTER_DESC desc{};
  if(SUCCEEDED(s->device->QueryInterface(__uuidof(IDXGIDevice),(void**)&dxgi))&&dxgi){if(SUCCEEDED(dxgi->GetAdapter(&adapter))&&adapter){adapter->GetDesc(&desc);copyName(info.device_name,sizeof(info.device_name),desc.Description);adapter->Release();}dxgi->Release();}
  *out=info;if(err&&cap)err[0]=0;return s;
