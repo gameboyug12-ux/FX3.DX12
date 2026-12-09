@@ -28,7 +28,7 @@ void Destroy(WebGPUDeviceState* s) {
 /* wgpu-native/Dawn legacy callback ABI. SDKs that expose the newer
    asynchronous callback-info API should provide a compatibility shim. */
 extern "C" XWE_WEBGPU_API XWeWebGPUDeviceHandle
-XWeWebGPUCreateDevice(XWeRenderBackendInfo* out_info, char* error_text,
+XWeWebGPUCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackendInfo* out_info, char* error_text,
                       uint32_t error_capacity) {
     if (!out_info || out_info->struct_size < sizeof(XWeRenderBackendInfo)) {
         SetError(error_text, error_capacity, "out_info is null or has invalid struct_size");
