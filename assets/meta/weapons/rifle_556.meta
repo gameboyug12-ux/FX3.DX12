@@ -1,7 +1,7 @@
-[meta]
-kind=weapon
-id=rifle_556
-magazineCapacity=30
-initialReserve=120
-secondsPerShot=0.095
-reloadSeconds=2.0
+<?xml version="1.0" encoding="UTF-8"?>
+<meta kind="weapon" id="rifle_556">
+  <magazineCapacity>30</magazineCapacity>
+  <initialReserve>120</initialReserve>
+  <secondsPerShot>0.095</secondsPerShot>
+  <reloadSeconds>2.0</reloadSeconds>
+</meta>
