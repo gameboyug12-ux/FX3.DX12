@@ -244,12 +244,6 @@ if(XWE_BUILD_ENGINE)
         set(XWE_RENDER_LOADER_SOURCE src/rendering/RenderBackendPortable.cpp)
     endif()
     add_library(xwe_render SHARED ${XWE_RENDER_LOADER_SOURCE})
-    add_library(xwe_resource SHARED src/rendering/Resource.cpp)
-    set_target_properties(xwe_resource PROPERTIES OUTPUT_NAME xweresource PREFIX "")
-    target_include_directories(xwe_resource PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
-    target_compile_definitions(xwe_resource PRIVATE XWE_RESOURCE_BUILD)
-    target_compile_features(xwe_resource PUBLIC cxx_std_20)
-    target_link_libraries(xwe_resource PRIVATE xwerender xwehal)
     target_include_directories(xwe_render PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_render PRIVATE
@@ -257,6 +251,12 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
     set_target_properties(xwe_render PROPERTIES OUTPUT_NAME xwerender PREFIX "")
     target_link_libraries(xwe_render PRIVATE xwehal)
+    add_library(xwe_resource SHARED src/rendering/Resource.cpp)
+    set_target_properties(xwe_resource PROPERTIES OUTPUT_NAME xweresource PREFIX "")
+    target_include_directories(xwe_resource PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_resource PRIVATE XWE_RESOURCE_BUILD)
+    target_compile_features(xwe_resource PUBLIC cxx_std_20)
+    target_link_libraries(xwe_resource PRIVATE xwerender xwehal)
 
     # Renderer-neutral gameplay services are available on every host OS.
     add_library(xwe_gameplay SHARED
@@ -487,7 +487,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwehal xwe_resource xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
