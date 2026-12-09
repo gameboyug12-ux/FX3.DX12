@@ -2,11 +2,12 @@ cmake_minimum_required(VERSION 3.24)
 
 project(FX3DX12 VERSION 0.5.5 DESCRIPTION "FX3.DX12 modular engine special systems branch" LANGUAGES CXX)
 
-if(NOT WIN32)
-    message(FATAL_ERROR "FX3.DX12 currently requires Windows 10/11.")
-endif()
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
-    message(FATAL_ERROR "Only 64-bit Windows builds are supported.")
+    message(FATAL_ERROR "Only 64-bit builds are supported.")
+endif()
+option(XWE_BUILD_DX12_BACKEND "Build native Direct3D 12 modules (Windows only)" ON)
+if(XWE_BUILD_DX12_BACKEND AND NOT WIN32)
+    message(FATAL_ERROR "D3D12 is Windows-only. Disable XWE_BUILD_DX12_BACKEND on Linux/macOS.")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -19,7 +20,11 @@ option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" 
 option(XWE_ENABLE_DEBUG_LAYER "Enable the D3D12 debug layer in Debug builds" ON)
 option(XWE_ENABLE_FSR3 "Enable optional FSR3 runtime loader support" OFF)
 
-set(FX3_COMMON_DEFINITIONS UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+if(WIN32)
+    set(FX3_COMMON_DEFINITIONS UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+else()
+    set(FX3_COMMON_DEFINITIONS)
+endif()
 
 if(FX3_BUILD_RENDERER)
     add_executable(FX3DX12 WIN32
@@ -34,6 +39,7 @@ if(FX3_BUILD_RENDERER)
 endif()
 
 if(XWE_BUILD_ENGINE)
+  if(XWE_BUILD_DX12_BACKEND)
     set(DXC_EXECUTABLE "" CACHE FILEPATH "Path to DirectX Shader Compiler (dxc.exe)")
     if(NOT DXC_EXECUTABLE)
         find_program(_XWE_DXC_DISCOVERED NAMES dxc dxc.exe
@@ -110,6 +116,8 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_dx PUBLIC cxx_std_20)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
+  endif() # DX12/DXC-only sources
+
     # Public native C++ SDK: module ABI, DLL loader and engine service registry.
     add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
     target_include_directories(xwe_sdk PUBLIC
@@ -181,14 +189,20 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
-    add_library(xwe_render SHARED src/rendering/RenderBackend.cpp)
+    if(WIN32)
+        set(XWE_RENDER_LOADER_SOURCE src/rendering/RenderBackend.cpp)
+    else()
+        set(XWE_RENDER_LOADER_SOURCE src/rendering/RenderBackendPortable.cpp)
+    endif()
+    add_library(xwe_render SHARED ${XWE_RENDER_LOADER_SOURCE})
     target_include_directories(xwe_render PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_render PRIVATE
-        ${FX3_COMMON_DEFINITIONS} XWE_RENDER_BUILD)
+        XWE_RENDER_BUILD)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
 
     # Gameplay foundation: renderer-independent world/entity/component runtime.
+    if(WIN32)
     add_library(xwe_gameplay SHARED
         src/gameplay/World.cpp
         src/gameplay/PhysicsObjectRegistry.cpp
@@ -206,7 +220,10 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
+    endif() # Native Win32 gameplay/platform implementation
+
     # Standalone custom DX12 compute physics module; no external physics SDK.
+    if(WIN32 AND XWE_BUILD_DX12_BACKEND)
     add_library(xwe_physics_dx12 STATIC
         src/physics/dx12/DX12ComputePhysicsBackend.cpp
         src/physics/DX12PhysicsWorld.cpp)
@@ -218,6 +235,8 @@ if(XWE_BUILD_ENGINE)
     if(MSVC)
         target_compile_options(xwe_physics_dx12 PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
+
+    endif() # D3D12 physics
 
     option(XWE_BUILD_PHYSICS_SANDBOX "Build the DX12 compute physics starter app" OFF)
     if(XWE_BUILD_PHYSICS_SANDBOX)
@@ -232,6 +251,7 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    if(WIN32)
     option(XWE_BUILD_EDITOR "Build the FX3 editor (Qt6 when available, native Win32 fallback otherwise)" ON)
     if(XWE_BUILD_EDITOR)
         find_package(Qt6 QUIET COMPONENTS Widgets)
@@ -250,6 +270,8 @@ if(XWE_BUILD_ENGINE)
             target_compile_options(xwe_editor PRIVATE /W4 /permissive- /Zc:__cplusplus)
         endif()
     endif()
+
+    endif() # Win32 editor
 
     option(XWE_BUILD_PHYSICS_TESTS "Build custom physics object registry smoke test" OFF)
     if(XWE_BUILD_PHYSICS_TESTS)
@@ -345,6 +367,7 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    if(WIN32)
     option(XWE_BUILD_CSHARP_RUNTIME "Build the native CoreCLR host adapter" ON)
     if(XWE_BUILD_CSHARP_RUNTIME)
         add_library(xwe_managed_runtime SHARED src/managed/ManagedRuntime.cpp)
@@ -376,6 +399,8 @@ if(XWE_BUILD_ENGINE)
             message(WARNING "dotnet SDK not found: native CoreCLR host adapter builds, managed sample assembly is skipped.")
         endif()
     endif()
+
+    endif() # Windows CoreCLR host
 
     if(XWE_BUILD_CSHARP)
         find_program(DOTNET_EXECUTABLE NAMES dotnet)
