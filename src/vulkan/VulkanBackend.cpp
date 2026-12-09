@@ -44,7 +44,7 @@ XWeVkCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackend
 
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app.pApplicationName = "XWe Engine";
+    app.pApplicationName = (create_info && create_info->application_name[0]) ? create_info->application_name : "XWe Engine";
     app.applicationVersion = VK_MAKE_VERSION(0, 4, 5);
     app.pEngineName = "XWe";
     app.engineVersion = VK_MAKE_VERSION(0, 4, 5);
@@ -76,7 +76,16 @@ XWeVkCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackend
     }
 
     bool found = false;
-    for (VkPhysicalDevice candidate : physical_devices) {
+    const char* preference = (create_info && create_info->adapter_preference[0]) ? create_info->adapter_preference : "default";
+    auto preferredType = [&](VkPhysicalDeviceType type) {
+        if (std::strcmp(preference,"discrete")==0 || std::strcmp(preference,"high-performance")==0) return type==VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+        if (std::strcmp(preference,"integrated")==0 || std::strcmp(preference,"low-power")==0) return type==VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
+        if (std::strcmp(preference,"cpu")==0) return type==VK_PHYSICAL_DEVICE_TYPE_CPU;
+        return true;
+    };
+    for (int pass=0; pass<2 && !found; ++pass) for (VkPhysicalDevice candidate : physical_devices) {
+        VkPhysicalDeviceProperties candidate_properties{}; vkGetPhysicalDeviceProperties(candidate,&candidate_properties);
+        if ((pass==0 && !preferredType(candidate_properties.deviceType)) || (pass==1 && preferredType(candidate_properties.deviceType))) continue;
         uint32_t family_count = 0;
         vkGetPhysicalDeviceQueueFamilyProperties(candidate, &family_count, nullptr);
         std::vector<VkQueueFamilyProperties> families(family_count);
