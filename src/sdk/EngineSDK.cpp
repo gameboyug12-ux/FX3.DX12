@@ -1,11 +1,11 @@
 #include "XWe/SDK/EngineSDK.hpp"
+#include "XWe/HAL.h"
 #include <mutex>
 #include <unordered_map>
 #include <utility>
+#include <cstdlib>
+#include <cwchar>
 
-#if defined(_WIN32)
-#include <Windows.h>
-#endif
 
 namespace XWe::SDK
 {
@@ -13,9 +13,7 @@ struct EngineSDK::Impl
 {
     struct LoadedModule
     {
-#if defined(_WIN32)
-        HMODULE library = nullptr;
-#endif
+        void* library = nullptr;
         IEngineModule* instance = nullptr;
         DestroyModuleFn destroy = nullptr;
         std::string name;
@@ -30,29 +28,24 @@ struct EngineSDK::Impl
 EngineSDK::EngineSDK() : impl(std::make_unique<Impl>()) {}
 EngineSDK::~EngineSDK() { UnloadAll(); }
 
-ModuleLoadResult EngineSDK::LoadModule(const std::wstring& dllPath)
+ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
 {
     ModuleLoadResult result;
-#if !defined(_WIN32)
-    (void)dllPath;
-    result.error = "Dynamic engine modules are currently supported on Windows only.";
-    return result;
-#else
-    if (dllPath.empty())
+    if (utf8Path.empty())
     {
         result.error = "DLL path cannot be empty.";
         return result;
     }
 
-    HMODULE library = LoadLibraryW(dllPath.c_str());
+    void* library = XWeHALLoadModule(utf8Path.c_str());
     if (!library)
     {
-        result.error = "LoadLibraryW failed with Win32 error " + std::to_string(GetLastError());
+        result.error = "XWe HAL failed to load the module.";
         return result;
     }
 
     auto descriptorFn = reinterpret_cast<GetModuleDescriptorFn>(
-        GetProcAddress(library, "XWeGetModuleDescriptor"));
+        XWeHALGetSymbol(library, "XWeGetModuleDescriptor"));
     auto createFn = reinterpret_cast<CreateModuleFn>(
         GetProcAddress(library, "XWeCreateModule"));
     auto destroyFn = reinterpret_cast<DestroyModuleFn>(
@@ -60,7 +53,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::wstring& dllPath)
 
     if (!descriptorFn || !createFn || !destroyFn)
     {
-        FreeLibrary(library);
+        XWeHALUnloadModule(library);
         result.error = "DLL is missing one or more required XWe module exports.";
         return result;
     }
@@ -143,6 +136,20 @@ ModuleLoadResult EngineSDK::LoadModule(const std::wstring& dllPath)
     result.success = true;
     result.moduleName = std::move(moduleName);
     return result;
+}
+
+ModuleLoadResult EngineSDK::LoadModule(const std::wstring& nativePath) {
+#if defined(_WIN32)
+    if(nativePath.empty()) return ModuleLoadResult{false,{}, "Module path is empty."};
+    int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,nativePath.c_str(),-1,nullptr,0,nullptr,nullptr);
+    if(n<=0)return ModuleLoadResult{false,{}, "Path conversion failed."};
+    std::string utf8(static_cast<size_t>(n), '\0');
+    if(!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,nativePath.c_str(),-1,utf8.data(),n,nullptr,nullptr))return ModuleLoadResult{false,{}, "Path conversion failed."};
+    utf8.resize(static_cast<size_t>(n-1)); return LoadModule(utf8);
+#else
+    std::mbstate_t state{}; const wchar_t* src=nativePath.c_str(); size_t n=std::wcsrtombs(nullptr,&src,0,&state);
+    if(n==static_cast<size_t>(-1))return ModuleLoadResult{false,{}, "Path conversion failed."};
+    std::string utf8(n,'\0'); state={}; src=nativePath.c_str(); std::wcsrtombs(utf8.data(),&src,n,&state); return LoadModule(utf8);
 #endif
 }
 
@@ -171,13 +178,7 @@ bool EngineSDK::UnloadModule(std::string_view moduleName, std::string& error)
         try { loaded.destroy(loaded.instance); }
         catch (...) { error = "Module destroy export threw; DLL unload may be unsafe."; }
     }
-#if defined(_WIN32)
-    if (loaded.library && !FreeLibrary(loaded.library))
-    {
-        error = "FreeLibrary failed with Win32 error " + std::to_string(GetLastError());
-        return false;
-    }
-#endif
+    if (loaded.library) XWeHALUnloadModule(loaded.library);
     return true;
 }
 
