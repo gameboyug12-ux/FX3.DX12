@@ -1,5 +1,5 @@
 # Optional Bullet 3 rigid-body backend for XWe gameplay.
-option(XWE_ENABLE_BULLET "Fetch and build Bullet Physics 3 for XWe" ON)
+option(XWE_ENABLE_BULLET "Fetch and build Bullet Physics 3 for XWe" OFF)
 if(XWE_BUILD_ENGINE AND XWE_ENABLE_BULLET)
     include(FetchContent)
     set(BUILD_BULLET2_DEMOS OFF CACHE BOOL "" FORCE)
