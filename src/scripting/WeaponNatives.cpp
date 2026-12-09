@@ -35,9 +35,9 @@ bool WeaponNativeBindings::RegisterAll(NativeRegistry& r) {
     };
 
     add("Armor.Create", [this](auto a) -> ScriptValue {
-        auto id=stringArg(a,0), slot=stringArg(a,1);
-        if(!id||id->empty()||!slot||armorItems.contains(*id)) return boolean(false);
-        xwe::gameplay::ArmorConfig cfg; cfg.id=*id;
+        auto id=stringArg(a,0), slot=stringArg(a,1); auto quality=intArg(a,2);
+        if(!id||id->empty()||!slot||armorItems.contains(*id)||(quality&&(*quality<1||*quality>6))) return boolean(false);
+        xwe::gameplay::ArmorConfig cfg; cfg.id=*id; if(quality) cfg.quality=static_cast<xwe::gameplay::ArmorQuality>(*quality-1);
         if(*slot=="head"){cfg.slot=xwe::gameplay::ArmorSlot::Head;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesHelmet>(cfg));}
         else if(*slot=="torso"){cfg.slot=xwe::gameplay::ArmorSlot::Torso;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesVest>(cfg));}
         else if(*slot=="arms"){cfg.slot=xwe::gameplay::ArmorSlot::Arms;armorItems.emplace(*id,std::make_unique<xwe::gameplay::XWesArmArmor>(cfg));}
