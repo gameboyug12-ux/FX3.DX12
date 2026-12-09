@@ -8,9 +8,9 @@ namespace xwe::gameplay {
 enum class ArmorSlot : std::uint8_t { Head, Torso, Arms, Legs };
 enum class ArmorMaterial : std::uint8_t { Fabric, Ceramic, Composite, Steel, Titanium };
 enum class ArmorQuality : std::uint8_t { Q1, Q2, Q3, Q4, Q5, Q6 };
-struct ArmorConfig { std::string id; ArmorSlot slot{ArmorSlot::Torso}; ArmorMaterial material{ArmorMaterial::Composite}; ArmorQuality quality{ArmorQuality::Q2}; float durability{100}; float protection{0.25f}; float mobilityPenalty{0.0f}; float weightKg{2.0f}; };
-struct ArmorSnapshot { float durability; float maxDurability; float protection; float mobilityPenalty; float weightKg; bool broken; };
-class XWesBodyArmor {
+struct ArmorConfig { std::string id; ArmorSlot slot{ArmorSlot::Torso}; ArmorMaterial material{ArmorMaterial::Composite}; ArmorQuality quality{ArmorQuality::Q2}; float durability{100}; float protection{0.25f}; float mobilityPenalty{0.0f}; float weightKg{2.0f}; float priceMultiplier{1.0f}; };
+struct ArmorSnapshot { float durability; float maxDurability; float protection; float mobilityPenalty; float weightKg; float priceMultiplier; bool broken; };
+struct ArmorQualityProfile { float protection; float durability; float weight; float mobility; float price; };\nArmorQualityProfile GetArmorQualityProfile(ArmorQuality) noexcept;\nclass XWesBodyArmor {
 public:
  explicit XWesBodyArmor(ArmorConfig); virtual ~XWesBodyArmor()=default;
  virtual std::string_view className()const noexcept=0;
