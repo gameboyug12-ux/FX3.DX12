@@ -1,4 +1,5 @@
 {
+  "application": "FX3 Demo",
   "backend": "vulkan",
   "backend_module": "xwevk.dll",
   "adapter": "default",
