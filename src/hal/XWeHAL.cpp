@@ -1,6 +1,6 @@
 #include "XWe/HAL.h"
-#include <chrono>
-#include <thread>
+#include <cerrno>
+#include <time.h>
 #include <string>
 #include <cstring>
 #if defined(_WIN32)
@@ -11,6 +11,7 @@
 # include <dlfcn.h>
 # include <unistd.h>
 # include <sys/stat.h>
+# include <sys/types.h>
 # include <sys/sysctl.h>
 #else
 # include <dlfcn.h>
@@ -24,14 +25,30 @@ extern "C" XWE_HAL_API int32_t XWeHALGetSystemInfo(XWeHALSystemInfo* out) {
 #if defined(_WIN32)
  SYSTEM_INFO si{}; GetSystemInfo(&si); v.platform=XWE_HAL_PLATFORM_WINDOWS; v.logical_cpu_count=si.dwNumberOfProcessors; v.page_size=si.dwPageSize; std::strncpy(v.platform_name,"Windows",sizeof(v.platform_name)-1);
 #elif defined(__APPLE__)
- v.platform=XWE_HAL_PLATFORM_MACOS; v.logical_cpu_count=static_cast<uint32_t>(std::thread::hardware_concurrency()); v.page_size=static_cast<uint64_t>(::getpagesize()); std::strncpy(v.platform_name,"macOS",sizeof(v.platform_name)-1);
+ v.platform=XWE_HAL_PLATFORM_MACOS; v.logical_cpu_count=static_cast<uint32_t>(::sysconf(_SC_NPROCESSORS_ONLN)); v.page_size=static_cast<uint64_t>(::getpagesize()); std::strncpy(v.platform_name,"macOS",sizeof(v.platform_name)-1);
 #else
- v.platform=XWE_HAL_PLATFORM_LINUX; v.logical_cpu_count=static_cast<uint32_t>(std::thread::hardware_concurrency()); v.page_size=static_cast<uint64_t>(::sysconf(_SC_PAGESIZE)); std::strncpy(v.platform_name,"Linux",sizeof(v.platform_name)-1);
+ v.platform=XWE_HAL_PLATFORM_LINUX; v.logical_cpu_count=static_cast<uint32_t>(::sysconf(_SC_NPROCESSORS_ONLN)); v.page_size=static_cast<uint64_t>(::sysconf(_SC_PAGESIZE)); std::strncpy(v.platform_name,"Linux",sizeof(v.platform_name)-1);
 #endif
  *out=v; return 1;
 }
-extern "C" XWE_HAL_API uint64_t XWeHALMonotonicTimeNs(void) { return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()); }
-extern "C" XWE_HAL_API void XWeHALSleepMs(uint32_t ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+extern "C" XWE_HAL_API uint64_t XWeHALMonotonicTimeNs(void) {
+#if defined(_WIN32)
+ LARGE_INTEGER counter{},frequency{}; if(!QueryPerformanceCounter(&counter)||!QueryPerformanceFrequency(&frequency)||frequency.QuadPart<=0)return 0;
+ const uint64_t ticks=static_cast<uint64_t>(counter.QuadPart),hz=static_cast<uint64_t>(frequency.QuadPart);
+ return (ticks/hz)*1000000000ull+((ticks%hz)*1000000000ull)/hz;
+#else
+ struct timespec ts{}; if(::clock_gettime(CLOCK_MONOTONIC,&ts)!=0)return 0;
+ return static_cast<uint64_t>(ts.tv_sec)*1000000000ull+static_cast<uint64_t>(ts.tv_nsec);
+#endif
+}
+extern "C" XWE_HAL_API void XWeHALSleepMs(uint32_t ms) {
+#if defined(_WIN32)
+ ::Sleep(ms);
+#else
+ struct timespec req{static_cast<time_t>(ms/1000),static_cast<long>((ms%1000)*1000000u)},rem{};
+ while(::nanosleep(&req,&rem)!=0&&errno==EINTR)req=rem;
+#endif
+}
 extern "C" XWE_HAL_API void* XWeHALLoadModule(const char* path) {
  if (!path || !*path) return nullptr;
 #if defined(_WIN32)
