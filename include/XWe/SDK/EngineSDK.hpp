@@ -64,7 +64,8 @@ namespace XWe::SDK
         EngineSDK(const EngineSDK&) = delete;
         EngineSDK& operator=(const EngineSDK&) = delete;
 
-        ModuleLoadResult LoadModule(const std::wstring& dllPath);
+        ModuleLoadResult LoadModule(const std::string& utf8Path);
+        ModuleLoadResult LoadModule(const std::wstring& nativePath);
         bool UnloadModule(std::string_view moduleName, std::string& error);
         void UnloadAll() noexcept;
         [[nodiscard]] std::vector<std::string> LoadedModules() const;
