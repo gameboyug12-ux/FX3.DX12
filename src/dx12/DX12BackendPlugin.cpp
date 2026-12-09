@@ -10,7 +10,7 @@ namespace { struct State { ID3D12Device* device=nullptr; };
 void copyName(char* dst,size_t cap,const wchar_t* src){if(!cap)return;int n=WideCharToMultiByte(CP_UTF8,0,src,-1,dst,(int)cap,nullptr,nullptr);if(n<=0)dst[0]=0;dst[cap-1]=0;}
 void destroy(State*s){if(s){if(s->device)s->device->Release();delete s;}}
 }
-extern "C" XWE_RENDER_API void* XWeDX12CreateDevice(XWeRenderBackendInfo*out,char*err,uint32_t cap){
+extern "C" XWE_RENDER_API void* XWeDX12CreateDevice(const XWeRenderDeviceCreateDesc* create_info,XWeRenderBackendInfo*out,char*err,uint32_t cap){
  if(!out||out->struct_size<sizeof(*out)){if(err&&cap)std::strncpy(err,"invalid backend info",cap-1);return nullptr;}
  auto*s=new(std::nothrow)State{};if(!s)return nullptr;IDXGIFactory6*f=nullptr;HRESULT hr=CreateDXGIFactory2(0,IID_PPV_ARGS(&f));
  if(SUCCEEDED(hr)&&f){for(UINT i=0;;++i){IDXGIAdapter1*a=nullptr;if(f->EnumAdapters1(i,&a)==DXGI_ERROR_NOT_FOUND)break;if(!a)continue;DXGI_ADAPTER_DESC1 d{};a->GetDesc1(&d);if(!(d.Flags&DXGI_ADAPTER_FLAG_SOFTWARE)&&SUCCEEDED(D3D12CreateDevice(a,D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&s->device)))){a->Release();break;}a->Release();}}
