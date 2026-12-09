@@ -76,7 +76,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
 
     std::string moduleName;
     try { moduleName = descriptor->name; }
-    catch (...) { FreeLibrary(library); result.error = "Could not copy module descriptor strings."; return result; }
+    catch (...) { XWeHALUnloadModule(library); result.error = "Could not copy module descriptor strings."; return result; }
 
     {
         std::lock_guard lock(impl->mutex);
