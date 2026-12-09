@@ -1,22 +1,56 @@
 #include "xwe/gameplay/ArmorMetaLoader.h"
-#include <algorithm>
-#include <cctype>
 #include <fstream>
+#include <iterator>
 #include <regex>
-#include <sstream>
-namespace xwe::gameplay { namespace {
-std::string trim(std::string s){auto ws=[](unsigned char c){return std::isspace(c);};while(!s.empty()&&ws((unsigned char)s.front()))s.erase(s.begin());while(!s.empty()&&ws((unsigned char)s.back()))s.pop_back();return s;}
-bool attr(const std::string&s,const std::string&name,std::string&out){std::regex re(name+"\\s*=\\s*\"([^\"]*)\"");std::smatch m;if(!std::regex_search(s,m,re))return false;out=m[1].str();return true;}
-bool vec3(const std::string&s,float v[3]){std::regex re(R"(([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?))");std::sregex_iterator i(s.begin(),s.end(),re),e;int n=0;for(;i!=e&&n<3;++i)v[n++]=std::stof((*i)[1].str());return n==3;}
+#include <string>
+namespace xwe::gameplay {
+namespace {
+bool readAttr(const std::string& text,const std::string& name,std::string& value) {
+ std::regex re(name+"\\\\s*=\\\\s*\\\"([^\\\"]*)\\\"");
+ std::smatch m; if(!std::regex_search(text,m,re)) return false; value=m[1].str(); return true;
 }
-bool ArmorMetaLoader::ParseFile(const std::filesystem::path&file,std::vector<ArmorMetaDefinition>&out,std::string*error)const{
- std::ifstream in(file);if(!in){if(error)*error="cannot open armor meta: "+file.string();return false;}std::string text((std::istreambuf_iterator<char>(in)),{});if(text.find("<armor>")==std::string::npos||text.find("</armor>")==std::string::npos){if(error)*error="expected <armor> root";return false;}
- std::vector<ArmorMetaDefinition> parsed;std::regex objRe(R"(<obj\s*([^>]*)>([\s\S]*?)</obj>)");for(std::sregex_iterator it(text.begin(),text.end(),objRe),end;it!=end;++it){ArmorMetaDefinition d;std::string attrs=(*it)[1],body=(*it)[2],val;if(!attr(attrs,"%xmlname",d.name)||!attr(attrs,"%xmlid",val)){if(error)*error="each <obj> requires %xmlname and %xmlid";return false;}try{d.xmlId=std::stoi(val);}catch(...){if(error)*error="invalid %xmlid";return false;}
-std::regex pathRe("<"+pathKey+"\\s*=\\s*\"([^\"]+)\"\\s*>");if(!std::regex_search(body,m,pathRe)){if(error)*error="missing "+pathKey+" for "+d.name;return false;}p.modelPath=m[1].str();d.parts.push_back(std::move(p));}}
- else{if(error)*error="missing <cfg.%count> for "+d.name;return false;}
- if(std::regex_search(body,m,std::regex("vest\\\\s*=\\\\s*true")))d.vest=true;d.allAccess=body.find("%ac = ALL")!=std::string::npos||body.find("%ac=ALL")!=std::string::npos;parsed.push_back(std::move(d));}
- if(parsed.empty()){if(error)*error="no <obj> armor entries found";return false;}out=std::move(parsed);return true;
+bool parseVec(const std::string& text,float out[3]) {
+ std::regex re("[+-]?(?:[0-9]+(?:\\\\.[0-9]*)?|\\\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
+ std::sregex_iterator it(text.begin(),text.end(),re), end; int n=0;
+ for(;it!=end&&n<3;++it) { try { out[n++]=std::stof(it->str()); } catch(...) { return false; } }
+ return n==3;
 }
-bool ArmorMetaLoader::LoadAndEquip(const ArmorMetaDefinition&d,void*player,const LoadModel&load,const AttachModel&attach,std::vector<ModelHandle>&attached,std::string*error)const{if(!player||!load||!attach){if(error)*error="player/model callbacks are required";return false;}std::vector<ModelHandle> done;for(auto const&p:d.parts){ModelHandle h{};std::string e;if(!load(p.modelPath,h,e)){if(error)*error=e.empty()?"OBJ/model load failed: "+p.modelPath.string():e;return false;}if(!attach(player,h,p.position,e)){if(error)*error=e.empty()?"player attachment failed":e;return false;}done.push_back(h);}attached.insert(attached.end(),done.begin(),done.end());return true;}
-void ArmorMetaLoader::Unequip(void*player,const DetachModel&detach,std::vector<ModelHandle>&attached)const{if(!player||!detach)return;for(auto h:attached)detach(player,h);attached.clear();}
+}
+bool ArmorMetaLoader::ParseFile(const std::filesystem::path& file,std::vector<ArmorMetaDefinition>& out,std::string* error) const {
+ std::ifstream in(file); if(!in){if(error)*error="cannot open "+file.string();return false;}
+ std::string text((std::istreambuf_iterator<char>(in)),{});
+ if(text.find("<armor>")==std::string::npos||text.find("</armor>")==std::string::npos){if(error)*error="expected <armor> root";return false;}
+ std::vector<ArmorMetaDefinition> result;
+ std::regex objRe("<obj\\\\s*([^>]*)>([\\\\s\\\\S]*?)</obj>");
+ for(std::sregex_iterator oi(text.begin(),text.end(),objRe),oe;oi!=oe;++oi){
+  ArmorMetaDefinition d; const std::string attrs=(*oi)[1], body=(*oi)[2]; std::string id;
+  if(!readAttr(attrs,"%xmlname",d.name)||!readAttr(attrs,"%xmlid",id)){if(error)*error="<obj> requires %xmlname and %xmlid";return false;}
+  try{d.xmlId=std::stoi(id);}catch(...){if(error)*error="invalid %xmlid";return false;}
+  std::smatch cfgMatch; std::regex cfgRe("<cfg\\\\.%count\\\\s*=\\\\s*([0-9]+)([^>]*)>");
+  if(!std::regex_search(body,cfgMatch,cfgRe)){if(error)*error="missing cfg.%count in "+d.name;return false;}
+  try{d.partCount=std::stoi(cfgMatch[1]);}catch(...){if(error)*error="invalid part count";return false;}
+  if(d.partCount<1||d.partCount>64){if(error)*error="part count out of range (1..64)";return false;}
+  const std::string cfg=cfgMatch[2];
+  for(int n=1;n<=d.partCount;++n){
+   ArmorMetaPart part; std::string pos; const std::string posKey="pos"+std::to_string(n);
+   if(readAttr(cfg,posKey,pos)&&!parseVec(pos,part.position)){if(error)*error="invalid "+posKey;return false;}
+   const std::string pathKey="path"+(n==1?std::string{}:std::to_string(n));
+   std::string path; std::regex pathRe("<"+pathKey+"\\\\s*=\\\\s*\\\"([^\\\"]+)\\\"\\\\s*>");
+   std::smatch pm;if(!std::regex_search(body,pm,pathRe)){if(error)*error="missing "+pathKey+" in "+d.name;return false;}
+   part.modelPath=pm[1].str();d.parts.push_back(std::move(part));
+  }
+  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\\\s*=\\\\s*([0-9]+)\\\\s*>")))d.level=std::stoi(level[1]);
+  d.vest=std::regex_search(body,std::regex("vest\\\\s*=\\\\s*true"));
+  d.allAccess=std::regex_search(body,std::regex("%ac\\\\s*=\\\\s*ALL"));
+  result.push_back(std::move(d));
+ }
+ if(result.empty()){if(error)*error="no armor <obj> records";return false;}
+ out=std::move(result);return true;
+}
+bool ArmorMetaLoader::LoadAndEquip(const ArmorMetaDefinition& d,void* player,const LoadModel& load,const AttachModel& attach,std::vector<ModelHandle>& attached,std::string* error) const {
+ if(!player||!load||!attach){if(error)*error="player and model callbacks are required";return false;}
+ for(const auto& part:d.parts){ModelHandle h{};std::string e;if(!load(part.modelPath,h,e)){if(error)*error=e;return false;}if(!attach(player,h,part.position,e)){if(error)*error=e;return false;}attached.push_back(h);}
+ return true;
+}
+void ArmorMetaLoader::Unequip(void* player,const DetachModel& detach,std::vector<ModelHandle>& attached) const {if(!player||!detach)return;for(auto h:attached)detach(player,h);attached.clear();}
 }
