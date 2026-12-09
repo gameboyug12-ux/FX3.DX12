@@ -18,7 +18,7 @@ extern "C" {
 typedef struct XWeResourceConfig {
  uint32_t struct_size; uint32_t abi_version;
  char backend_module[XWE_RESOURCE_CONFIG_MAX_PATH];
- char backend_name[32]; char adapter_preference[32];
+ char backend_name[32]; char adapter_preference[32]; char application_name[128];
  uint32_t validation; uint32_t allow_fallback;
  uint32_t max_frames_in_flight; uint32_t reserved;
 } XWeResourceConfig;
