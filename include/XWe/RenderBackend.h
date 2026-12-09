@@ -44,7 +44,7 @@ typedef struct XWeRenderBackendInfo {
 
 XWE_RENDER_API uint32_t XWeRenderGetAbiVersion(void);
 XWE_RENDER_API int32_t XWeRenderValidateBackendInfo(const XWeRenderBackendInfo* info);
-/* Loads a backend DLL exporting XWeGetRenderBackendApi. The caller must unload
+/* Loads a platform backend module exporting XWeGetRenderBackendApi (UTF-8 path). The caller must unload
    the module only after all devices created through its API have been destroyed. */
 XWE_RENDER_API int32_t XWeRenderLoadBackend(const char* utf8_path,
     XWeRenderBackendApi* out_api, void** out_module);
