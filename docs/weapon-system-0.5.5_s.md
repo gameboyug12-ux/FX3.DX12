@@ -45,4 +45,7 @@ The factory's built-in type keys are `pistol`, `rifle`, `shotgun`, `smg`, and `s
 
 ## Body armor
 
-`XWesBodyArmor` provides durability, protection fraction, penetration interaction, mobility penalty and weight. Concrete slot classes are `XWesHelmet`, `XWesVest`, `XWesArmArmor`, and `XWesLegArmor`; `ArmorInventory` tracks equipped IDs by slot. Native calls include `Armor.Create(id, slot)`, `Armor.Equip(id)`, `Armor.Unequip(slot)`, `Armor.ApplyDamage(id, damage, penetration)`, `Armor.Repair(id, amount)`, and `Armor.SetProtection(id, fraction)`. This is a gameplay abstraction, not a real-world armor rating model; values are game tuning parameters.
+`XWesBodyArmor` provides durability, protection fraction, penetration interaction, mobility penalty and weight. Concrete slot classes are `XWesHelmet`, `XWesVest`, `XWesArmArmor`, and `XWesLegArmor`; `ArmorInventory` tracks equipped IDs by slot. Native calls include `Armor.Create(id, slot, quality)` (quality optional integer 1–6; defaults Q2), `Armor.Equip(id)`, `Armor.Unequip(slot)`, `Armor.ApplyDamage(id, damage, penetration)`, `Armor.Repair(id, amount)`, and `Armor.SetProtection(id, fraction)`. This is a gameplay abstraction, not a real-world armor rating model; values are game tuning parameters.
+
+
+Armor quality profiles scale base config values: Q1 protection 0.72×, durability 0.65×, weight 1.15×, mobility penalty 1.15×, price 0.50×; Q2 0.90×/0.85×/1.05×/1.05×/0.80×; Q3 baseline; Q4 1.12×/1.20×/0.95×/0.95×/1.45×; Q5 1.25×/1.45×/0.88×/0.85×/2.25×; Q6 1.40×/1.75×/0.80×/0.75×/3.60×. Protection is clamped to 0–1 after scaling.
