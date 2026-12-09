@@ -258,6 +258,14 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_resource PUBLIC cxx_std_20)
     target_link_libraries(xwe_resource PRIVATE xwerender xwehal)
 
+    option(XWE_BUILD_RESOURCE_SAMPLE "Build config-driven renderer resource sample" OFF)
+    if(XWE_BUILD_RESOURCE_SAMPLE)
+        add_executable(xwe_resource_sample samples/RendererConfig/main.cpp)
+        target_include_directories(xwe_resource_sample PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_resource_sample PRIVATE cxx_std_20)
+        target_link_libraries(xwe_resource_sample PRIVATE xwe_resource)
+    endif()
+
     # Renderer-neutral gameplay services are available on every host OS.
     add_library(xwe_gameplay SHARED
         src/gameplay/World.cpp
