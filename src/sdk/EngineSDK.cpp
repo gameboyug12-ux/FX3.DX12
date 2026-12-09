@@ -82,7 +82,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
         std::lock_guard lock(impl->mutex);
         if (impl->modules.contains(moduleName))
         {
-            FreeLibrary(library);
+            XWeHALUnloadModule(library);
             result.moduleName = moduleName;
             result.error = "A module with this name is already loaded.";
             return result;
@@ -91,10 +91,10 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
 
     IEngineModule* instance = nullptr;
     try { instance = createFn(); }
-    catch (...) { FreeLibrary(library); result.error = "Module factory threw an exception."; return result; }
+    catch (...) { XWeHALUnloadModule(library); result.error = "Module factory threw an exception."; return result; }
     if (!instance)
     {
-        FreeLibrary(library);
+        XWeHALUnloadModule(library);
         result.error = "Module factory returned null.";
         return result;
     }
@@ -108,7 +108,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
     {
         try { instance->Shutdown(); } catch (...) {}
         try { destroyFn(instance); } catch (...) {}
-        FreeLibrary(library);
+        XWeHALUnloadModule(library);
         result.moduleName = moduleName;
         result.error = initializeError.empty() ? "Module initialization failed." : initializeError;
         return result;
@@ -129,7 +129,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
             // A concurrent load won the race. Tear down this instance outside the registry.
             try { instance->Shutdown(); } catch (...) {}
             try { destroyFn(instance); } catch (...) {}
-            FreeLibrary(library);
+            XWeHALUnloadModule(library);
             result.moduleName = moduleName;
             result.error = "A concurrent load registered this module name first.";
             return result;
