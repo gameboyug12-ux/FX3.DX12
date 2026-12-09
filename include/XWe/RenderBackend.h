@@ -1,7 +1,6 @@
 #pragma once
 
 #include <stdint.h>
-#include <wchar.h>
 
 #if defined(_WIN32)
 #  if defined(XWE_RENDER_BUILD)
@@ -47,7 +46,7 @@ XWE_RENDER_API uint32_t XWeRenderGetAbiVersion(void);
 XWE_RENDER_API int32_t XWeRenderValidateBackendInfo(const XWeRenderBackendInfo* info);
 /* Loads a backend DLL exporting XWeGetRenderBackendApi. The caller must unload
    the module only after all devices created through its API have been destroyed. */
-XWE_RENDER_API int32_t XWeRenderLoadBackend(const wchar_t* dll_path,
+XWE_RENDER_API int32_t XWeRenderLoadBackend(const char* utf8_path,
     XWeRenderBackendApi* out_api, void** out_module);
 XWE_RENDER_API void XWeRenderUnloadBackend(void* module);
 
