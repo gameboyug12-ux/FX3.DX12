@@ -108,7 +108,14 @@ if(XWE_BUILD_ENGINE)
         src/rendering/upscaling/FSR3Loader.cpp)
 
     add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
-    set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
+    target_compile_definitions(xwe_dx PRIVATE XWE_RENDER_BUILD)
+    set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwe_dx_engine)
+    add_library(xwedx12 SHARED src/dx12/DX12BackendPlugin.cpp)
+    set_target_properties(xwedx12 PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
+    target_include_directories(xwedx12 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwedx12 PRIVATE XWE_RENDER_BUILD)
+    target_compile_features(xwedx12 PUBLIC cxx_std_20)
+    target_link_libraries(xwedx12 PRIVATE d3d12 dxgi)
     add_dependencies(xwe_dx xwe_shaders)
     target_include_directories(xwe_dx
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
@@ -204,6 +211,15 @@ if(XWE_BUILD_ENGINE)
         target_compile_features(xwe_sdk_smoke PRIVATE cxx_std_20)
         target_link_libraries(xwe_sdk_smoke PRIVATE xwe_sdk)
         add_test(NAME xwe_native_sdk_smoke COMMAND xwe_sdk_smoke)
+    endif()
+
+    if(WIN32)
+        add_library(xwedx11 SHARED src/dx11/DX11Backend.cpp)
+        set_target_properties(xwedx11 PROPERTIES OUTPUT_NAME xwedx11 PREFIX "")
+        target_include_directories(xwedx11 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+        target_compile_definitions(xwedx11 PRIVATE XWE_RENDER_BUILD)
+        target_compile_features(xwedx11 PUBLIC cxx_std_20)
+        target_link_libraries(xwedx11 PRIVATE d3d11 dxgi)
     endif()
 
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
@@ -379,6 +395,7 @@ if(XWE_BUILD_ENGINE)
             find_library(XWE_WEBGPU_LIBRARY NAMES wgpu_native webgpu dawn_webgpu)
             if(XWE_WEBGPU_INCLUDE_DIR AND XWE_WEBGPU_LIBRARY)
                 add_library(xwe_webgpu SHARED src/webgpu/WebGPUBackend.cpp)
+                set_target_properties(xwe_webgpu PROPERTIES OUTPUT_NAME xwegpu PREFIX "")
                 target_include_directories(xwe_webgpu PRIVATE "${XWE_WEBGPU_INCLUDE_DIR}")
                 target_include_directories(xwe_webgpu PUBLIC
                     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -448,7 +465,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
