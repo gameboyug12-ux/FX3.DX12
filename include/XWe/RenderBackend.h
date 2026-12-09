@@ -21,7 +21,8 @@ typedef enum XWeRenderBackendKind {
     XWE_RENDER_BACKEND_UNKNOWN = 0,
     XWE_RENDER_BACKEND_D3D12 = 1,
     XWE_RENDER_BACKEND_VULKAN = 2,
-    XWE_RENDER_BACKEND_WEBGPU = 3
+    XWE_RENDER_BACKEND_WEBGPU = 3,
+    XWE_RENDER_BACKEND_D3D11 = 4
 } XWeRenderBackendKind;
 
 typedef void* (*XWeRenderCreateDeviceFn)(struct XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
