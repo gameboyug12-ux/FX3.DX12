@@ -1,11 +1,11 @@
-[meta]
-kind=armor
-id=kevlar_vest_q3
-slot=torso
-material=composite
-quality=3
-durability=120
-protection=0.34
-mobilityPenalty=0.12
-weightKg=3.8
-priceMultiplier=1.0
+<?xml version="1.0" encoding="UTF-8"?>
+<meta kind="armor" id="kevlar_vest_q3">
+  <slot>torso</slot>
+  <material>composite</material>
+  <quality>3</quality>
+  <durability>120</durability>
+  <protection>0.34</protection>
+  <mobilityPenalty>0.12</mobilityPenalty>
+  <weightKg>3.8</weightKg>
+  <priceMultiplier>1.0</priceMultiplier>
+</meta>
