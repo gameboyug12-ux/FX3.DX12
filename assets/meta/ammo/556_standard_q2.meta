@@ -1,0 +1,8 @@
+[meta]
+kind=ammo
+id=556_standard
+quality=2
+damageMultiplier=1.0
+penetrationMultiplier=1.0
+velocityMultiplier=1.0
+priceMultiplier=1.0
