@@ -7,6 +7,8 @@
 #include <sstream>
 #include <vector>
 #include <algorithm>
+#include <new>
+#include "XWe/RenderBackend.h"
 struct XWeResourceContext { XWeRenderBackendApi backend_api{}; XWeRenderBackendInfo info{}; void* module=nullptr; void* device=nullptr; };
 namespace {
 void error(char*out,uint32_t cap,const char*msg){if(out&&cap){std::snprintf(out,cap,"%s",msg?msg:"");}}
