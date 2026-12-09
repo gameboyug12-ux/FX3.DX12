@@ -6,11 +6,11 @@
 namespace xwe::gameplay {
 namespace {
 bool readAttr(const std::string& text,const std::string& name,std::string& value) {
- std::regex re(name+"\\\\s*=\\\\s*\\\"([^\\\"]*)\\\"");
+ std::regex re(name+"\\s*=\\s*\\\"([^\\\"]*)\\\"");
  std::smatch m; if(!std::regex_search(text,m,re)) return false; value=m[1].str(); return true;
 }
 bool parseVec(const std::string& text,float out[3]) {
- std::regex re("[+-]?(?:[0-9]+(?:\\\\.[0-9]*)?|\\\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
+ std::regex re("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
  std::sregex_iterator it(text.begin(),text.end(),re), end; int n=0;
  for(;it!=end&&n<3;++it) { try { out[n++]=std::stof(it->str()); } catch(...) { return false; } }
  return n==3;
@@ -21,12 +21,12 @@ bool ArmorMetaLoader::ParseFile(const std::filesystem::path& file,std::vector<Ar
  std::string text((std::istreambuf_iterator<char>(in)),{});
  if(text.find("<armor>")==std::string::npos||text.find("</armor>")==std::string::npos){if(error)*error="expected <armor> root";return false;}
  std::vector<ArmorMetaDefinition> result;
- std::regex objRe("<obj\\\\s*([^>]*)>([\\\\s\\\\S]*?)</obj>");
+ std::regex objRe("<obj\\s*([^>]*)>([\\s\\S]*?)</obj>");
  for(std::sregex_iterator oi(text.begin(),text.end(),objRe),oe;oi!=oe;++oi){
   ArmorMetaDefinition d; const std::string attrs=(*oi)[1], body=(*oi)[2]; std::string id;
   if(!readAttr(attrs,"%xmlname",d.name)||!readAttr(attrs,"%xmlid",id)){if(error)*error="<obj> requires %xmlname and %xmlid";return false;}
   try{d.xmlId=std::stoi(id);}catch(...){if(error)*error="invalid %xmlid";return false;}
-  std::smatch cfgMatch; std::regex cfgRe("<cfg\\\\.%count\\\\s*=\\\\s*([0-9]+)([^>]*)>");
+  std::smatch cfgMatch; std::regex cfgRe("<cfg\\.%count\\s*=\\s*([0-9]+)([^>]*)>");
   if(!std::regex_search(body,cfgMatch,cfgRe)){if(error)*error="missing cfg.%count in "+d.name;return false;}
   try{d.partCount=std::stoi(cfgMatch[1]);}catch(...){if(error)*error="invalid part count";return false;}
   if(d.partCount<1||d.partCount>64){if(error)*error="part count out of range (1..64)";return false;}
@@ -35,13 +35,13 @@ bool ArmorMetaLoader::ParseFile(const std::filesystem::path& file,std::vector<Ar
    ArmorMetaPart part; std::string pos; const std::string posKey="pos"+std::to_string(n);
    if(readAttr(cfg,posKey,pos)&&!parseVec(pos,part.position)){if(error)*error="invalid "+posKey;return false;}
    const std::string pathKey="path"+(n==1?std::string{}:std::to_string(n));
-   std::string path; std::regex pathRe("<"+pathKey+"\\\\s*=\\\\s*\\\"([^\\\"]+)\\\"\\\\s*>");
+   std::string path; std::regex pathRe("<"+pathKey+"\\s*=\\s*\\\"([^\\\"]+)\\\"\\s*>");
    std::smatch pm;if(!std::regex_search(body,pm,pathRe)){if(error)*error="missing "+pathKey+" in "+d.name;return false;}
    part.modelPath=pm[1].str();d.parts.push_back(std::move(part));
   }
-  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\\\s*=\\\\s*([0-9]+)\\\\s*>")))d.level=std::stoi(level[1]);
-  d.vest=std::regex_search(body,std::regex("vest\\\\s*=\\\\s*true"));
-  d.allAccess=std::regex_search(body,std::regex("%ac\\\\s*=\\\\s*ALL"));
+  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\s*=\\s*([0-9]+)\\s*>")))d.level=std::stoi(level[1]);
+  d.vest=std::regex_search(body,std::regex("vest\\s*=\\s*true"));
+  d.allAccess=std::regex_search(body,std::regex("%ac\\s*=\\s*ALL"));
   result.push_back(std::move(d));
  }
  if(result.empty()){if(error)*error="no armor <obj> records";return false;}
