@@ -10,7 +10,7 @@ namespace { struct State { ID3D11Device* device=nullptr; ID3D11DeviceContext* co
 void copyName(char* dst,size_t cap,const wchar_t* src){ if(!cap)return; int n=WideCharToMultiByte(CP_UTF8,0,src,-1,dst,(int)cap,nullptr,nullptr); if(n<=0)dst[0]=0;dst[cap-1]=0; }
 void destroy(State* s){if(!s)return;if(s->context)s->context->Release();if(s->device)s->device->Release();delete s;}
 }
-extern "C" XWE_RENDER_API void* XWeDX11CreateDevice(XWeRenderBackendInfo* out,char* err,uint32_t cap){
+extern "C" XWE_RENDER_API void* XWeDX11CreateDevice(const XWeRenderDeviceCreateDesc* create_info,XWeRenderBackendInfo* out,char* err,uint32_t cap){
  if(!out||out->struct_size<sizeof(*out)){if(err&&cap)std::strncpy(err,"invalid backend info",cap-1);return nullptr;}
  auto*s=new(std::nothrow)State{};if(!s)return nullptr;D3D_FEATURE_LEVEL level{};
  HRESULT hr=D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_HARDWARE,nullptr,0,nullptr,0,D3D11_SDK_VERSION,&s->device,&level,&s->context);
