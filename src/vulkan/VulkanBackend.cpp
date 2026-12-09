@@ -42,14 +42,16 @@ XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t err
         return nullptr;
     }
 
-    VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
+    VkApplicationInfo app{};
+    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
     app.pApplicationName = "XWe Engine";
     app.applicationVersion = VK_MAKE_VERSION(0, 4, 5);
     app.pEngineName = "XWe";
     app.engineVersion = VK_MAKE_VERSION(0, 4, 5);
     app.apiVersion = VK_API_VERSION_1_1;
 
-    VkInstanceCreateInfo instance_info{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+    VkInstanceCreateInfo instance_info{};
+    instance_info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     instance_info.pApplicationInfo = &app;
     VkResult result = vkCreateInstance(&instance_info, nullptr, &state->instance);
     if (result != VK_SUCCESS) {
@@ -96,13 +98,15 @@ XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t err
     }
 
     const float priority = 1.0f;
-    VkDeviceQueueCreateInfo queue_info{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
+    VkDeviceQueueCreateInfo queue_info{};
+    queue_info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
     queue_info.queueFamilyIndex = state->queue_family;
     queue_info.queueCount = 1;
     queue_info.pQueuePriorities = &priority;
 
     VkPhysicalDeviceFeatures features{};
-    VkDeviceCreateInfo device_info{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
+    VkDeviceCreateInfo device_info{};
+    device_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     device_info.queueCreateInfoCount = 1;
     device_info.pQueueCreateInfos = &queue_info;
     device_info.pEnabledFeatures = &features;
