@@ -1,4 +1,5 @@
 #include "xwe/platform/IFileSystem.h"
+#include "XWe/HAL.h"
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -13,8 +14,9 @@ bool NativeFileSystem::ReadAllText(const std::filesystem::path& path, std::strin
     return true;
 }
 bool NativeFileSystem::Exists(const std::filesystem::path& path) const {
-    std::error_code ec;
-    return std::filesystem::exists(path, ec) && !ec;
+    const auto encoded = path.u8string();
+    const std::string utf8(reinterpret_cast<const char*>(encoded.data()), encoded.size());
+    return XWeHALFileExists(utf8.c_str()) != 0;
 }
 std::filesystem::path NativeFileSystem::Resolve(const std::filesystem::path& base,
                                                const std::filesystem::path& relative) const {
