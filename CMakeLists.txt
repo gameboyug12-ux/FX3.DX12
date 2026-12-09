@@ -150,6 +150,7 @@ if(XWE_BUILD_ENGINE)
     target_compile_definitions(xwe_sdk PRIVATE
         ${FX3_COMMON_DEFINITIONS} XWE_SDK_BUILD)
     target_compile_features(xwe_sdk PUBLIC cxx_std_20)
+    target_link_libraries(xwe_sdk PRIVATE xwehal)
     if(MSVC)
         target_compile_options(xwe_sdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
