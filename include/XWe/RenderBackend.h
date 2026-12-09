@@ -25,7 +25,8 @@ typedef enum XWeRenderBackendKind {
 } XWeRenderBackendKind;
 
 typedef struct XWeRenderBackendInfo XWeRenderBackendInfo;
-typedef void* (*XWeRenderCreateDeviceFn)(XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
+typedef struct XWeRenderDeviceCreateDesc { uint32_t struct_size; uint32_t validation; uint32_t max_frames_in_flight; char adapter_preference[64]; char application_name[128]; } XWeRenderDeviceCreateDesc;
+typedef void* (*XWeRenderCreateDeviceFn)(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
 typedef void (*XWeRenderDestroyDeviceFn)(void* device);
 
 typedef struct XWeRenderBackendApi {
