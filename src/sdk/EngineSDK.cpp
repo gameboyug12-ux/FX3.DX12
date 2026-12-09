@@ -5,6 +5,9 @@
 #include <utility>
 #include <cstdlib>
 #include <cwchar>
+#if defined(_WIN32)
+#include <Windows.h>
+#endif
 
 
 namespace XWe::SDK
@@ -47,7 +50,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
     auto descriptorFn = reinterpret_cast<GetModuleDescriptorFn>(
         XWeHALGetSymbol(library, "XWeGetModuleDescriptor"));
     auto createFn = reinterpret_cast<CreateModuleFn>(
-        GetProcAddress(library, "XWeCreateModule"));
+        XWeHALGetSymbol(library, "XWeCreateModule"));
     auto destroyFn = reinterpret_cast<DestroyModuleFn>(
         GetProcAddress(library, "XWeDestroyModule"));
 
@@ -60,7 +63,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
 
     const ModuleDescriptor* descriptor = nullptr;
     try { descriptor = descriptorFn(); }
-    catch (...) { FreeLibrary(library); result.error = "Module descriptor export threw."; return result; }
+    catch (...) { XWeHALUnloadModule(library); result.error = "Module descriptor export threw."; return result; }
 
     if (!descriptor || descriptor->abiVersion != ModuleAbiVersion
         || !descriptor->name || !descriptor->version
