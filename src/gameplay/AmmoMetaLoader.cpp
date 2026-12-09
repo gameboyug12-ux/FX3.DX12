@@ -1,6 +1,5 @@
 #include "xwe/gameplay/AmmoMetaLoader.h"
-#include <fstream>
-#include <iterator>
+#include "xwe/platform/IFileSystem.h"
 #include <regex>
 #include <string>
 #include <utility>
@@ -20,9 +19,9 @@ bool AmmoMetaLoader::ParseFile(const std::filesystem::path& file,
                                std::vector<AmmoCaliberDefinition>& out,
                                std::string* error,
                                const std::filesystem::path& assetRoot) const {
-    std::ifstream in(file, std::ios::binary);
-    if (!in) { if (error) *error = "cannot open " + file.string(); return false; }
-    const std::string text((std::istreambuf_iterator<char>(in)), {});
+    const xwe::platform::NativeFileSystem fs;
+    std::string text;
+    if (!fs.ReadAllText(file, text, error)) return false;
     if (text.find("<ammo>") == std::string::npos || text.find("</ammo>") == std::string::npos) {
         if (error) *error = "expected <ammo> root";
         return false;
