@@ -305,6 +305,46 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    option(XWE_BUILD_WEBGPU_BACKEND "Build native WebGPU backend when SDK is available" ON)
+    if(XWE_BUILD_WEBGPU_BACKEND)
+        find_package(wgpu-native CONFIG QUIET)
+        find_package(webgpu CONFIG QUIET)
+        set(_XWE_WEBGPU_TARGET "")
+        foreach(candidate IN ITEMS wgpu_native webgpu wgpu::wgpu_native webgpu::webgpu)
+            if(TARGET ${candidate})
+                set(_XWE_WEBGPU_TARGET ${candidate})
+                break()
+            endif()
+        endforeach()
+
+        if(_XWE_WEBGPU_TARGET)
+            add_library(xwe_webgpu SHARED src/webgpu/WebGPUBackend.cpp)
+            target_include_directories(xwe_webgpu PUBLIC
+                "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+            target_compile_definitions(xwe_webgpu PRIVATE
+                ${FX3_COMMON_DEFINITIONS} XWE_WEBGPU_BUILD)
+            target_compile_features(xwe_webgpu PUBLIC cxx_std_20)
+            target_link_libraries(xwe_webgpu PRIVATE ${_XWE_WEBGPU_TARGET})
+            message(STATUS "XWe WebGPU backend enabled via ${_XWE_WEBGPU_TARGET}")
+        else()
+            find_path(XWE_WEBGPU_INCLUDE_DIR webgpu/webgpu.h)
+            find_library(XWE_WEBGPU_LIBRARY NAMES wgpu_native webgpu dawn_webgpu)
+            if(XWE_WEBGPU_INCLUDE_DIR AND XWE_WEBGPU_LIBRARY)
+                add_library(xwe_webgpu SHARED src/webgpu/WebGPUBackend.cpp)
+                target_include_directories(xwe_webgpu PRIVATE "${XWE_WEBGPU_INCLUDE_DIR}")
+                target_include_directories(xwe_webgpu PUBLIC
+                    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+                target_compile_definitions(xwe_webgpu PRIVATE
+                    ${FX3_COMMON_DEFINITIONS} XWE_WEBGPU_BUILD)
+                target_compile_features(xwe_webgpu PUBLIC cxx_std_20)
+                target_link_libraries(xwe_webgpu PRIVATE "${XWE_WEBGPU_LIBRARY}")
+                message(STATUS "XWe WebGPU backend enabled using discovered header/library")
+            else()
+                message(WARNING "Native WebGPU SDK not found: xwe_webgpu will not be built. Install wgpu-native or Dawn and configure XWE_WEBGPU_INCLUDE_DIR/XWE_WEBGPU_LIBRARY.")
+            endif()
+        endif()
+    endif()
+
     option(XWE_BUILD_CSHARP_RUNTIME "Build the native CoreCLR host adapter" ON)
     if(XWE_BUILD_CSHARP_RUNTIME)
         add_library(xwe_managed_runtime SHARED src/managed/ManagedRuntime.cpp)
@@ -357,7 +397,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
