@@ -1,5 +1,5 @@
 #pragma once
-#include <filesystem>
+#include <cstdint>\n#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
