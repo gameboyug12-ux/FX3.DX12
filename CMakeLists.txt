@@ -195,7 +195,7 @@ if(XWE_BUILD_ENGINE)
         src/gameplay/WeaponSystem.cpp
         src/gameplay/AmmoSystem.cpp
         src/gameplay/BodyArmor.cpp
-        src/gameplay/MetaCatalog.cpp\n        src/gameplay/ArmorMetaLoader.cpp\n        src/gameplay/AmmoMetaLoader.cpp\n        src/platform/NativeFileSystem.cpp)
+        src/gameplay/MetaCatalog.cpp\n        src/gameplay/ArmorMetaLoader.cpp\n        src/gameplay/AmmoMetaLoader.cpp\n        src/platform/NativeFileSystem.cpp\n        src/platform/NativePlatform.cpp)
     target_include_directories(xwe_gameplay
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_gameplay PRIVATE
