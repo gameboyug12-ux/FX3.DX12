@@ -52,7 +52,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
     auto createFn = reinterpret_cast<CreateModuleFn>(
         XWeHALGetSymbol(library, "XWeCreateModule"));
     auto destroyFn = reinterpret_cast<DestroyModuleFn>(
-        GetProcAddress(library, "XWeDestroyModule"));
+        XWeHALGetSymbol(library, "XWeDestroyModule"));
 
     if (!descriptorFn || !createFn || !destroyFn)
     {
@@ -69,7 +69,7 @@ ModuleLoadResult EngineSDK::LoadModule(const std::string& utf8Path)
         || !descriptor->name || !descriptor->version
         || descriptor->name[0] == '\0' || descriptor->version[0] == '\0')
     {
-        FreeLibrary(library);
+        XWeHALUnloadModule(library);
         result.error = "Invalid module descriptor or incompatible module ABI.";
         return result;
     }
