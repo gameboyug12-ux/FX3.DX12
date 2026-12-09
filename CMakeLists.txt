@@ -154,6 +154,7 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_sdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
+    if(WIN32)
     add_library(xwe_core SHARED src/xwe_application.cpp)
     target_include_directories(xwe_core PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -173,6 +174,8 @@ if(XWE_BUILD_ENGINE)
                 "$<TARGET_FILE:xwe_core>" "$<TARGET_FILE_DIR:xwe_core>/xwe_engine.dll"
         COMMENT "Creating legacy xwe_engine.dll compatibility copy"
         VERBATIM)
+
+    endif() # xwe_core is currently a Win32/DX12 application host
 
     # Native-call script runtime. Game scripts invoke registered engine natives by name.
     add_library(xwe_script SHARED
@@ -237,26 +240,27 @@ if(XWE_BUILD_ENGINE)
     set_target_properties(xwe_render PROPERTIES OUTPUT_NAME xwerender PREFIX "")
     target_link_libraries(xwe_render PRIVATE xwehal)
 
-    # Gameplay foundation: renderer-independent world/entity/component runtime.
-    if(WIN32)
+    # Renderer-neutral gameplay services are available on every host OS.
     add_library(xwe_gameplay SHARED
         src/gameplay/World.cpp
         src/gameplay/PhysicsObjectRegistry.cpp
         src/gameplay/WeaponSystem.cpp
         src/gameplay/AmmoSystem.cpp
         src/gameplay/BodyArmor.cpp
-        src/gameplay/MetaCatalog.cpp\n        src/gameplay/ArmorMetaLoader.cpp\n        src/gameplay/AmmoMetaLoader.cpp\n        src/platform/NativeFileSystem.cpp\n        src/platform/NativePlatform.cpp)
-    target_include_directories(xwe_gameplay
-        PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
-    target_compile_definitions(xwe_gameplay PRIVATE
-        ${FX3_COMMON_DEFINITIONS} XWE_GAMEPLAY_BUILD)
+        src/gameplay/MetaCatalog.cpp
+        src/gameplay/ArmorMetaLoader.cpp
+        src/gameplay/AmmoMetaLoader.cpp
+        src/platform/NativeFileSystem.cpp
+        src/platform/NativePlatform.cpp)
+    target_include_directories(xwe_gameplay PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_gameplay PRIVATE XWE_GAMEPLAY_BUILD)
     target_compile_features(xwe_gameplay PUBLIC cxx_std_20)
+    target_link_libraries(xwe_gameplay PRIVATE xwehal)
     target_link_libraries(xwe_script PRIVATE xwe_gameplay)
     if(MSVC)
         target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
-
-    endif() # Native Win32 gameplay/platform implementation
 
     # Standalone custom DX12 compute physics module; no external physics SDK.
     if(WIN32 AND XWE_BUILD_DX12_BACKEND)
