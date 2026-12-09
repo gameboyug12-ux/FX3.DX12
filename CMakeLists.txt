@@ -307,6 +307,10 @@ if(XWE_BUILD_ENGINE)
         add_test(NAME xwe_gameplay_world_smoke COMMAND xwe_gameplay_smoke)
     endif()
 
+    if(UNIX)
+        target_link_libraries(xwe_render PRIVATE ${CMAKE_DL_LIBS})
+    endif()
+
     option(XWE_BUILD_VULKAN_BACKEND "Build the Vulkan backend when the Vulkan SDK is available" ON)
     if(XWE_BUILD_VULKAN_BACKEND)
         find_package(Vulkan QUIET)
