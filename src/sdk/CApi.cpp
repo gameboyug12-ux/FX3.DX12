@@ -51,7 +51,7 @@ XweSdkStatus XWE_C_CALL xwe_sdk_load_module(
     if (!handle || !utf8_path) return XWE_SDK_STATUS_INVALID_ARGUMENT;
     try
     {
-        if (utf8_path[0] == '\\0') return XWE_SDK_STATUS_INVALID_ARGUMENT;
+        if (utf8_path[0] == '\0') return XWE_SDK_STATUS_INVALID_ARGUMENT;
         const auto result = handle->sdk.LoadModule(std::string(utf8_path));
         if (!result.success)
         {
