@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <wchar.h>
 
 #if defined(_WIN32)
 #  if defined(XWE_RENDER_BUILD)
