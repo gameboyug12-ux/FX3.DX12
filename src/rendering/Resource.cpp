@@ -33,6 +33,8 @@ extern "C" XWE_RESOURCE_API XWeResourceContext* XWeResourceCreate(const XWeResou
  c->device=c->backend_api.create_device(&desc,&c->info,deviceErr,sizeof(deviceErr));
  if(!c->device){XWeRenderUnloadBackend(c->module);delete c;error(err,cap,deviceErr[0]?deviceErr:"backend device creation failed");return nullptr;}
  if(!XWeRenderValidateBackendInfo(&c->info)){c->backend_api.destroy_device(c->device);XWeRenderUnloadBackend(c->module);delete c;error(err,cap,"backend returned invalid info");return nullptr;}
+ if(cfg.backend_name[0]){XWeRenderBackendKind expected=XWE_RENDER_BACKEND_UNKNOWN; if(std::strcmp(cfg.backend_name,"vulkan")==0)expected=XWE_RENDER_BACKEND_VULKAN;else if(std::strcmp(cfg.backend_name,"webgpu")==0)expected=XWE_RENDER_BACKEND_WEBGPU;else if(std::strcmp(cfg.backend_name,"d3d12")==0||std::strcmp(cfg.backend_name,"dx12")==0)expected=XWE_RENDER_BACKEND_D3D12;else if(std::strcmp(cfg.backend_name,"d3d11")==0||std::strcmp(cfg.backend_name,"dx11")==0)expected=XWE_RENDER_BACKEND_D3D11;
+ if(expected==XWE_RENDER_BACKEND_UNKNOWN||expected!=c->info.backend){c->backend_api.destroy_device(c->device);XWeRenderUnloadBackend(c->module);delete c;error(err,cap,"configured backend name does not match loaded backend module");return nullptr;}}
  return c;
 }
 extern "C" XWE_RESOURCE_API void XWeResourceDestroy(XWeResourceContext*c){if(!c)return;if(c->device&&c->backend_api.destroy_device)c->backend_api.destroy_device(c->device);if(c->module)XWeRenderUnloadBackend(c->module);delete c;}
