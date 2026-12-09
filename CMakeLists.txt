@@ -103,6 +103,7 @@ if(XWE_BUILD_ENGINE)
         src/rendering/upscaling/FSR3Loader.cpp)
 
     add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
+    set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwedx12)
     add_dependencies(xwe_dx xwe_shaders)
     target_include_directories(xwe_dx
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
@@ -117,6 +118,18 @@ if(XWE_BUILD_ENGINE)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
   endif() # DX12/DXC-only sources
+
+    # OS-facing ABI implementation. Renderer and engine modules consume this
+    # interface instead of embedding platform loader calls.
+    add_library(xwehal SHARED src/hal/XWeHAL.cpp)
+    set_target_properties(xwehal PROPERTIES OUTPUT_NAME xwehal PREFIX "")
+    target_include_directories(xwehal PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwehal PRIVATE XWE_HAL_BUILD)
+    target_compile_features(xwehal PUBLIC cxx_std_20)
+    if(UNIX)
+        target_link_libraries(xwehal PRIVATE ${CMAKE_DL_LIBS})
+    endif()
 
     # Public native C++ SDK: module ABI, DLL loader and engine service registry.
     add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
@@ -200,6 +213,8 @@ if(XWE_BUILD_ENGINE)
     target_compile_definitions(xwe_render PRIVATE
         XWE_RENDER_BUILD)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
+    set_target_properties(xwe_render PROPERTIES OUTPUT_NAME xwerender PREFIX "")
+    target_link_libraries(xwe_render PRIVATE xwehal)
 
     # Gameplay foundation: renderer-independent world/entity/component runtime.
     if(WIN32)
@@ -345,6 +360,7 @@ if(XWE_BUILD_ENGINE)
 
         if(_XWE_WEBGPU_TARGET)
             add_library(xwe_webgpu SHARED src/webgpu/WebGPUBackend.cpp)
+            set_target_properties(xwe_webgpu PROPERTIES OUTPUT_NAME xwegpu PREFIX "")
             target_include_directories(xwe_webgpu PUBLIC
                 "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
             target_compile_definitions(xwe_webgpu PRIVATE
@@ -426,7 +442,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
