@@ -55,8 +55,12 @@ if(XWE_BUILD_ENGINE)
         set(DXC_EXECUTABLE "${_XWE_DXC_DISCOVERED}")
     endif()
     if(NOT DXC_EXECUTABLE OR NOT EXISTS "${DXC_EXECUTABLE}")
-        message(FATAL_ERROR "DXC was not found. Set -DDXC_EXECUTABLE=C:/path/to/dxc.exe")
+        set(XWE_DXC_AVAILABLE OFF)
+        message(WARNING "DXC unavailable: skipping shader-dependent xwe_dx engine target; standalone xwedx12 backend remains available.")
+    else()
+        set(XWE_DXC_AVAILABLE ON)
     endif()
+    if(XWE_DXC_AVAILABLE)
 
     set(XWE_SHADER_OUTPUT_DIR "${CMAKE_BINARY_DIR}/engine/shaders")
     set(XWE_SHADER_OUTPUTS)
@@ -113,12 +117,6 @@ if(XWE_BUILD_ENGINE)
     add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
     target_compile_definitions(xwe_dx PRIVATE XWE_RENDER_BUILD)
     set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwe_dx_engine)
-    add_library(xwedx12 SHARED src/dx12/DX12BackendPlugin.cpp)
-    set_target_properties(xwedx12 PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
-    target_include_directories(xwedx12 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
-    target_compile_definitions(xwedx12 PRIVATE XWE_RENDER_BUILD)
-    target_compile_features(xwedx12 PUBLIC cxx_std_20)
-    target_link_libraries(xwedx12 PRIVATE d3d12 dxgi)
     add_dependencies(xwe_dx xwe_shaders)
     target_include_directories(xwe_dx
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
@@ -132,7 +130,17 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_dx PUBLIC cxx_std_20)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
 
-  endif() # DX12/DXC-only sources
+    endif() # DXC-dependent shader engine
+  endif() # Optional DX12 backend set
+
+  if(WIN32 AND XWE_BUILD_DX12_BACKEND)
+    add_library(xwedx12 SHARED src/dx12/DX12BackendPlugin.cpp)
+    set_target_properties(xwedx12 PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
+    target_include_directories(xwedx12 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwedx12 PRIVATE XWE_RENDER_BUILD)
+    target_compile_features(xwedx12 PUBLIC cxx_std_20)
+    target_link_libraries(xwedx12 PRIVATE d3d12 dxgi)
+  endif() # standalone DX12 plugin
 
     # OS-facing ABI implementation. Renderer and engine modules consume this
     # interface instead of embedding platform loader calls.
@@ -158,7 +166,7 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_sdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
-    if(WIN32)
+    if(WIN32 AND TARGET xwe_dx)
     add_library(xwe_core SHARED src/xwe_application.cpp)
     target_include_directories(xwe_core PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
