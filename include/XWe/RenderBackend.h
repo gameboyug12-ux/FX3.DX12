@@ -24,7 +24,8 @@ typedef enum XWeRenderBackendKind {
     XWE_RENDER_BACKEND_D3D11 = 4
 } XWeRenderBackendKind;
 
-typedef void* (*XWeRenderCreateDeviceFn)(struct XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
+typedef struct XWeRenderBackendInfo XWeRenderBackendInfo;
+typedef void* (*XWeRenderCreateDeviceFn)(XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
 typedef void (*XWeRenderDestroyDeviceFn)(void* device);
 
 typedef struct XWeRenderBackendApi {
@@ -34,13 +35,13 @@ typedef struct XWeRenderBackendApi {
     XWeRenderDestroyDeviceFn destroy_device;
 } XWeRenderBackendApi;
 
-typedef struct XWeRenderBackendInfo {
+struct XWeRenderBackendInfo {
     uint32_t struct_size;
     XWeRenderBackendKind backend;
     uint32_t api_major;
     uint32_t api_minor;
     char device_name[256];
-} XWeRenderBackendInfo;
+};
 
 XWE_RENDER_API uint32_t XWeRenderGetAbiVersion(void);
 XWE_RENDER_API int32_t XWeRenderValidateBackendInfo(const XWeRenderBackendInfo* info);
