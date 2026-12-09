@@ -6,7 +6,6 @@
 #include <new>
 #include <string>
 #include <vector>
-#include <Windows.h>
 
 struct XweSdkHandle
 {
@@ -23,18 +22,7 @@ void CopyUtf8(const std::string& value, char* output, size_t capacity)
     output[count] = '\0';
 }
 
-bool Utf8ToWide(const char* input, std::wstring& output)
-{
-    if (!input || input[0] == '\0') return false;
-    const int required = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, input, -1, nullptr, 0);
-    if (required <= 0) return false;
-    output.resize(static_cast<size_t>(required));
-    const int written = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, input, -1,
-        output.data(), required);
-    if (written <= 0) return false;
-    output.resize(static_cast<size_t>(written - 1));
-    return true;
-}
+
 }
 
 extern "C"
@@ -63,13 +51,8 @@ XweSdkStatus XWE_C_CALL xwe_sdk_load_module(
     if (!handle || !utf8_path) return XWE_SDK_STATUS_INVALID_ARGUMENT;
     try
     {
-        std::wstring path;
-        if (!Utf8ToWide(utf8_path, path))
-        {
-            CopyUtf8("Path is not valid UTF-8 or is empty.", error_utf8, error_capacity);
-            return XWE_SDK_STATUS_INVALID_ARGUMENT;
-        }
-        const auto result = handle->sdk.LoadModule(path);
+        if (utf8_path[0] == '\\0') return XWE_SDK_STATUS_INVALID_ARGUMENT;
+        const auto result = handle->sdk.LoadModule(std::string(utf8_path));
         if (!result.success)
         {
             CopyUtf8(result.error, error_utf8, error_capacity);
