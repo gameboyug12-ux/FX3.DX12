@@ -1,6 +1,7 @@
 #include "XWe/HAL.h"
 #include <chrono>
 #include <thread>
+#include <string>
 #include <cstring>
 #if defined(_WIN32)
 # define NOMINMAX
