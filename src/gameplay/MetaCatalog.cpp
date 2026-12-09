@@ -1,0 +1,35 @@
+#include "xwe/gameplay/MetaCatalog.h"
+#include <cctype>
+#include <fstream>
+#include <sstream>
+namespace xwe::gameplay { namespace {
+std::string trim(std::string s){auto ws=[](unsigned char c){return std::isspace(c);};while(!s.empty()&&ws((unsigned char)s.front()))s.erase(s.begin());while(!s.empty()&&ws((unsigned char)s.back()))s.pop_back();return s;}
+bool num(const MetaRecord&r,const char*k,float&v){auto i=r.fields.find(k);if(i==r.fields.end())return true;try{size_t n=0;float x=std::stof(i->second,&n);if(n!=i->second.size())return false;v=x;return true;}catch(...){return false;}}
+bool keyValue(const std::map<std::string,std::string>&m,const char*k,std::string&v){auto i=m.find(k);if(i==m.end())return false;v=i->second;return true;}
+std::string key(const std::string&kind,const std::string&id){return kind+":"+id;}
+}
+bool MetaCatalog::LoadDirectory(const std::filesystem::path&root,std::string*error){
+ if(!std::filesystem::exists(root)){if(error)*error="meta directory does not exist";return false;}
+ std::map<std::string,MetaRecord,std::less<>> next;
+ try{for(auto const&e:std::filesystem::recursive_directory_iterator(root)){if(!e.is_regular_file()||e.path().extension()!=".meta")continue;
+ std::ifstream in(e.path());if(!in){if(error)*error="cannot read "+e.path().string();return false;}
+ MetaRecord rec;rec.source=e.path();std::string line;int ln=0;bool header=false;
+ while(std::getline(in,line)){++ln;line=trim(line);if(line.empty()||line[0]=='#'||line[0]==';')continue;
+ if(line=="[meta]"){header=true;continue;}auto pos=line.find('=');if(pos==std::string::npos){if(error)*error="expected key=value at "+e.path().string()+":"+std::to_string(ln);return false;}
+ auto k=trim(line.substr(0,pos)),v=trim(line.substr(pos+1));if(k.empty()||v.empty()){if(error)*error="empty key/value at "+e.path().string()+":"+std::to_string(ln);return false;}rec.fields[k]=v;
+ }
+ if(!header||!rec.fields.contains("kind")||!rec.fields.contains("id")){if(error)*error="required [meta], kind and id missing: "+e.path().string();return false;}
+ rec.kind=rec.fields["kind"];rec.id=rec.fields["id"];if(rec.kind!="armor"&&rec.kind!="ammo"&&rec.kind!="weapon"){if(error)*error="unsupported meta kind: "+rec.kind;return false;}
+ auto k=key(rec.kind,rec.id);if(next.contains(k)){if(error)*error="duplicate meta id "+k;return false;}next.emplace(k,std::move(rec));
+ }}catch(const std::exception&e){if(error)*error=e.what();return false;}
+ records_.swap(next);return true;
+}
+const MetaRecord*MetaCatalog::Find(std::string_view kind,std::string_view id)const noexcept{auto i=records_.find(key(std::string(kind),std::string(id)));return i==records_.end()?nullptr:&i->second;}
+std::vector<MetaRecord>MetaCatalog::List(std::string_view kind)const{std::vector<MetaRecord>v;for(auto const&[k,r]:records_){(void)k;if(kind.empty()||r.kind==kind)v.push_back(r);}return v;}
+bool MetaCatalog::CreateArmor(const MetaRecord&r,ArmorConfig&c,std::string*e)const{if(r.kind!="armor"){if(e)*e="record is not armor";return false;}c.id=r.id;std::string slot,mat,q;if(!keyValue(r.fields,"slot",slot)){if(e)*e="armor slot missing";return false;}if(slot=="head")c.slot=ArmorSlot::Head;else if(slot=="torso")c.slot=ArmorSlot::Torso;else if(slot=="arms")c.slot=ArmorSlot::Arms;else if(slot=="legs")c.slot=ArmorSlot::Legs;else{if(e)*e="invalid armor slot";return false;}
+ q="2";keyValue(r.fields,"quality",q);int qi=0;try{size_t z=0;qi=std::stoi(q,&z);if(z!=q.size())qi=0;}catch(...){qi=0;}if(qi<1||qi>6){if(e)*e="quality must be 1..6";return false;}c.quality=static_cast<ArmorQuality>(qi-1);
+ keyValue(r.fields,"material",mat);if(mat=="fabric")c.material=ArmorMaterial::Fabric;else if(mat=="ceramic")c.material=ArmorMaterial::Ceramic;else if(mat=="composite"||mat.empty())c.material=ArmorMaterial::Composite;else if(mat=="steel")c.material=ArmorMaterial::Steel;else if(mat=="titanium")c.material=ArmorMaterial::Titanium;else{if(e)*e="invalid material";return false;}
+ if(!num(r,"durability",c.durability)||!num(r,"protection",c.protection)||!num(r,"mobilityPenalty",c.mobilityPenalty)||!num(r,"weightKg",c.weightKg)||!num(r,"priceMultiplier",c.priceMultiplier)){if(e)*e="invalid numeric armor field";return false;}return true;}
+bool MetaCatalog::CreateAmmo(const MetaRecord&r,AmmoDefinition&c,std::string*e)const{if(r.kind!="ammo"){if(e)*e="record is not ammo";return false;}c.typeId=r.id;std::string q="2";keyValue(r.fields,"quality",q);int qi=0;try{size_t z=0;qi=std::stoi(q,&z);if(z!=q.size())qi=0;}catch(...){qi=0;}if(qi<1||qi>6){if(e)*e="ammo quality must be 1..6";return false;}c.quality=static_cast<AmmoQuality>(qi);if(!num(r,"damageMultiplier",c.damageMultiplier)||!num(r,"penetrationMultiplier",c.penetrationMultiplier)||!num(r,"velocityMultiplier",c.velocityMultiplier)||!num(r,"priceMultiplier",c.priceMultiplier)){if(e)*e="invalid numeric ammo field";return false;}return true;}
+bool MetaCatalog::CreateWeapon(const MetaRecord&r,WeaponConfig&c,std::string*e)const{if(r.kind!="weapon"){if(e)*e="record is not weapon";return false;}c.id=r.id;auto integer=[&](const char*k,int&v){auto i=r.fields.find(k);if(i==r.fields.end())return true;try{size_t z=0;int n=std::stoi(i->second,&z);if(z!=i->second.size()||n<0)return false;v=n;return true;}catch(...){return false;}};if(!integer("magazineCapacity",c.magazineCapacity)||!integer("initialReserve",c.initialReserve)||!num(r,"secondsPerShot",c.secondsPerShot)||!num(r,"reloadSeconds",c.reloadSeconds)){if(e)*e="invalid weapon numeric field";return false;}return true;}
+}
