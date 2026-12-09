@@ -13,10 +13,20 @@ bool MetaCatalog::LoadDirectory(const std::filesystem::path&root,std::string*err
  std::map<std::string,MetaRecord,std::less<>> next;
  try{for(auto const&e:std::filesystem::recursive_directory_iterator(root)){if(!e.is_regular_file()||e.path().extension()!=".meta")continue;
  std::ifstream in(e.path());if(!in){if(error)*error="cannot read "+e.path().string();return false;}
- MetaRecord rec;rec.source=e.path();std::string line;int ln=0;bool header=false;
- while(std::getline(in,line)){++ln;line=trim(line);if(line.empty()||line[0]=='#'||line[0]==';')continue;
- if(line=="[meta]"){header=true;continue;}auto pos=line.find('=');if(pos==std::string::npos){if(error)*error="expected key=value at "+e.path().string()+":"+std::to_string(ln);return false;}
- auto k=trim(line.substr(0,pos)),v=trim(line.substr(pos+1));if(k.empty()||v.empty()){if(error)*error="empty key/value at "+e.path().string()+":"+std::to_string(ln);return false;}rec.fields[k]=v;
+ MetaRecord rec;rec.source=e.path();std::string raw((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());auto first=raw.find_first_not_of(" \t\r\n");bool header=false;
+ if(first!=std::string::npos&&raw[first]=='<'){
+   auto root=raw.find("<meta",first),rootEnd=raw.find('>',root);
+   if(root==std::string::npos||rootEnd==std::string::npos){if(error)*error="malformed XML meta root: "+e.path().string();return false;}
+   auto rootTag=raw.substr(root,rootEnd-root+1);
+   auto attr=[&](const std::string&name)->std::string{auto p=rootTag.find(name+"=");if(p==std::string::npos)return {};p+=name.size()+1;if(p>=rootTag.size()||(rootTag[p]!='\''&&rootTag[p]!='\"'))return {};char quote=rootTag[p++];auto q=rootTag.find(quote,p);return q==std::string::npos?std::string{}:rootTag.substr(p,q-p);};
+   rec.kind=attr("kind");rec.id=attr("id");header=true;
+   auto pos=rootEnd+1;while(pos<raw.size()){auto open=raw.find('<',pos);if(open==std::string::npos)break;if(raw.compare(open,4,"<!--")==0){auto ce=raw.find("-->",open+4);if(ce==std::string::npos){if(error)*error="unterminated XML comment";return false;}pos=ce+3;continue;}if(raw.compare(open,7,"</meta>")==0)break;auto gt=raw.find('>',open);if(gt==std::string::npos){if(error)*error="malformed XML child tag";return false;}auto tag=trim(raw.substr(open+1,gt-open-1));if(tag.empty()||tag[0]=='?'||tag[0]=='!'){pos=gt+1;continue;}auto space=tag.find_first_of(" \t/");if(space!=std::string::npos)tag=tag.substr(0,space);auto close=raw.find("</"+tag+">",gt+1);if(close==std::string::npos){if(error)*error="missing XML close tag for "+tag;return false;}rec.fields[tag]=trim(raw.substr(gt+1,close-gt-1));pos=close+tag.size()+3;
+   }
+   if(rec.kind.empty()&&rec.fields.contains("kind"))rec.kind=rec.fields["kind"];if(rec.id.empty()&&rec.fields.contains("id"))rec.id=rec.fields["id"];
+ }else{
+   std::istringstream lines(raw);std::string line;int ln=0;
+   while(std::getline(lines,line)){++ln;line=trim(line);if(line.empty()||line[0]=='#'||line[0]==';')continue;if(line=="[meta]"){header=true;continue;}auto pos=line.find('=');if(pos==std::string::npos){if(error)*error="expected key=value at "+e.path().string()+":"+std::to_string(ln);return false;}auto k=trim(line.substr(0,pos)),v=trim(line.substr(pos+1));if(k.empty()||v.empty()){if(error)*error="empty key/value at "+e.path().string()+":"+std::to_string(ln);return false;}rec.fields[k]=v;}
+   if(rec.kind.empty()&&rec.fields.contains("kind"))rec.kind=rec.fields["kind"];if(rec.id.empty()&&rec.fields.contains("id"))rec.id=rec.fields["id"];
  }
  if(!header||!rec.fields.contains("kind")||!rec.fields.contains("id")){if(error)*error="required [meta], kind and id missing: "+e.path().string();return false;}
  rec.kind=rec.fields["kind"];rec.id=rec.fields["id"];if(rec.kind!="armor"&&rec.kind!="ammo"&&rec.kind!="weapon"){if(error)*error="unsupported meta kind: "+rec.kind;return false;}
