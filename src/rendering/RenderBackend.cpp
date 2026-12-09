@@ -27,7 +27,8 @@ XWeRenderLoadBackend(const wchar_t* dll_path, XWeRenderBackendApi* out_api, void
     if (api == nullptr || api->struct_size < sizeof(XWeRenderBackendApi) ||
         api->create_device == nullptr || api->destroy_device == nullptr ||
         (api->backend != XWE_RENDER_BACKEND_D3D12 &&
-         api->backend != XWE_RENDER_BACKEND_VULKAN)) {
+         api->backend != XWE_RENDER_BACKEND_VULKAN &&
+         api->backend != XWE_RENDER_BACKEND_WEBGPU)) {
         FreeLibrary(module);
         return 0;
     }
