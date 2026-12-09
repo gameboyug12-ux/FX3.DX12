@@ -30,7 +30,7 @@ void Destroy(VulkanDevice* state) {
 }
 
 extern "C" XWE_VK_API XWeVulkanDeviceHandle
-XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity) {
+XWeVkCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity) {
     if (out_info == nullptr || out_info->struct_size < sizeof(XWeRenderBackendInfo)) {
         SetError(error_text, error_capacity, "out_info is null or has an invalid struct_size");
         return nullptr;
