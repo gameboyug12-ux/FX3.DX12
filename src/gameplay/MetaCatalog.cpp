@@ -1,6 +1,7 @@
 #include "xwe/gameplay/MetaCatalog.h"
 #include <cctype>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 namespace xwe::gameplay { namespace {
 std::string trim(std::string s){auto ws=[](unsigned char c){return std::isspace(c);};while(!s.empty()&&ws((unsigned char)s.front()))s.erase(s.begin());while(!s.empty()&&ws((unsigned char)s.back()))s.pop_back();return s;}
