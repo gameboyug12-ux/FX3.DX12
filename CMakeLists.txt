@@ -5,7 +5,12 @@ project(FX3DX12 VERSION 0.5.5 DESCRIPTION "FX3.DX12 modular engine special syste
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Only 64-bit builds are supported.")
 endif()
-option(XWE_BUILD_DX12_BACKEND "Build native Direct3D 12 modules (Windows only)" ON)
+if(WIN32)
+    set(_XWE_DX12_DEFAULT ON)
+else()
+    set(_XWE_DX12_DEFAULT OFF)
+endif()
+option(XWE_BUILD_DX12_BACKEND "Build native Direct3D 12 modules (Windows only)" ${_XWE_DX12_DEFAULT})
 if(XWE_BUILD_DX12_BACKEND AND NOT WIN32)
     message(FATAL_ERROR "D3D12 is Windows-only. Disable XWE_BUILD_DX12_BACKEND on Linux/macOS.")
 endif()
@@ -103,13 +108,13 @@ if(XWE_BUILD_ENGINE)
         src/rendering/upscaling/FSR3Loader.cpp)
 
     add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
-    set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwedx12)
+    set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
     add_dependencies(xwe_dx xwe_shaders)
     target_include_directories(xwe_dx
         PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
         PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_compile_definitions(xwe_dx PRIVATE
-        ${FX3_COMMON_DEFINITIONS}
+        ${FX3_COMMON_DEFINITIONS} XWE_RENDER_BUILD
         XWE_DX_BUILD
         XWE_SHADER_DIR=L"$<TARGET_FILE_DIR:xwe_dx>/shaders"
         $<$<BOOL:${XWE_ENABLE_FSR3}>:FX3_ENABLE_FSR3>
@@ -331,6 +336,7 @@ if(XWE_BUILD_ENGINE)
         find_package(Vulkan QUIET)
         if(Vulkan_FOUND)
             add_library(xwevk SHARED src/vulkan/VulkanBackend.cpp)
+            set_target_properties(xwevk PROPERTIES OUTPUT_NAME xwevk PREFIX "")
             target_include_directories(xwevk PUBLIC
                 "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
             target_compile_definitions(xwevk PRIVATE
