@@ -1,0 +1,8 @@
+{
+  "backend": "vulkan",
+  "backend_module": "xwevk.dll",
+  "adapter": "default",
+  "validation": false,
+  "allow_fallback": true,
+  "max_frames_in_flight": 2
+}
