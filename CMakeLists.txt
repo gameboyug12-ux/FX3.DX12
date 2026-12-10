@@ -258,6 +258,17 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_resource PUBLIC cxx_std_20)
     target_link_libraries(xwe_resource PRIVATE xwerender xwehal)
 
+    # Game-facing renderer facade: one stable ABI over D3D12/D3D11/Vulkan/WebGPU plugins.
+    # The facade is static; xwerender remains the module loader/ABI implementation.
+    add_library(xwe_game_renderer STATIC src/game/XWeGameRenderer.cpp)
+    target_include_directories(xwe_game_renderer PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_features(xwe_game_renderer PUBLIC cxx_std_20)
+    target_link_libraries(xwe_game_renderer PUBLIC xwerender)
+    if(MSVC)
+        target_compile_options(xwe_game_renderer PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     option(XWE_BUILD_RESOURCE_SAMPLE "Build config-driven renderer resource sample" OFF)
     if(XWE_BUILD_RESOURCE_SAMPLE)
         add_executable(xwe_resource_sample samples/RendererConfig/main.cpp)
@@ -495,7 +506,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
