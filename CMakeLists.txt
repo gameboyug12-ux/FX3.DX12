@@ -229,12 +229,12 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     if(WIN32)
-        add_library(xwedx11 SHARED src/dx11/DX11Backend.cpp src/dx11/DX11Renderer.cpp)
+        add_library(xwedx11 SHARED src/dx11/DX11Backend.cpp src/dx11/DX11Renderer.cpp src/dx11/DX11Raytracing.cpp)
         set_target_properties(xwedx11 PROPERTIES OUTPUT_NAME xwedx11 PREFIX "")
         target_include_directories(xwedx11 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
         target_compile_definitions(xwedx11 PRIVATE XWE_RENDER_BUILD)
         target_compile_features(xwedx11 PUBLIC cxx_std_20)
-        target_link_libraries(xwedx11 PRIVATE d3d11 dxgi)
+        target_link_libraries(xwedx11 PRIVATE d3d11 dxgi d3dcompiler)
     endif()
 
     # Backend-independent RHI ABI. Concrete render backends depend on this module.
