@@ -34,8 +34,10 @@ HRESULT DX11Renderer::Initialize(HWND hwnd, uint32_t width, uint32_t height, boo
     }
     if (FAILED(hr)) {
         // WARP fallback keeps the renderer usable on headless/unsupported hardware.
+        const D3D_FEATURE_LEVEL warp_levels[]={D3D_FEATURE_LEVEL_11_0,D3D_FEATURE_LEVEL_10_1,
+                                               D3D_FEATURE_LEVEL_10_0};
         hr=D3D11CreateDeviceAndSwapChain(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,flags,
-            levels,static_cast<UINT>(sizeof(levels)/sizeof(levels[0])),D3D11_SDK_VERSION,
+            warp_levels,static_cast<UINT>(sizeof(warp_levels)/sizeof(warp_levels[0])),D3D11_SDK_VERSION,
             &sd,&swapchain_,&device_,&obtained,&context_);
     }
     if (FAILED(hr)) { Shutdown(); return hr; }
