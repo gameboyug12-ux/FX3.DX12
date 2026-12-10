@@ -19,7 +19,7 @@ private:
  Microsoft::WRL::ComPtr<ID3D12Device> device_;
  Microsoft::WRL::ComPtr<ID3D12Resource> texture_,upload_;
  DXGI_FORMAT format_=DXGI_FORMAT_R8G8B8A8_UNORM;
- uint32_t width_=0,height_=0;
+ uint32_t width_=0,height_=0;\n bool shader_read_state_=false;
 };
 }
 #endif
