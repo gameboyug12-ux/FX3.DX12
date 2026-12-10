@@ -22,11 +22,13 @@ HRESULT DX12CutscenePresenter::UploadRGBA(const uint8_t* p,uint32_t w,uint32_t h
 }
 HRESULT DX12CutscenePresenter::RecordPresent(ID3D12GraphicsCommandList* l,D3D12_GPU_DESCRIPTOR_HANDLE srv,D3D12_CPU_DESCRIPTOR_HANDLE target,uint32_t tw,uint32_t th) noexcept{
  if(!l||!texture_||!tw||!th)return E_INVALIDARG;
- D3D12_RESOURCE_BARRIER b{};b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;b.Transition.pResource=texture_.Get();b.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;b.Transition.StateBefore=D3D12_RESOURCE_STATE_COPY_DEST;b.Transition.StateAfter=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;l->ResourceBarrier(1,&b);
+ D3D12_RESOURCE_BARRIER b{};
+ if(shader_read_state_){b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;b.Transition.pResource=texture_.Get();b.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;b.Transition.StateBefore=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;b.Transition.StateAfter=D3D12_RESOURCE_STATE_COPY_DEST;l->ResourceBarrier(1,&b);}
  D3D12_TEXTURE_COPY_LOCATION dst{};dst.pResource=texture_.Get();dst.Type=D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;dst.SubresourceIndex=0;
- D3D12_TEXTURE_COPY_LOCATION src{};src.pResource=upload_.Get();src.Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;device_->GetCopyableFootprints(&texture_->GetDesc(),0,1,0,&src.PlacedFootprint,nullptr,nullptr,nullptr);
+ D3D12_TEXTURE_COPY_LOCATION src{};src.pResource=upload_.Get();src.Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+ D3D12_RESOURCE_DESC td=texture_->GetDesc();device_->GetCopyableFootprints(&td,0,1,0,&src.PlacedFootprint,nullptr,nullptr,nullptr);
  l->CopyTextureRegion(&dst,0,0,0,&src,nullptr);
- b.Transition.StateBefore=D3D12_RESOURCE_STATE_COPY_DEST;b.Transition.StateAfter=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;l->ResourceBarrier(1,&b);
+ b={};b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;b.Transition.pResource=texture_.Get();b.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;b.Transition.StateBefore=D3D12_RESOURCE_STATE_COPY_DEST;b.Transition.StateAfter=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;l->ResourceBarrier(1,&b);shader_read_state_=true;
  // Caller owns PSO/root signature/descriptor heap and fullscreen draw; bind texture descriptor and viewport.
  l->SetGraphicsRootDescriptorTable(0,srv);D3D12_VIEWPORT vp{0,0,float(tw),float(th),0,1};D3D12_RECT sc{0,0,LONG(tw),LONG(th)};l->RSSetViewports(1,&vp);l->RSSetScissorRects(1,&sc);return S_OK;
 }
