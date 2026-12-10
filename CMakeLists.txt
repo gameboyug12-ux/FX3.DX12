@@ -229,7 +229,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     if(WIN32)
-        add_library(xwedx11 SHARED src/dx11/DX11Backend.cpp)
+        add_library(xwedx11 SHARED src/dx11/DX11Backend.cpp src/dx11/DX11Renderer.cpp)
         set_target_properties(xwedx11 PROPERTIES OUTPUT_NAME xwedx11 PREFIX "")
         target_include_directories(xwedx11 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
         target_compile_definitions(xwedx11 PRIVATE XWE_RENDER_BUILD)
