@@ -134,7 +134,7 @@ if(XWE_BUILD_ENGINE)
   endif() # Optional DX12 backend set
 
   if(WIN32 AND XWE_BUILD_DX12_BACKEND)
-    add_library(xwedx12 SHARED src/dx12/DX12BackendPlugin.cpp)
+    add_library(xwedx12 SHARED src/dx12/DX12BackendPlugin.cpp src/dx12/DX12CutscenePresenter.cpp)
     set_target_properties(xwedx12 PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
     target_include_directories(xwedx12 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwedx12 PRIVATE XWE_RENDER_BUILD)
