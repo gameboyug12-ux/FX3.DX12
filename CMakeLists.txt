@@ -400,6 +400,7 @@ if(XWE_BUILD_ENGINE)
         src/animation/XWeEuphoriaController.cpp
         src/animation/XWeActiveRagdoll.cpp
         src/animation/XWeHumanBiomechanics.cpp
+        src/animation/XWeNeuralNetwork.cpp
         src/gameplay/MetaCatalog.cpp
         src/gameplay/ArmorMetaLoader.cpp
         src/gameplay/AmmoMetaLoader.cpp
