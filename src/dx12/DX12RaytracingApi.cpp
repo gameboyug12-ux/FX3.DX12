@@ -122,3 +122,9 @@ HRESULT DX12RaytracingApi::CreatePipeline(const std::wstring& path, UINT scene_s
     }
 }
 }
+
+namespace XWe::DX::DX12 {
+HRESULT DX12RaytracingApi::CreateDeferredPipeline(const std::wstring& dxil_library_path) noexcept {
+    return CreatePipeline(dxil_library_path, HybridGBufferSrvDescriptorCount);
+}
+} // namespace XWe::DX::DX12
