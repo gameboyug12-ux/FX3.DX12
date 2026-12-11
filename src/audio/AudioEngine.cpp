@@ -13,6 +13,10 @@
 #include <thread>
 #include <unordered_map>
 #include <utility>
+#include <cctype>
+#ifdef XWE_HAS_VORBISFILE
+#include <vorbis/vorbisfile.h>
+#endif
 
 #ifdef _WIN32
 #define NOMINMAX
@@ -114,6 +118,37 @@ bool LoadWavPcm(const std::string& path, Clip& clip) {
     clip.channels = channels;
     return true;
 }
+
+
+#ifdef XWE_HAS_VORBISFILE
+bool LoadOggVorbis(const std::string& path, Clip& clip) {
+    OggVorbis_File vf{};
+    if (ov_fopen(path.c_str(), &vf) != 0) return false;
+    vorbis_info* info = ov_info(&vf, -1);
+    if (!info || info->channels < 1 || info->channels > 8 || info->rate < 8000 || info->rate > 192000) {
+        ov_clear(&vf); return false;
+    }
+    clip.channels = static_cast<std::uint16_t>(info->channels);
+    clip.sampleRate = static_cast<std::uint32_t>(info->rate);
+    std::array<char, 16384> buffer{};
+    int bitstream = 0;
+    long bytes = 0;
+    do {
+        bytes = ov_read(&vf, buffer.data(), static_cast<int>(buffer.size()), 0, 2, 1, &bitstream);
+        if (bytes > 0) {
+            const auto old = clip.samples.size();
+            clip.samples.resize(old + static_cast<std::size_t>(bytes / 2));
+            for (std::size_t i=0; i<static_cast<std::size_t>(bytes/2); ++i) {
+                std::int16_t sample = 0;
+                std::memcpy(&sample, buffer.data() + i*2, 2);
+                clip.samples[old+i] = static_cast<float>(sample) / 32768.0f;
+            }
+        }
+    } while (bytes > 0);
+    ov_clear(&vf);
+    return !clip.samples.empty() && clip.samples.size() % clip.channels == 0;
+}
+#endif
 
 float Clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
 }
@@ -321,7 +356,15 @@ bool AudioEngine::IsInitialized() const noexcept { return impl_ && impl_->initia
 bool AudioEngine::LoadSound(const std::string& id, const std::string& path) {
     if (!impl_ || !impl_->initialized || id.empty() || path.empty()) return false;
     auto clip = std::make_shared<Clip>();
-    if (!LoadWavPcm(path, *clip)) return false;
+    bool loaded = false;
+    const auto dot = path.find_last_of('.');
+    std::string ext = dot == std::string::npos ? std::string{} : path.substr(dot);
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+#ifdef XWE_HAS_VORBISFILE
+    if (ext == ".ogg") loaded = LoadOggVorbis(path, *clip);
+#endif
+    if (!loaded && ext != ".ogg") loaded = LoadWavPcm(path, *clip);
+    if (!loaded) return false;
     std::lock_guard lock(impl_->mutex);
     impl_->clips[id] = std::move(clip);
     return true;
