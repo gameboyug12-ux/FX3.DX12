@@ -8,6 +8,25 @@ float C(float v,float lo,float hi){return std::max(lo,std::min(v,hi));} Vec3 A(V
 XWeHumanBiomechanics::XWeHumanBiomechanics(){Reset();}
 void XWeHumanBiomechanics::Reset(){
  for(auto&b:bones_)b={};for(auto&j:joints_)j={};for(auto&m:muscles_)m={};for(auto&row:tissues_)for(auto&t:row)t={};targets_.fill({});
+ // Anatomical joint map: limits are radians; positive/negative are simplified local Euler bounds.
+ auto joint=[&](HumanJoint id,HumanBone p,HumanBone c,Vec3 lo,Vec3 hi,float k,float d,float br){auto&j=joints_[J(id)];j.parent=p;j.child=c;j.minEuler=lo;j.maxEuler=hi;j.stiffness=k;j.damping=d;j.breakThreshold=br;j.integrity=1;j.enabled=true;};
+ joint(HumanJoint::RootPelvis,HumanBone::Root,HumanBone::Pelvis,{-0.25f,-0.35f,-0.2f},{0.25f,0.35f,0.2f},1800,90,22000);
+ joint(HumanJoint::Lumbar,HumanBone::Pelvis,HumanBone::SpineLower,{-0.35f,-0.25f,-0.2f},{0.35f,0.25f,0.2f},1300,70,16000);
+ joint(HumanJoint::Thoracic,HumanBone::SpineLower,HumanBone::SpineUpper,{-0.45f,-0.45f,-0.3f},{0.45f,0.45f,0.3f},1100,60,14000);
+ joint(HumanJoint::Cervical,HumanBone::SpineUpper,HumanBone::Neck,{-0.6f,-0.5f,-0.4f},{0.6f,0.5f,0.4f},650,35,4200);
+ joint(HumanJoint::Neck,HumanBone::Neck,HumanBone::Head,{-0.65f,-0.75f,-0.5f},{0.65f,0.75f,0.5f},500,28,3000);
+ joint(HumanJoint::ShoulderL,HumanBone::SpineUpper,HumanBone::UpperArmL,{-1.8f,-1.4f,-1.5f},{1.8f,1.4f,1.5f},700,35,5200);
+ joint(HumanJoint::ElbowL,HumanBone::UpperArmL,HumanBone::ForearmL,{-0.1f,-0.05f,-2.45f},{0.1f,0.05f,0.15f},520,26,2800);
+ joint(HumanJoint::WristL,HumanBone::ForearmL,HumanBone::HandL,{-0.65f,-0.55f,-0.5f},{0.65f,0.55f,0.5f},260,14,1100);
+ joint(HumanJoint::ShoulderR,HumanBone::SpineUpper,HumanBone::UpperArmR,{-1.8f,-1.4f,-1.5f},{1.8f,1.4f,1.5f},700,35,5200);
+ joint(HumanJoint::ElbowR,HumanBone::UpperArmR,HumanBone::ForearmR,{-0.1f,-0.05f,-2.45f},{0.1f,0.05f,0.15f},520,26,2800);
+ joint(HumanJoint::WristR,HumanBone::ForearmR,HumanBone::HandR,{-0.65f,-0.55f,-0.5f},{0.65f,0.55f,0.5f},260,14,1100);
+ joint(HumanJoint::HipL,HumanBone::Pelvis,HumanBone::ThighL,{-1.2f,-0.65f,-0.8f},{1.2f,0.65f,0.8f},1250,65,12500);
+ joint(HumanJoint::KneeL,HumanBone::ThighL,HumanBone::ShinL,{-0.08f,-0.08f,-2.35f},{0.08f,0.08f,0.12f},900,45,8500);
+ joint(HumanJoint::AnkleL,HumanBone::ShinL,HumanBone::FootL,{-0.55f,-0.35f,-0.45f},{0.55f,0.35f,0.45f},420,24,2800);
+ joint(HumanJoint::HipR,HumanBone::Pelvis,HumanBone::ThighR,{-1.2f,-0.65f,-0.8f},{1.2f,0.65f,0.8f},1250,65,12500);
+ joint(HumanJoint::KneeR,HumanBone::ThighR,HumanBone::ShinR,{-0.08f,-0.08f,-2.35f},{0.08f,0.08f,0.12f},900,45,8500);
+ joint(HumanJoint::AnkleR,HumanBone::ShinR,HumanBone::FootR,{-0.55f,-0.35f,-0.45f},{0.55f,0.35f,0.45f},420,24,2800);
  auto set=[&](HumanBone id,HumanBone p,Vec3 pos,float len,float mass){auto&b=bones_[B(id)];b.parent=p;b.localPosition=pos;b.length=len;b.mass=mass;};
  set(HumanBone::Root,HumanBone::Root,{0,0,0},0,8);set(HumanBone::Pelvis,HumanBone::Root,{0,0.92f,0},0.22f,10);
  set(HumanBone::SpineLower,HumanBone::Pelvis,{0,0.17f,0},0.18f,5);set(HumanBone::SpineMid,HumanBone::SpineLower,{0,0.18f,0},0.18f,5);set(HumanBone::SpineUpper,HumanBone::SpineMid,{0,0.18f,0},0.19f,6);set(HumanBone::Neck,HumanBone::SpineUpper,{0,0.19f,0},0.10f,1);set(HumanBone::Head,HumanBone::Neck,{0,0.12f,0},0.22f,4);
