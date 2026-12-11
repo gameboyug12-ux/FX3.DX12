@@ -34,7 +34,7 @@ void XWeActiveRagdoll::Step(float dt){dt=Clamp(dt,0.0f,1.0f/30.0f);if(dt<=0)retu
  b.angularVelocity=Add(b.angularVelocity,Mul(Vec3{torque_[i].x/inertia.x,torque_[i].y/inertia.y,torque_[i].z/inertia.z},dt));b.angularVelocity=ClampLen(b.angularVelocity,config_.maxAngularSpeed);b.rotation=Add(b.rotation,Mul(b.angularVelocity,dt));
  b.grounded=false;if(config_.groundCollision&&b.position.y-h.y<config_.groundHeight){b.position.y=config_.groundHeight+h.y;if(b.velocity.y<0)b.velocity.y=-b.velocity.y*config_.restitution;b.velocity.x*=1.0f-config_.friction*dt;b.velocity.z*=1.0f-config_.friction*dt;b.grounded=true;}
  }
- CharacterState cs;cs.mass=0;cs.position=CenterOfMass();cs.centerOfMass=cs.position;cs.velocity={};cs.grounded=true;for(auto&b:bodies_)if(b.enabled){cs.mass+=b.mass;cs.velocity=Add(cs.velocity,Mul(b.velocity,b.mass));cs.grounded=cs.grounded&&b.grounded;}if(cs.mass>0)cs.velocity=Mul(cs.velocity,1.0f/cs.mass);cs.balance=1.0f;reflex_.SetCharacterState(cs);reflex_.Update(dt);
+ for(auto&t:torque_)t={};\n CharacterState cs;cs.mass=0;cs.position=CenterOfMass();cs.centerOfMass=cs.position;cs.velocity={};cs.grounded=true;for(auto&b:bodies_)if(b.enabled){cs.mass+=b.mass;cs.velocity=Add(cs.velocity,Mul(b.velocity,b.mass));cs.grounded=cs.grounded&&b.grounded;}if(cs.mass>0)cs.velocity=Mul(cs.velocity,1.0f/cs.mass);cs.balance=1.0f;reflex_.SetCharacterState(cs);reflex_.Update(dt);
 }
 EuphoriaMode XWeActiveRagdoll::Mode()const noexcept{return reflex_.Output().mode;}
 Vec3 XWeActiveRagdoll::CenterOfMass()const noexcept{Vec3 c{};float m=0;for(const auto&b:bodies_)if(b.enabled){c=Add(c,Mul(b.position,b.mass));m+=b.mass;}return m>0?Mul(c,1.0f/m):c;}
