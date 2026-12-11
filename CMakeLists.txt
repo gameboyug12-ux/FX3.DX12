@@ -401,6 +401,15 @@ if(XWE_BUILD_ENGINE)
         target_link_libraries(xwe_assets PRIVATE PNG::PNG)
     endif()
 
+    option(XWE_BUILD_ASSET_TESTS "Build OBJ triangle-soup loader smoke test" OFF)
+    if(XWE_BUILD_ASSET_TESTS)
+        enable_testing()
+        add_executable(xwe_asset_smoke tests/assets/AssetSmoke.cpp)
+        target_link_libraries(xwe_asset_smoke PRIVATE xwe_assets)
+        target_compile_features(xwe_asset_smoke PRIVATE cxx_std_20)
+        add_test(NAME xwe_obj_fromobj_smoke COMMAND xwe_asset_smoke)
+    endif()
+
     add_library(xwe_gameplay SHARED
         src/world/WorldPartition.cpp
         src/gameplay/World.cpp
