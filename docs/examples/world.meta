@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WorldScene version="1.0" name="ForestWorld" chunkSize="128" maxResidentChunks="48">
+  <!-- One file describes the complete world. Chunk coordinates are grid coordinates. -->
+  <Chunk x="0" z="0">
+    <Objects>
+      <Object id="oak_001" kind="static-mesh" meta="objects/oak.meta.xml"
+              x="12.5" y="0" z="34" pitch="0" yaw="90" roll="0"
+              sx="1" sy="1" sz="1" required="true"/>
+      <Object id="house_001" kind="static-mesh" path="models/house.obj"
+              x="48" y="0" z="72" pitch="0" yaw="15" roll="0"
+              sx="1.2" sy="1.2" sz="1.2"/>
+    </Objects>
+  </Chunk>
+  <Chunk x="1" z="0">
+    <Objects>
+      <Object id="rock_009" kind="static-mesh" meta="objects/rock.meta.xml"
+              x="16" y="-0.25" z="38" pitch="5" yaw="212" roll="0"
+              sx="0.8" sy="0.9" sz="0.8"/>
+      <Object id="pine_014" kind="static-mesh" path="models/pine.obj"
+              x="150" y="0" z="22" pitch="0" yaw="40" roll="0"
+              sx="0.95" sy="1.1" sz="0.95"/>
+    </Objects>
+  </Chunk>
+</WorldScene>
