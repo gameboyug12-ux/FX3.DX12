@@ -29,6 +29,7 @@ option(XWE_BUILD_GAME0 "Build the src/game/0 Win32 game executable" ON)
 option(XWE_BUILD_DX12_WINDOW_DEMO "Build standalone Win32/D3D12 window and main-loop demo" ON)
 if(WIN32 AND XWE_BUILD_DX12_BACKEND AND XWE_BUILD_DX12_WINDOW_DEMO)
     add_subdirectory(samples/dx12_window_demo)
+    add_subdirectory(samples/dx12_pyramid_demo)
 endif()
 
 if(WIN32)
