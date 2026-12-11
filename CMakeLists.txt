@@ -132,7 +132,7 @@ if(XWE_BUILD_ENGINE)
         $<$<BOOL:${XWE_ENABLE_FSR3}>:FX3_ENABLE_FSR3>
         $<$<AND:$<BOOL:${XWE_ENABLE_DEBUG_LAYER}>,$<CONFIG:Debug>>:XWE_DEBUG>)
     target_compile_features(xwe_dx PUBLIC cxx_std_20)
-    target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler)
+    target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler dstorage)
 
     endif() # DXC-dependent shader engine
   endif() # Optional DX12 backend set
