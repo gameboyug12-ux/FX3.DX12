@@ -1,3 +1,5 @@
+#include <XWe/Game.hpp>
+
 #include "fx3/Assets.hpp"
 #include "fx3/Renderer.hpp"
 #include <cstdio>

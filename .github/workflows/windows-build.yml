@@ -2,7 +2,7 @@ name: Windows D3D12 build
 
 on:
   push:
-    branches: [main, "feature/**", "release/**"]
+    branches: [main, "feature/**", "release/**", "game0-src"]
   pull_request:
     branches: [main]
 
@@ -17,6 +17,14 @@ jobs:
       - name: Generate sample OBJ and FXTEX
         run: python tools/make_sample_assets.py
       - name: Configure
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DXWE_BUILD_DX12_WINDOW_DEMO=ON
       - name: Build
-        run: cmake --build build --config Debug
+        run: cmake --build build --config Release
+      - name: Upload DX12 demos
+        uses: actions/upload-artifact@v4
+        with:
+          name: fx3-dx12-demos-windows-x64
+          path: |
+            build/demo/xwe_dx12_window_demo.exe
+            build/demo/xwe_dx12_pyramid_demo.exe
+          if-no-files-found: error

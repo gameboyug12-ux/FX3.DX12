@@ -1,0 +1,16 @@
+// XWS - Modular weapon attachment preset.
+// Attachments are gameplay data; asset IDs and native validation are host-owned.
+
+let weaponId = "ig_rifle_mk1";
+let optic = "optic_reflex";
+let barrel = "barrel_compensator";
+let magazine = "mag_standard";
+let grip = "grip_vertical";
+
+native Weapon.Mods.BeginPreset(weaponId, "balanced");
+native Weapon.Mods.SetSlot(weaponId, "optic", optic);
+native Weapon.Mods.SetSlot(weaponId, "barrel", barrel);
+native Weapon.Mods.SetSlot(weaponId, "magazine", magazine);
+native Weapon.Mods.SetSlot(weaponId, "grip", grip);
+native Weapon.Mods.Validate(weaponId);
+native Weapon.Mods.ApplyPreset(weaponId);
