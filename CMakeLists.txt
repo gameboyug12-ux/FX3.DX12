@@ -1,5 +1,41 @@
 cmake_minimum_required(VERSION 3.24)
 
+# Bootstrap vcpkg on Windows so vcpkg.json dependencies are installed at configure time.
+if(WIN32)
+    option(XWE_AUTO_VCPKG "Automatically bootstrap vcpkg and install manifest dependencies" ON)
+    if(XWE_AUTO_VCPKG AND NOT CMAKE_TOOLCHAIN_FILE)
+        find_program(XWE_GIT_EXECUTABLE NAMES git git.exe)
+        if(NOT XWE_GIT_EXECUTABLE)
+            message(FATAL_ERROR "XWE_AUTO_VCPKG is ON but Git was not found. Install Git or set -DXWE_AUTO_VCPKG=OFF and provide dependencies manually.")
+        endif()
+        set(_XWE_VCPKG_ROOT "${CMAKE_BINARY_DIR}/_deps/vcpkg")
+        if(NOT EXISTS "${_XWE_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
+            file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/_deps")
+            execute_process(
+                COMMAND "${XWE_GIT_EXECUTABLE}" clone --depth 1 https://github.com/microsoft/vcpkg.git "${_XWE_VCPKG_ROOT}"
+                RESULT_VARIABLE _XWE_VCPKG_CLONE_RESULT
+                COMMAND_ECHO STDOUT)
+            if(NOT _XWE_VCPKG_CLONE_RESULT EQUAL 0)
+                message(FATAL_ERROR "Failed to clone vcpkg. Check internet access and Git.")
+            endif()
+        endif()
+        if(NOT EXISTS "${_XWE_VCPKG_ROOT}/vcpkg.exe")
+            execute_process(
+                COMMAND "${_XWE_VCPKG_ROOT}/bootstrap-vcpkg.bat" -disableMetrics
+                WORKING_DIRECTORY "${_XWE_VCPKG_ROOT}"
+                RESULT_VARIABLE _XWE_VCPKG_BOOTSTRAP_RESULT
+                COMMAND_ECHO STDOUT)
+            if(NOT _XWE_VCPKG_BOOTSTRAP_RESULT EQUAL 0)
+                message(FATAL_ERROR "vcpkg bootstrap failed.")
+            endif()
+        endif()
+        set(CMAKE_TOOLCHAIN_FILE "${_XWE_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "vcpkg toolchain" FORCE)
+        set(VCPKG_MANIFEST_MODE ON CACHE BOOL "Enable vcpkg manifest mode" FORCE)
+        set(VCPKG_ROOT "${_XWE_VCPKG_ROOT}" CACHE PATH "vcpkg root" FORCE)
+        message(STATUS "XWe: vcpkg bootstrapped; manifest dependencies will be installed automatically.")
+    endif()
+endif()
+
 project(FX3DX12 VERSION 0.5.6 DESCRIPTION "FX3.DX12 modular engine special systems branch" LANGUAGES CXX)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
