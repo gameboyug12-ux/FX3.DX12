@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 # Bootstrap vcpkg on Windows so vcpkg.json dependencies are installed at configure time.
 if(WIN32)
-    option(XWE_AUTO_VCPKG "Automatically bootstrap vcpkg and install manifest dependencies" ON)
+    option(XWE_AUTO_VCPKG "Automatically bootstrap vcpkg and install manifest dependencies" OFF)
     if(XWE_AUTO_VCPKG AND NOT CMAKE_TOOLCHAIN_FILE)
         find_program(XWE_GIT_EXECUTABLE NAMES git git.exe)
         if(NOT XWE_GIT_EXECUTABLE)
