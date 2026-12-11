@@ -8,6 +8,8 @@
 #include <DirectXMath.h>
 #include <stdexcept>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 using namespace Microsoft::WRL;
 using namespace DirectX;
 constexpr UINT FrameCount=2;
@@ -20,7 +22,7 @@ ComPtr<ID3D12CommandAllocator> allocs[FrameCount]; ComPtr<ID3D12GraphicsCommandL
 ComPtr<ID3D12Fence> fence; ComPtr<ID3D12RootSignature> root; ComPtr<ID3D12PipelineState> pso;
 ComPtr<ID3D12Resource> vb,ib,cb; D3D12_VERTEX_BUFFER_VIEW vbv{}; D3D12_INDEX_BUFFER_VIEW ibv{};
 UINT8* cbMapped{}; UINT indexCount=0; UINT width=1280,height=720;
-void ck(HRESULT h){if(FAILED(h))throw std::runtime_error("Direct3D 12 operation failed");}
+void ck(HRESULT h){if(FAILED(h)){char msg[128]{};std::snprintf(msg,sizeof(msg),"HRESULT 0x%08X",static_cast<unsigned>(h));throw std::runtime_error(msg);}}
 D3D12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE t){D3D12_HEAP_PROPERTIES p{};p.Type=t;p.CreationNodeMask=1;p.VisibleNodeMask=1;return p;}
 D3D12_RESOURCE_DESC bufferDesc(UINT64 n){D3D12_RESOURCE_DESC d{};d.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;d.Width=n;d.Height=1;d.DepthOrArraySize=1;d.MipLevels=1;d.SampleDesc.Count=1;d.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;return d;}
 void waitGPU(){UINT64 v=++fenceVal;ck(queue->Signal(fence.Get(),v));if(fence->GetCompletedValue()<v){ck(fence->SetEventOnCompletion(v,fenceEvent));WaitForSingleObject(fenceEvent,INFINITE);}}
@@ -45,7 +47,14 @@ void createGeometry(){
  vbv={vb->GetGPUVirtualAddress(),vbSize,sizeof(Vertex)};ibv={ib->GetGPUVirtualAddress(),ibSize,DXGI_FORMAT_R16_UINT};
 }
 void initD3D(){
- ComPtr<IDXGIFactory6> f;ck(CreateDXGIFactory2(0,IID_PPV_ARGS(&f)));ck(D3D12CreateDevice(nullptr,D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&device)));
+ ComPtr<IDXGIFactory6> f;ck(CreateDXGIFactory2(0,IID_PPV_ARGS(&f)));
+ HRESULT deviceHr=D3D12CreateDevice(nullptr,D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&device));
+ if(FAILED(deviceHr)){
+   ComPtr<IDXGIAdapter> warp;
+   HRESULT warpHr=f->EnumWarpAdapter(IID_PPV_ARGS(&warp));
+   if(SUCCEEDED(warpHr)) deviceHr=D3D12CreateDevice(warp.Get(),D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&device));
+   if(FAILED(deviceHr)) throw std::runtime_error("D3D12 hardware and WARP device creation failed");
+ }
  D3D12_COMMAND_QUEUE_DESC q{};q.Type=D3D12_COMMAND_LIST_TYPE_DIRECT;ck(device->CreateCommandQueue(&q,IID_PPV_ARGS(&queue)));
  DXGI_SWAP_CHAIN_DESC1 sd{};sd.Width=width;sd.Height=height;sd.Format=DXGI_FORMAT_R8G8B8A8_UNORM;sd.SampleDesc.Count=1;sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;sd.BufferCount=FrameCount;sd.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
  ComPtr<IDXGISwapChain1>s;ck(f->CreateSwapChainForHwnd(queue.Get(),wnd,&sd,nullptr,nullptr,&s));ck(s.As(&swapchain));ck(f->MakeWindowAssociation(wnd,DXGI_MWA_NO_ALT_ENTER));frameIndex=swapchain->GetCurrentBackBufferIndex();
@@ -75,4 +84,4 @@ void render(){
  bar.Transition.StateBefore=D3D12_RESOURCE_STATE_RENDER_TARGET;bar.Transition.StateAfter=D3D12_RESOURCE_STATE_PRESENT;cmd->ResourceBarrier(1,&bar);ck(cmd->Close());ID3D12CommandList*ls[]={cmd.Get()};queue->ExecuteCommandLists(1,ls);ck(swapchain->Present(1,0));waitGPU();frameIndex=swapchain->GetCurrentBackBufferIndex();
 }
 LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){if(m==WM_DESTROY){PostQuitMessage(0);return 0;}if(m==WM_SIZE&&swapchain&&w!=SIZE_MINIMIZED){/* fixed-size sample */}return DefWindowProcW(h,m,w,l);}
-int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,PWSTR,int show){try{WNDCLASSEXW wc{sizeof(wc)};wc.lpfnWndProc=proc;wc.hInstance=hi;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.lpszClassName=L"FX3PyramidDemo";RegisterClassExW(&wc);RECT r{0,0,(LONG)width,(LONG)height};AdjustWindowRect(&r,WS_OVERLAPPEDWINDOW,FALSE);wnd=CreateWindowW(wc.lpszClassName,L"FX3 DX12 — 3D Pyramid + Ground + Camera",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,hi,nullptr);if(!wnd)throw std::runtime_error("Window creation failed");initD3D();ShowWindow(wnd,show);MSG m{};while(m.message!=WM_QUIT){if(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}else render();}waitGPU();if(cbMapped)cb->Unmap(0,nullptr);if(fenceEvent)CloseHandle(fenceEvent);return(int)m.wParam;}catch(...){MessageBoxW(nullptr,L"3D sample failed to initialize or render.",L"FX3 DX12",MB_ICONERROR);if(fenceEvent)CloseHandle(fenceEvent);return 1;}}
+int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,PWSTR,int show){try{WNDCLASSEXW wc{sizeof(wc)};wc.lpfnWndProc=proc;wc.hInstance=hi;wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.lpszClassName=L"FX3PyramidDemo";RegisterClassExW(&wc);RECT r{0,0,(LONG)width,(LONG)height};AdjustWindowRect(&r,WS_OVERLAPPEDWINDOW,FALSE);wnd=CreateWindowW(wc.lpszClassName,L"FX3 DX12 — 3D Pyramid + Ground + Camera",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,hi,nullptr);if(!wnd)throw std::runtime_error("Window creation failed");initD3D();ShowWindow(wnd,show);MSG m{};while(m.message!=WM_QUIT){if(PeekMessageW(&m,nullptr,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}else render();}waitGPU();if(cbMapped)cb->Unmap(0,nullptr);if(fenceEvent)CloseHandle(fenceEvent);return(int)m.wParam;}catch(const std::exception& e){wchar_t msg[512]{};MultiByteToWideChar(CP_UTF8,0,e.what(),-1,msg,512);MessageBoxW(nullptr,msg,L"FX3 DX12 Pyramid — initialization/render error",MB_ICONERROR);if(fenceEvent)CloseHandle(fenceEvent);return 1;}catch(...){MessageBoxW(nullptr,L"Unknown initialization/render failure.",L"FX3 DX12",MB_ICONERROR);if(fenceEvent)CloseHandle(fenceEvent);return 1;}}
