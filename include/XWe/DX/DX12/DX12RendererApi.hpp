@@ -42,7 +42,5 @@ private:
     DX12RaytracingApi raytracing_;
     DX12ShaderBindingTable raytracing_sbt_;
     DX12RaytracingDispatch raytracing_dispatch_;
-    DX12ShaderBindingTable raytracing_sbt_;
-    DX12RaytracingDispatch raytracing_dispatch_;
 };
 }
