@@ -338,6 +338,19 @@ if(XWE_BUILD_ENGINE)
         target_link_libraries(xwe_resource_sample PRIVATE xwe_resource)
     endif()
 
+    # XML-driven world scene / chunk streaming module.
+    add_library(xwe_worldstream SHARED
+        src/world/WorldPartition.cpp
+        src/world/XWeWorldScene.cpp)
+    set_target_properties(xwe_worldstream PROPERTIES OUTPUT_NAME xwe_worldstream)
+    target_include_directories(xwe_worldstream PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_worldstream PRIVATE XWE_WORLD_BUILD)
+    target_compile_features(xwe_worldstream PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(xwe_worldstream PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
     # Renderer-independent audio mixer and platform output.
     find_package(Vorbis QUIET)
     add_library(xwe_audio SHARED src/audio/AudioEngine.cpp src/audio/XWeTrack.cpp)
@@ -606,7 +619,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
+foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
