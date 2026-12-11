@@ -1,5 +1,6 @@
 #include "xwe/gameplay/AmmoSystem.h"
-#include <stdexcept>\n#include <cmath>
+#include <stdexcept>
+#include <cmath>
 #include <utility>
 namespace xwe::gameplay {
 namespace { constexpr AmmoDefinition tiers[]={{"",AmmoQuality::Q1_Training,.65f,.55f,.85f,.50f},{"",AmmoQuality::Q2_Standard,1,1,1,1},{"",AmmoQuality::Q3_Improved,1.10f,1.08f,1.03f,1.35f},{"",AmmoQuality::Q4_Premium,1.22f,1.18f,1.07f,1.80f},{"",AmmoQuality::Q5_Specialist,1.35f,1.32f,1.12f,2.60f},{"",AmmoQuality::Q6_Prototype,1.55f,1.50f,1.18f,4.25f}}; }
