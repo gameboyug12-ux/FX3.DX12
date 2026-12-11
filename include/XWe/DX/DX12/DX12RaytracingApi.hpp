@@ -14,6 +14,8 @@ public:
     HRESULT Initialize(ID3D12Device* device) noexcept;
     HRESULT CreatePipeline(const std::wstring& dxil_library_path,
         UINT scene_srv_descriptor_count = PathTraceSrvDescriptorCount) noexcept;
+    // Convenience entry point for hybrid deferred DXR: t0..t11 SRVs + u0 output.
+    HRESULT CreateDeferredPipeline(const std::wstring& dxil_library_path) noexcept;
     bool IsSupported() const noexcept { return device5_ != nullptr; }
     bool IsPipelineReady() const noexcept { return state_object_ != nullptr; }
     ID3D12StateObject* Pipeline() const noexcept { return state_object_.Get(); }
