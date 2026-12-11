@@ -399,6 +399,12 @@ if(XWE_BUILD_ENGINE)
     if(PNG_FOUND)
         target_compile_definitions(xwe_assets PRIVATE XWE_HAS_LIBPNG)
         target_link_libraries(xwe_assets PRIVATE PNG::PNG)
+        if(WIN32)
+            add_custom_command(TARGET xwe_assets POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E copy $<TARGET_RUNTIME_DLLS:xwe_assets> $<TARGET_FILE_DIR:xwe_assets>
+                COMMAND_EXPAND_LISTS
+                COMMENT "Copying libpng runtime DLL dependencies beside xwe_assets")
+        endif()
     endif()
 
     option(XWE_BUILD_ASSET_TESTS "Build OBJ triangle-soup loader smoke test" OFF)
