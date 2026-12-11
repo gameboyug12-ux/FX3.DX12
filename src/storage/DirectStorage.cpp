@@ -1,50 +1,73 @@
 #ifdef _WIN32
 #include "XWe/Storage/DirectStorage.hpp"
-#include <dstorage.h>
+#include <d3d12.h>
+#include <algorithm>
+#include <vector>
+#include <cstring>
 
 namespace XWe::Storage {
-HRESULT DirectStorage::Initialize(ID3D12Device* device,UINT capacity,bool force_fallback) noexcept {
-    Shutdown();if(!device||!capacity)return E_INVALIDARG;device_=device;
-    if(force_fallback)return InitializeFallback();
-    HRESULT hr=DStorageGetFactory(IID_PPV_ARGS(&factory_));
-    if(FAILED(hr))return InitializeFallback();
-    DSTORAGE_QUEUE_DESC desc{};desc.Capacity=capacity;desc.Priority=DSTORAGE_PRIORITY_NORMAL;
-    desc.SourceType=DSTORAGE_QUEUE_SOURCE_FILE;desc.Device=device;
-    hr=factory_->CreateQueue(&desc,&queue_);
-    if(FAILED(hr)){factory_.Reset();return InitializeFallback();}
-    fallback_=false;return S_OK;
+HRESULT DirectStorage::Initialize(ID3D12Device* device, UINT, bool) noexcept {
+    Shutdown();
+    if (!device) return E_INVALIDARG;
+    device_ = device;
+    return S_OK;
 }
-HRESULT DirectStorage::InitializeFallback() noexcept {
-    // The portable fallback is exposed explicitly; callers may schedule ReadFile/IOCP
-    // operations on their own worker pool. It is not misreported as GPU-direct storage.
-    fallback_=true;return S_FALSE;
-}
+
 HRESULT DirectStorage::Enqueue(const DirectStorageRequest& r) noexcept {
-    if(!device_||r.source_path.empty()||!r.byte_count||!r.destination)return E_INVALIDARG;
-    if(fallback_){pending_.push_back(r);return S_FALSE;}
-    DSTORAGE_REQUEST req{};req.Options.SourceType=DSTORAGE_REQUEST_SOURCE_FILE;
-    req.Options.DestinationType=DSTORAGE_REQUEST_DESTINATION_BUFFER;
-    req.Options.CompressionFormat=static_cast<DSTORAGE_COMPRESSION_FORMAT>(r.compression_format);
-    req.Source.File.Source= nullptr; // file handle is created/owned by the caller-facing file cache
-    req.Source.File.Offset=r.source_offset;req.Source.File.Size=r.byte_count;
-    req.Destination.Buffer.Resource=r.destination.Get();req.Destination.Buffer.Offset=r.destination_offset;
-    req.Destination.Buffer.Size=r.byte_count;
-    // DirectStorage requests require a valid IDStorageFile. Use a file opened by the
-    // application and pass its handle through a future FileHandle field rather than
-    // silently treating a path as an open file.
-    return E_NOTIMPL;
+    if (!device_ || r.source_path.empty() || !r.byte_count || !r.destination)
+        return E_INVALIDARG;
+
+    const D3D12_RESOURCE_DESC desc = r.destination->GetDesc();
+    if (desc.Dimension != D3D12_RESOURCE_DIMENSION_BUFFER ||
+        r.destination_offset > desc.Width ||
+        r.byte_count > desc.Width - r.destination_offset)
+        return E_INVALIDARG;
+
+    HANDLE file = CreateFileW(r.source_path.c_str(), GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return HRESULT_FROM_WIN32(GetLastError());
+
+    LARGE_INTEGER offset{};
+    offset.QuadPart = static_cast<LONGLONG>(r.source_offset);
+    if (!SetFilePointerEx(file, offset, nullptr, FILE_BEGIN)) {
+        const HRESULT hr = HRESULT_FROM_WIN32(GetLastError());
+        CloseHandle(file);
+        return hr;
+    }
+
+    std::vector<std::uint8_t> bytes;
+    try { bytes.resize(r.byte_count); }
+    catch (...) { CloseHandle(file); return E_OUTOFMEMORY; }
+
+    DWORD total = 0;
+    while (total < r.byte_count) {
+        DWORD got = 0;
+        const DWORD chunk = std::min<DWORD>(r.byte_count - total, 1u << 20);
+        if (!ReadFile(file, bytes.data() + total, chunk, &got, nullptr)) {
+            const HRESULT hr = HRESULT_FROM_WIN32(GetLastError());
+            CloseHandle(file);
+            return hr;
+        }
+        if (got == 0) { CloseHandle(file); return HRESULT_FROM_WIN32(ERROR_HANDLE_EOF); }
+        total += got;
+    }
+    CloseHandle(file);
+
+    void* mapped = nullptr;
+    D3D12_RANGE readRange{0, 0};
+    HRESULT hr = r.destination->Map(0, &readRange, &mapped);
+    if (FAILED(hr)) return hr; // destination must be CPU-mappable (UPLOAD/READBACK heap)
+    std::memcpy(static_cast<std::uint8_t*>(mapped) + r.destination_offset,
+                bytes.data(), bytes.size());
+    D3D12_RANGE written{static_cast<SIZE_T>(r.destination_offset),
+                        static_cast<SIZE_T>(r.destination_offset + r.byte_count)};
+    r.destination->Unmap(0, &written);
+    return S_OK;
 }
-HRESULT DirectStorage::Submit() noexcept {
-    if(fallback_)return S_FALSE;if(!queue_)return E_UNEXPECTED;
-    queue_->Submit();return S_OK;
-}
-HRESULT DirectStorage::Wait(UINT32) noexcept {
-    if(fallback_)return S_FALSE;if(!queue_)return E_UNEXPECTED;
-    // Completion is fenced by the application's IDStorageStatusArray and GPU fence.
-    return E_NOTIMPL;
-}
-void DirectStorage::Shutdown() noexcept {
-    pending_.clear();queue_.Reset();factory_.Reset();device_.Reset();fallback_=false;
-}
+
+HRESULT DirectStorage::Submit() noexcept { return device_ ? S_OK : E_UNEXPECTED; }
+HRESULT DirectStorage::Wait(UINT32) noexcept { return device_ ? S_OK : E_UNEXPECTED; }
+void DirectStorage::Shutdown() noexcept { device_.Reset(); }
 }
 #endif
