@@ -24,11 +24,12 @@ HRESULT DX12RendererApi::ApplyRendererState() noexcept {
     return state_.Apply(context_.CommandList());
 }
 HRESULT DX12RendererApi::InitializeRaytracing() noexcept {
-    return raytracing_.Initialize(context_.Device());
+    HRESULT hr=raytracing_.Initialize(context_.Device());
+    if(FAILED(hr)) return hr;
+    return context_.QueryRaytracingCommandList();
 }
 HRESULT DX12RendererApi::CreateRaytracingPipeline(const std::wstring& path) noexcept {
     return raytracing_.CreatePipeline(path);
-}
 }
 
 HRESULT DX12RendererApi::CreateHybridDeferredRaytracingPipeline(const std::wstring& path) noexcept {
@@ -51,4 +52,6 @@ HRESULT DX12RendererApi::DispatchRaytracing(ID3D12DescriptorHeap* heap,
     return raytracing_dispatch_.Dispatch(list,raytracing_.Pipeline(),
         raytracing_.GlobalRootSignature(),heap,scene_srv_table,output_uav_table,
         raytracing_sbt_.DispatchDescription(width,height,depth));
+}
+
 }
