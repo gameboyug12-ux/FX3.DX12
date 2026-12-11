@@ -1,9 +1,8 @@
 // Single-pass 1x-per-pixel deferred material G-buffer + DXR secondary shading.
 // One packed G-buffer record per pixel; texture assets remain in independent texture arrays/atlases.
-// SRV layout: t0 TLAS, t1 per-pixel structured GBuffer, t2 materials, t3 vertices,
-// t4 indices, t5 geometry table, t6 frame constants, t7 base-color array,
-// t8 normal array, t9 ORM array, t10 emissive array, t11 depth SRV.
-// UAV u0 final output.
+// 16-entry contiguous SRV table (t0..t15). Active resources occupy t0..t11;
+// t12..t15 are reserved extension slots for scene/lighting/temporal inputs.
+// UAV table: u0 final output.
 struct RTVertex { float3 position; float3 normal; float2 uv; float4 color; };
 struct RTGeometryInfo { uint vertexOffset; uint firstIndex; uint materialIndex; uint flags; };
 struct RTMaterial { float4 baseColor; float4 emission; float metallic; float roughness; float2 padding; };
@@ -33,6 +32,10 @@ Texture2DArray<float4> NormalTextures : register(t8);
 Texture2DArray<float4> ORMTextures : register(t9);
 Texture2DArray<float4> EmissiveTextures : register(t10);
 Texture2D<float> GBufferDepth : register(t11);
+Texture2D<float4> DeferredAux12 : register(t12);
+Texture2D<float4> DeferredAux13 : register(t13);
+Texture2D<float4> DeferredAux14 : register(t14);
+Texture2D<float4> DeferredAux15 : register(t15);
 RWTexture2D<float4> Output : register(u0);
 float3 DecodeOctNormal(float2 e) {
     e=e*2.0-1.0; float3 n=float3(e.x,e.y,1.0-abs(e.x)-abs(e.y));
