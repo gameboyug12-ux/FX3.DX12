@@ -24,3 +24,15 @@ This is an initial integration layer, not a finished rendering system:
 3. Finish file handle/open API, status arrays, cancellation and decompression request path.
 4. Integrate the DXR pipeline + BLAS/TLAS + SBT + DispatchRays into DX12Renderer.
 5. Build on Windows with Windows SDK, DXC, DirectStorage SDK/runtime and DXR-capable GPU; run debug-layer validation.
+
+
+## Hybrid Deferred DXR pipeline hookup
+
+The renderer API now exposes an explicit hybrid-deferred route:
+- `InitializeRaytracing()` queries DXR support and obtains a command-list4 interface.
+- `CreateHybridDeferredRaytracingPipeline(path)` creates the state object with the 12-SRV layout expected by `shaders/hybrid_deferred.hlsl`.
+- `CreateRaytracingShaderBindingTable()` creates the 3-record SBT (RayGen, Miss, TriangleHitGroup).
+- `DispatchRaytracing(heap, srvTable, uavTable, width, height)` binds the descriptor tables and calls `DispatchRays`.
+- CMake now emits `engine/shaders/hybrid_deferred.dxil` using DXC `lib_6_3`.
+
+The caller still owns and must populate the shader-visible descriptor heap in the exact shader register order (t0..t11 and u0), provide valid G-buffer and structured-buffer resources, and transition the output UAV into/out of UAV state. The API does not create the raster G-buffer pass, its render targets, material/geometry buffers, or scene TLAS instances. Those are the next integration layer; this commit is a pipeline/SBT/dispatch hookup, not a complete deferred renderer. Dispatch must be recorded inside an open command-list frame before submission.
