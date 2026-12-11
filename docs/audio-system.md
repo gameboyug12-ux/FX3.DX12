@@ -31,3 +31,27 @@ if (audio.Initialize(settings)) {
 
 ## Limitations
 The initial output backend is Windows WASAPI. Other platforms return false from Initialize until their output backend is implemented. WAV extensible and compressed formats (MP3, AAC, Vorbis, FLAC) are not supported in this first step.
+
+## Eight OGG music stems
+
+`XWeTrack` is a final C++ class for one independently controllable stem.
+`XWeTrackSet` owns exactly eight tracks (indices 0–7), and each can load one
+OGG/Vorbis file. OGG decoding is enabled when CMake finds libvorbisfile
+(`Vorbis::vorbisfile` or pkg-config's `vorbisfile`); without it, WAV remains
+available and loading OGG returns false.
+
+```cpp
+XWe::Audio::AudioEngine audio;
+if (audio.Initialize()) {
+    XWe::Audio::XWeTrackSet stems(audio);
+    stems.Load({ "music/track0.ogg", "music/track1.ogg", "music/track2.ogg",
+                 "music/track3.ogg", "music/track4.ogg", "music/track5.ogg",
+                 "music/track6.ogg", "music/track7.ogg" });
+    stems.PlayAll(true);
+    stems.SetTrackVolume(2, 0.65f);
+    stems.SetTrackMuted(5, true);
+    // ...
+    stems.StopAll();
+    audio.Shutdown();
+}
+```
