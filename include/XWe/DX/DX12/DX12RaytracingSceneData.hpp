@@ -40,7 +40,7 @@ struct alignas(16) RTFrameData final {
 
 inline constexpr std::uint32_t kRTMaxGeometriesPerInstance = 16;
 inline constexpr std::uint32_t kRTPathTraceSrvDescriptorCount = 5;
-inline constexpr std::uint32_t kRTHybridGBufferSrvDescriptorCount = 12;
+inline constexpr std::uint32_t kRTHybridGBufferSrvDescriptorCount = 16;
 inline constexpr std::uint32_t kRTOutputUavDescriptorCount = 1;
 
 static_assert(sizeof(RTVertex) == 48);
