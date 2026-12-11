@@ -4,7 +4,7 @@
 namespace XWe::Rendering {
 bool ResidencyBudget::Register(std::string key,std::uint64_t bytes,std::uint32_t priority,EvictCallback evict) {
     std::lock_guard lock(mutex_);
-    if (entries_.contains(key) || bytes>budget_) return false;
+    if (entries_.contains(key) || bytes>budget_ || resident_>budget_-bytes) return false;
     entries_.emplace(std::move(key),Entry{bytes,0,priority,std::move(evict)});
     resident_+=bytes;
     return true;
