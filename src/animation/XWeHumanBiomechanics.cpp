@@ -7,7 +7,7 @@ float C(float v,float lo,float hi){return std::max(lo,std::min(v,hi));} Vec3 A(V
 }
 XWeHumanBiomechanics::XWeHumanBiomechanics(){Reset();}
 void XWeHumanBiomechanics::Reset(){
- for(auto&b:bones_)b={};for(auto&j:joints_)j={};for(auto&m:muscles_)m={};for(auto&row:tissues_)for(auto&t:row)t={};targets_.fill({});
+ for(auto&b:bones_)b={};for(auto&j:joints_)j={};for(auto&m:muscles_)m={};for(auto&row:tissues_)for(auto&t:row)t={};targets_.fill({});for(auto&binding:physicsBindings_)binding={};
  // Anatomical joint map: limits are radians; positive/negative are simplified local Euler bounds.
  auto joint=[&](HumanJoint id,HumanBone p,HumanBone c,Vec3 lo,Vec3 hi,float k,float d,float br){auto&j=joints_[J(id)];j.parent=p;j.child=c;j.minEuler=lo;j.maxEuler=hi;j.stiffness=k;j.damping=d;j.breakThreshold=br;j.integrity=1;j.enabled=true;};
  joint(HumanJoint::RootPelvis,HumanBone::Root,HumanBone::Pelvis,{-0.25f,-0.35f,-0.2f},{0.25f,0.35f,0.2f},1800,90,22000);
@@ -44,6 +44,39 @@ MuscleUnit&XWeHumanBiomechanics::Muscle(MuscleGroup id){if(M(id)>=muscles_.size(
 TissueStatus&XWeHumanBiomechanics::Tissue(HumanBone b,TissueKind t){return tissues_[B(b)][T(t)];}const TissueStatus&XWeHumanBiomechanics::Tissue(HumanBone b,TissueKind t)const{return tissues_[B(b)][T(t)];}
 TraumaResult XWeHumanBiomechanics::ApplyTrauma(HumanBone bone,TissueKind kind,float joules,float penetration){auto&t=Tissue(bone,kind);joules=std::max(0.0f,joules);penetration=C(penetration,0,1);const float resistance=(kind==TissueKind::Bone?0.018f:kind==TissueKind::Skin?0.008f:kind==TissueKind::Organ?0.004f:0.012f);const float absorbed=std::min(t.integrity,joules*resistance*(0.35f+penetration*1.65f));t.integrity=C(t.integrity-absorbed,0,1);TraumaResult out;out.absorbed=absorbed;out.remaining=joules*(1-absorbed*0.65f);out.fracture=kind==TissueKind::Bone&&t.integrity<0.42f;out.nerveDamage=kind==TissueKind::Nerve&&t.integrity<0.65f;out.criticalInjury=t.critical&&t.integrity<0.55f;if(out.criticalInjury){critical_=true;vitality_=C(vitality_-(1-t.integrity)*0.12f,0,1);}if(kind==TissueKind::Muscle)for(auto&m:muscles_)m.tear=C(m.tear+absorbed*0.15f,0,1);return out;}
 void XWeHumanBiomechanics::SetMuscleActivation(MuscleGroup g,float a){Muscle(g).activation=C(a,0,1);}void XWeHumanBiomechanics::SetPoseTarget(HumanBone b,Vec3 e){targets_[B(b)]=e;}
+bool XWeHumanBiomechanics::BindBoneToBody(HumanBone b,std::uint16_t index,float scale){auto&binding=physicsBindings_[B(b)];binding.bodyIndex=index;binding.massScale=C(scale,0.01f,100.0f);binding.bound=true;return true;}
+void XWeHumanBiomechanics::UnbindBone(HumanBone b){physicsBindings_[B(b)]={};}
+const BonePhysicsBinding&XWeHumanBiomechanics::PhysicsBinding(HumanBone b)const{return physicsBindings_[B(b)];}
+MuscleMotorOutput XWeHumanBiomechanics::MotorOutput(HumanJoint id)const{
+ const auto&j=Joint(id);MuscleMotorOutput out;out.joint=id;out.enabled=j.enabled&&j.integrity>0.05f;out.activation=0;
+ auto include=[&](MuscleGroup g){const auto&m=Muscle(g);out.activation=std::max(out.activation,m.activation*m.strength*(1-m.tear));};
+ switch(id){
+ case HumanJoint::Lumbar:case HumanJoint::Thoracic:include(MuscleGroup::Core);include(MuscleGroup::Latissimus);include(MuscleGroup::Pectorals);break;
+ case HumanJoint::Cervical:case HumanJoint::Neck:include(MuscleGroup::NeckFlexors);include(MuscleGroup::NeckExtensors);break;
+ case HumanJoint::ShoulderL:include(MuscleGroup::DeltoidL);include(MuscleGroup::Pectorals);include(MuscleGroup::Latissimus);break;
+ case HumanJoint::ElbowL:include(MuscleGroup::BicepsL);include(MuscleGroup::TricepsL);break;
+ case HumanJoint::WristL:include(MuscleGroup::ForearmL);break;
+ case HumanJoint::ShoulderR:include(MuscleGroup::DeltoidR);include(MuscleGroup::Pectorals);include(MuscleGroup::Latissimus);break;
+ case HumanJoint::ElbowR:include(MuscleGroup::BicepsR);include(MuscleGroup::TricepsR);break;
+ case HumanJoint::WristR:include(MuscleGroup::ForearmR);break;
+ case HumanJoint::HipL:include(MuscleGroup::GlutealsL);include(MuscleGroup::HamstringsL);break;
+ case HumanJoint::KneeL:include(MuscleGroup::QuadricepsL);include(MuscleGroup::HamstringsL);break;
+ case HumanJoint::AnkleL:include(MuscleGroup::CalfL);break;
+ case HumanJoint::HipR:include(MuscleGroup::GlutealsR);include(MuscleGroup::HamstringsR);break;
+ case HumanJoint::KneeR:include(MuscleGroup::QuadricepsR);include(MuscleGroup::HamstringsR);break;
+ case HumanJoint::AnkleR:include(MuscleGroup::CalfR);break;
+ case HumanJoint::RootPelvis:include(MuscleGroup::Core);break;
+ }
+ const auto&child=bones_[B(j.child)];const Vec3 error=S(targets_[B(j.child)],child.localEuler);
+ out.torque=K(error,j.stiffness*out.activation*j.integrity);
+ return out;
+}
+TraumaResult XWeHumanBiomechanics::PropagateFracture(HumanBone bone,float severity){
+ severity=C(severity,0,1);auto&boneT=Tissue(bone,TissueKind::Bone);boneT.integrity=C(boneT.integrity-severity*0.75f,0,1);
+ TraumaResult result;result.absorbed=severity*0.75f;result.remaining=severity*(1-result.absorbed);result.fracture=boneT.integrity<0.55f;
+ if(result.fracture){for(auto&j:joints_)if(j.parent==bone||j.child==bone){j.integrity=C(j.integrity-severity*0.45f,0,1);if(j.integrity<0.2f)j.enabled=false;auto&lig=Tissue(j.child,TissueKind::Ligament);lig.integrity=C(lig.integrity-severity*0.2f,0,1);auto&ten=Tissue(j.child,TissueKind::Tendon);ten.integrity=C(ten.integrity-severity*0.15f,0,1);}if(boneT.critical){critical_=true;vitality_=C(vitality_-severity*0.2f,0,1);result.criticalInjury=true;}}
+ return result;
+}
 void XWeHumanBiomechanics::Step(float dt){dt=C(dt,0,1.0f/30.0f);if(dt<=0)return;for(auto&m:muscles_){m.activation=C(m.activation,0,1);m.fatigue=C(m.fatigue+dt*m.activation*0.025f-dt*(1-m.activation)*0.012f,0,1);m.strength=(1-m.tear)*(1-m.fatigue*0.72f);}for(std::size_t i=0;i<bones_.size();++i){auto&b=bones_[i];if(!b.present)continue;Vec3 error=S(targets_[i],b.localEuler);b.angularVelocity=A(b.angularVelocity,K(error,dt*18));b.angularVelocity=K(b.angularVelocity,0.985f);b.localEuler=A(b.localEuler,K(b.angularVelocity,dt));}for(std::size_t i=0;i<bones_.size();++i){auto&b=bones_[i];if(i==0)b.worldPosition=b.localPosition;else b.worldPosition=A(bones_[B(b.parent)].worldPosition,b.localPosition);}if(config_.passiveHealing)for(auto&row:tissues_)for(auto&t:row)t.integrity=C(t.integrity+t.healingRate*config_.healingMultiplier*dt,0,1);}
 float XWeHumanBiomechanics::Vitality()const noexcept{return vitality_;}bool XWeHumanBiomechanics::IsCritical()const noexcept{return critical_;}
 }
