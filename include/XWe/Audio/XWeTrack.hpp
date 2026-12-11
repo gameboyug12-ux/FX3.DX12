@@ -3,6 +3,7 @@
 #include <XWe/Audio/AudioEngine.hpp>
 #include <array>
 #include <string>
+#include <memory>
 
 namespace XWe::Audio {
 
@@ -48,7 +49,7 @@ public:
     [[nodiscard]] XWeTrack& Get(std::uint8_t track);
     [[nodiscard]] const XWeTrack& Get(std::uint8_t track) const;
 private:
-    std::array<XWeTrack, 8> tracks_;
+    std::array<std::unique_ptr<XWeTrack>, 8> tracks_;
 };
 
 } // namespace XWe::Audio
