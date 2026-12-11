@@ -1,7 +1,8 @@
 // Single-pass 1x-per-pixel deferred material G-buffer + DXR secondary shading.
 // One packed G-buffer record per pixel; texture assets remain in independent texture arrays/atlases.
-// SRV layout t0 TLAS, t1 GBufferPixel, t2 RTMaterial[], t3 RTVertex[], t4 indices[],
-// t5 RTGeometryInfo[], t6 RTFrameData[1], t7..t11 texture resources (reserved/material texture set).
+// SRV layout: t0 TLAS, t1 per-pixel structured GBuffer, t2 materials, t3 vertices,
+// t4 indices, t5 geometry table, t6 frame constants, t7 base-color array,
+// t8 normal array, t9 ORM array, t10 emissive array, t11 depth SRV.
 // UAV u0 final output.
 struct RTVertex { float3 position; float3 normal; float2 uv; float4 color; };
 struct RTGeometryInfo { uint vertexOffset; uint firstIndex; uint materialIndex; uint flags; };
@@ -13,8 +14,8 @@ struct RTFrameData {
     float3 sunColor; float giIntensity;
     float3 backgroundColor; float padding;
 };
-// Packed 16-byte pixel payload: albedo RGB + material id; oct normal XY;
-// roughness, metallic; emissive RGB. Depth remains the depth attachment/SRV.
+// 48-byte structured record per pixel: albedo+material index, oct normal,
+// roughness/metallic, emissive and AO. Depth is a separate depth SRV.
 struct GBufferPixel { float3 albedo; uint materialIndex; float2 normalOct; float roughness; float metallic; float3 emissive; float ambientOcclusion; };
 struct Payload {
     float3 radiance; float hitT; float3 normal; float3 albedo;
