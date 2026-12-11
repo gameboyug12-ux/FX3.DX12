@@ -70,7 +70,7 @@ HRESULT DX12HZBBuilder::Build(ID3D12GraphicsCommandList* cl,ID3D12Resource* dept
             s.Texture2D.MostDetailedMip=mip-1;s.Texture2D.MipLevels=1;
             device_->CreateShaderResourceView(pyramid_.Get(),&s,srcCpu);
         }
-        UINT dw=std::max(1U,(srcW+1U)/2U),dh=std::max(1U,(srcH+1U)/2U);
+        UINT dw=std::max(1U,srcW/2U),dh=std::max(1U,srcH/2U);
         if(mip==0){dw=width_;dh=height_;}
         D3D12_RESOURCE_BARRIER toUav{};toUav.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
         toUav.Transition.pResource=pyramid_.Get();toUav.Transition.Subresource=mip;
@@ -80,7 +80,7 @@ HRESULT DX12HZBBuilder::Build(ID3D12GraphicsCommandList* cl,ID3D12Resource* dept
         auto srcGpu=gpu;srcGpu.ptr+=static_cast<UINT64>(2*mip)*descriptor_increment_;
         auto dstGpu=gpu;dstGpu.ptr+=static_cast<UINT64>(2*mip+1)*descriptor_increment_;
         cl->SetComputeRootDescriptorTable(0,srcGpu);cl->SetComputeRootDescriptorTable(1,dstGpu);
-        UINT constants[4]={dw,dh,0U,reverseZ?1U:0U};cl->SetComputeRoot32BitConstants(2,4,constants,0);
+        UINT constants[4]={srcW,srcH,reverseZ?1U:0U,0U};cl->SetComputeRoot32BitConstants(2,4,constants,0);
         cl->Dispatch((dw+7U)/8U,(dh+7U)/8U,1);
         D3D12_RESOURCE_BARRIER barriers[2]{};
         barriers[0].Type=D3D12_RESOURCE_BARRIER_TYPE_UAV;barriers[0].UAV.pResource=pyramid_.Get();
