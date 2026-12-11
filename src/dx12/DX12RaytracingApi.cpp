@@ -37,7 +37,7 @@ HRESULT DX12RaytracingApi::CreatePipeline(const std::wstring& path, UINT scene_s
         file.read(reinterpret_cast<char*>(code.data()), length);
         if (!file) return E_FAIL;
 
-        // Five SRVs are used by hybrid_pathtrace; twelve by hybrid_deferred.
+        // Five SRVs are used by hybrid_pathtrace; sixteen by hybrid_deferred.
         // The UAV table begins at u0.
         D3D12_DESCRIPTOR_RANGE ranges[2]{};
         ranges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
