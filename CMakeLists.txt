@@ -338,6 +338,30 @@ if(XWE_BUILD_ENGINE)
         target_link_libraries(xwe_resource_sample PRIVATE xwe_resource)
     endif()
 
+    # Renderer-independent audio mixer and platform output.
+    add_library(xwe_audio SHARED src/audio/AudioEngine.cpp)
+    target_include_directories(xwe_audio PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_definitions(xwe_audio PRIVATE XWE_DX_BUILD)
+    target_compile_features(xwe_audio PUBLIC cxx_std_20)
+    if(WIN32)
+        target_link_libraries(xwe_audio PRIVATE ole32 uuid)
+    endif()
+    if(MSVC)
+        target_compile_options(xwe_audio PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+
+    option(XWE_BUILD_AUDIO_TESTS "Build XWe audio module smoke test" OFF)
+    if(XWE_BUILD_AUDIO_TESTS)
+        enable_testing()
+        add_executable(xwe_audio_smoke tests/audio/AudioEngineSmoke.cpp)
+        target_include_directories(xwe_audio_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_audio_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_audio_smoke PRIVATE xwe_audio)
+        add_test(NAME xwe_audio_smoke COMMAND xwe_audio_smoke)
+    endif()
+
     # Renderer-neutral gameplay services are available on every host OS.
     add_library(xwe_gameplay SHARED
         src/world/WorldPartition.cpp
@@ -568,7 +592,7 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 
-foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime)
+foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
