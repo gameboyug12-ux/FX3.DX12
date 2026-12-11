@@ -53,7 +53,7 @@ void XWeWorldScene::UpdateStreaming(float x,float z){
  if(cap==0)cap=static_cast<std::uint32_t>(candidates.size());
  if(candidates.size()>cap)candidates.resize(cap);
  for(auto&[dist,coord]:candidates){auto i=states.find(coord);if(i==states.end()||i->second==ChunkState::Unloaded||i->second==ChunkState::Failed)RequestChunk(coord);}
- for(auto&[coord,desc]:runtime_->descriptors){float dx=float(coord.x-center.x),dz=float(coord.z-center.z),dist=std::sqrt(dx*dx+dz*dz);auto i=states.find(coord);bool selected=std::any_of(candidates.begin(),candidates.end(),[&](const auto&p){return p.second==coord;});if(!selected&&dist>unload&&i!=states.end()&&i->second==ChunkState::Loaded)ReleaseChunk(coord);}
+ for(auto&[coord,desc]:runtime_->descriptors){float dx=float(coord.x-center.x),dz=float(coord.z-center.z),dist=std::sqrt(dx*dx+dz*dz);auto i=states.find(coord);bool selected=std::any_of(candidates.begin(),candidates.end(),[&](const auto&p){return p.second==coord;});if(!selected&&(dist>unload||dist<=radius)&&i!=states.end()&&i->second==ChunkState::Loaded)ReleaseChunk(coord);}
 }
 ChunkState XWeWorldScene::GetChunkState(ChunkCoord c)const{return runtime_?runtime_->partition->GetState(c):ChunkState::Unloaded;}std::vector<ChunkSnapshot>XWeWorldScene::GetChunkStates()const{return runtime_?runtime_->partition->Snapshot():std::vector<ChunkSnapshot>{};}const WorldSceneMeta&XWeWorldScene::SceneMeta()const noexcept{return meta_;}
 } // namespace XWe::World
