@@ -1,22 +1,20 @@
-// Conservative HZB depth reduction for D3D12.
-// Dispatch once per destination mip; source/destination mip SRV/UAVs are bound by
-// the renderer. For standard Z, max depth is conservative; for reverse-Z, min.
 Texture2D<float> SourceDepth : register(t0);
 RWTexture2D<float> DestinationDepth : register(u0);
 cbuffer HZBReduceConstants : register(b0) {
-    uint2 DestinationSize;
-    uint SourceMip;
+    uint2 SourceSize;
     uint ReverseZ;
+    uint Reserved;
 };
 [numthreads(8,8,1)]
 void CSMain(uint3 id : SV_DispatchThreadID) {
-    if (id.x >= DestinationSize.x || id.y >= DestinationSize.y) return;
-    uint2 src = id.xy * 2;
-    float d0=SourceDepth.Load(int3(src,0));
-    float d1=SourceDepth.Load(int3(src+uint2(1,0),0));
-    float d2=SourceDepth.Load(int3(src+uint2(0,1),0));
-    float d3=SourceDepth.Load(int3(src+uint2(1,1),0));
-    float reduced = ReverseZ != 0 ? min(min(d0,d1),min(d2,d3))
-                                  : max(max(d0,d1),max(d2,d3));
-    DestinationDepth[id.xy]=reduced;
+    uint dw,dh; DestinationDepth.GetDimensions(dw,dh);
+    if(id.x>=dw||id.y>=dh)return;
+    uint2 p=id.xy*2;
+    uint2 p0=min(p,SourceSize-1);
+    uint2 p1=min(p+uint2(1,0),SourceSize-1);
+    uint2 p2=min(p+uint2(0,1),SourceSize-1);
+    uint2 p3=min(p+uint2(1,1),SourceSize-1);
+    float d0=SourceDepth.Load(int3(p0,0)),d1=SourceDepth.Load(int3(p1,0));
+    float d2=SourceDepth.Load(int3(p2,0)),d3=SourceDepth.Load(int3(p3,0));
+    DestinationDepth[id.xy]=ReverseZ!=0?min(min(d0,d1),min(d2,d3)):max(max(d0,d1),max(d2,d3));
 }
