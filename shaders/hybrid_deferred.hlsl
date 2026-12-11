@@ -1,7 +1,8 @@
-// Raster-primary / DXR-secondary deferred hybrid pass.
-// t0 TLAS; t1 Albedo; t2 Normal; t3 Material; t4 Velocity; t5 Emissive;
-// t6 Depth; t7 RTMaterial[]; t8 RTVertex[]; t9 uint32 indices[];
-// t10 RTGeometryInfo[]; t11 RTFrameData[1]. UAV u0 Output.
+// Single-pass 1x-per-pixel deferred material G-buffer + DXR secondary shading.
+// One packed G-buffer record per pixel; texture assets remain in independent texture arrays/atlases.
+// SRV layout t0 TLAS, t1 GBufferPixel, t2 RTMaterial[], t3 RTVertex[], t4 indices[],
+// t5 RTGeometryInfo[], t6 RTFrameData[1], t7..t11 texture resources (reserved/material texture set).
+// UAV u0 final output.
 struct RTVertex { float3 position; float3 normal; float2 uv; float4 color; };
 struct RTGeometryInfo { uint vertexOffset; uint firstIndex; uint materialIndex; uint flags; };
 struct RTMaterial { float4 baseColor; float4 emission; float metallic; float roughness; float2 padding; };
@@ -12,23 +13,32 @@ struct RTFrameData {
     float3 sunColor; float giIntensity;
     float3 backgroundColor; float padding;
 };
+// Packed 16-byte pixel payload: albedo RGB + material id; oct normal XY;
+// roughness, metallic; emissive RGB. Depth remains the depth attachment/SRV.
+struct GBufferPixel { float4 albedoMaterial; float2 normalOct; float2 roughMetal; float4 emissive; };
 struct Payload {
     float3 radiance; float hitT; float3 normal; float3 albedo;
     float roughness; float metallic; float3 emission; uint hit; uint mode; uint seed;
 };
 RaytracingAccelerationStructure Scene : register(t0);
-Texture2D<float4> GBufferAlbedo : register(t1);
-Texture2D<float4> GBufferNormal : register(t2);
-Texture2D<float4> GBufferMaterial : register(t3);
-Texture2D<float2> GBufferVelocity : register(t4);
-Texture2D<float4> GBufferEmissive : register(t5);
-Texture2D<float> GBufferDepth : register(t6);
-StructuredBuffer<RTMaterial> Materials : register(t7);
-StructuredBuffer<RTVertex> Vertices : register(t8);
-StructuredBuffer<uint> Indices : register(t9);
-StructuredBuffer<RTGeometryInfo> GeometryTable : register(t10);
-StructuredBuffer<RTFrameData> FrameData : register(t11);
+Texture2D<GBufferPixel> GBuffer : register(t1);
+StructuredBuffer<RTMaterial> Materials : register(t2);
+StructuredBuffer<RTVertex> Vertices : register(t3);
+StructuredBuffer<uint> Indices : register(t4);
+StructuredBuffer<RTGeometryInfo> GeometryTable : register(t5);
+StructuredBuffer<RTFrameData> FrameData : register(t6);
+Texture2DArray<float4> MaterialTextures : register(t7);
+Texture2D<float4> NormalTextures : register(t8);
+Texture2D<float4> ORMTextures : register(t9);
+Texture2D<float4> EmissiveTextures : register(t10);
+Texture2D<float4> ReservedTextureSet : register(t11);
+Texture2D<float> GBufferDepth : register(t12);
 RWTexture2D<float4> Output : register(u0);
+float3 DecodeOctNormal(float2 e) {
+    e=e*2.0-1.0; float3 n=float3(e.x,e.y,1.0-abs(e.x)-abs(e.y));
+    if(n.z<0){float2 old=n.xy;n.xy=(1.0-abs(old.yx))*sign(old.xy);}
+    return normalize(n);
+}
 static const uint kMaxGeometriesPerInstance=16;
 static const float kRayEpsilon=0.0015;
 static const float kPi=3.14159265358979323846;
@@ -61,12 +71,12 @@ void RayGen() {
         float3 bg=frame.backgroundColor*0.5+float3(0.15,0.24,0.36);
         Output[pixel]=float4(bg,1); return;
     }
-    float3 albedo=saturate(GBufferAlbedo.Load(int3(pixel,0)).rgb);
-    float3 normal=normalize(GBufferNormal.Load(int3(pixel,0)).xyz);
-    float4 mat=GBufferMaterial.Load(int3(pixel,0));
-    float3 emissive=GBufferEmissive.Load(int3(pixel,0)).rgb;
-    // Material target: R=metallic, G=ambient occlusion, B=roughness.
-    float metallic=saturate(mat.r),ao=saturate(mat.g),roughness=clamp(mat.b,0.025,1.0);
+    GBufferPixel g=GBuffer.Load(int3(pixel,0));
+    float3 albedo=saturate(g.albedoMaterial.rgb);
+    uint materialId=(uint)round(g.albedoMaterial.a*65535.0);
+    float3 normal=DecodeOctNormal(g.normalOct);
+    float metallic=saturate(g.roughMetal.y),ao=1.0,roughness=clamp(g.roughMetal.x,0.025,1.0);
+    float3 emissive=g.emissive.rgb;
     float2 uv=(float2(pixel)+0.5)/max(float2(dimensions),float2(1,1));
     float2 ndc=uv*2-1; ndc.y=-ndc.y;
     float4 worldH=mul(float4(ndc,depth,1),frame.inverseViewProjection);
