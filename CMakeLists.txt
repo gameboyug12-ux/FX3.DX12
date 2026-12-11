@@ -122,7 +122,6 @@ if(XWE_BUILD_ENGINE)
         src/dx12/DX12AccelerationStructure.cpp
         src/dx12/DX12Ctx.cpp
         src/dx12/DX12GBuffer.cpp
-        src/dx12/DX12DeferredGBuffer.cpp
         src/dx12/DX12DeferredPipeline.cpp
         src/dx12/DX12HZBBuilder.cpp
         src/dx12/DX12Materail.cpp
