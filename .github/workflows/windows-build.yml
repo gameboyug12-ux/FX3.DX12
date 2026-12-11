@@ -20,9 +20,11 @@ jobs:
         run: cmake -S . -B build -A x64 -DXWE_BUILD_DX12_WINDOW_DEMO=ON
       - name: Build
         run: cmake --build build --config Release
-      - name: Upload standalone DX12 demo
+      - name: Upload DX12 demos
         uses: actions/upload-artifact@v4
         with:
-          name: fx3-dx12-window-demo-windows-x64
-          path: build/demo/xwe_dx12_window_demo.exe
+          name: fx3-dx12-demos-windows-x64
+          path: |
+            build/demo/xwe_dx12_window_demo.exe
+            build/demo/xwe_dx12_pyramid_demo.exe
           if-no-files-found: error
