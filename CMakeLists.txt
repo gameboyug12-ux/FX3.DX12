@@ -25,6 +25,7 @@ option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" 
 option(XWE_ENABLE_DEBUG_LAYER "Enable the D3D12 debug layer in Debug builds" ON)
 option(XWE_ENABLE_FSR3 "Enable optional FSR3 runtime loader support" OFF)
 option(XWE_BUILD_DEFERRED_GAME_SAMPLE "Build the starter Win32 deferred-game window" OFF)
+option(XWE_BUILD_GAME0 "Build the src/game/0 Win32 game executable" ON)
 
 if(WIN32)
     set(FX3_COMMON_DEFINITIONS UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
@@ -149,6 +150,24 @@ if(XWE_BUILD_ENGINE)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler dstorage)
 
     endif() # DXC-dependent shader engine
+
+  # Game 0 is a standalone Win32 executable and does not depend on DXC/shader compilation.
+  if(WIN32 AND XWE_BUILD_DX12_BACKEND AND XWE_BUILD_GAME0)
+    file(GLOB XWE_GAME0_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/game/0/*.cpp")
+    add_executable(xwe_game0 WIN32
+        ${XWE_GAME0_SOURCES}
+        src/dx12/DX12Renderer.cpp)
+    target_include_directories(xwe_game0 PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/game/0")
+    target_compile_definitions(xwe_game0 PRIVATE ${FX3_COMMON_DEFINITIONS})
+    target_compile_features(xwe_game0 PRIVATE cxx_std_20)
+    target_link_libraries(xwe_game0 PRIVATE d3d12 dxgi dxguid)
+    if(MSVC)
+        target_compile_options(xwe_game0 PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+  endif()
 
   if(WIN32 AND TARGET xwe_dx AND XWE_BUILD_DEFERRED_GAME_SAMPLE)
     add_executable(xwe_deferred_game WIN32 samples/deferred_game/main.cpp)
