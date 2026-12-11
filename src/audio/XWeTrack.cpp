@@ -37,24 +37,24 @@ void XWeTrack::SetMuted(bool muted) noexcept {
 }
 bool XWeTrack::IsPlaying() const noexcept { return handle_ && engine_.IsPlaying(handle_); }
 
-XWeTrackSet::XWeTrackSet(AudioEngine& engine)
-    : tracks_{XWeTrack(engine,0), XWeTrack(engine,1), XWeTrack(engine,2), XWeTrack(engine,3),
-              XWeTrack(engine,4), XWeTrack(engine,5), XWeTrack(engine,6), XWeTrack(engine,7)} {}
+XWeTrackSet::XWeTrackSet(AudioEngine& engine) {
+    for (std::uint8_t i=0; i<8; ++i) tracks_[i] = std::make_unique<XWeTrack>(engine, i);
+}
 bool XWeTrackSet::Load(const std::array<std::string,8>& files) {
     bool success = true;
     for (std::size_t i=0; i<tracks_.size(); ++i)
-        success = tracks_[i].LoadOgg(files[i]) && success;
+        success = tracks_[i]->LoadOgg(files[i]) && success;
     return success;
 }
 bool XWeTrackSet::PlayAll(bool loop) {
     bool success = true;
-    for (auto& track : tracks_) success = track.Play(loop) && success;
+    for (auto& track : tracks_) success = track->Play(loop) && success;
     return success;
 }
-void XWeTrackSet::PauseAll(bool paused) noexcept { for (auto& t:tracks_) t.Pause(paused); }
-void XWeTrackSet::StopAll() noexcept { for (auto& t:tracks_) t.Stop(); }
-void XWeTrackSet::SetTrackVolume(std::uint8_t i,float v) noexcept { if(i<8) tracks_[i].SetVolume(v); }
-void XWeTrackSet::SetTrackMuted(std::uint8_t i,bool m) noexcept { if(i<8) tracks_[i].SetMuted(m); }
-XWeTrack& XWeTrackSet::Get(std::uint8_t i) { if(i>=8) throw std::out_of_range("XWeTrack index must be 0..7"); return tracks_[i]; }
+void XWeTrackSet::PauseAll(bool paused) noexcept { for (auto& t:tracks_) t->Pause(paused); }
+void XWeTrackSet::StopAll() noexcept { for (auto& t:tracks_) t->Stop(); }
+void XWeTrackSet::SetTrackVolume(std::uint8_t i,float v) noexcept { if(i<8) tracks_[i]->SetVolume(v); }
+void XWeTrackSet::SetTrackMuted(std::uint8_t i,bool m) noexcept { if(i<8) tracks_[i]->SetMuted(m); }
+XWeTrack& XWeTrackSet::Get(std::uint8_t i) { if(i>=8) throw std::out_of_range("XWeTrack index must be 0..7"); return *tracks_[i]; }
 const XWeTrack& XWeTrackSet::Get(std::uint8_t i) const { if(i>=8) throw std::out_of_range("XWeTrack index must be 0..7"); return tracks_[i]; }
 } // namespace XWe::Audio
