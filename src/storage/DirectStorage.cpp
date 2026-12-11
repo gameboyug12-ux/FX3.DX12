@@ -1,8 +1,8 @@
 #ifdef _WIN32
 #include "XWe/Storage/DirectStorage.hpp"
 #include <d3d12.h>
-#include <algorithm>
 #include <cstring>
+#include <vector>
 
 namespace XWe::Storage {
 HRESULT DirectStorage::Initialize(ID3D12Device* device, UINT capacity, bool force_fallback) noexcept {
@@ -63,10 +63,10 @@ HRESULT DirectStorage::Enqueue(const DirectStorageRequest& request) noexcept {
     result = request.destination->Map(0, &readRange, &mapped);
     if (FAILED(result)) return result;
 
-    const auto* destDesc = request.destination->GetDesc().Dimension == D3D12_RESOURCE_DIMENSION_BUFFER
-        ? &request.destination->GetDesc() : nullptr;
-    if (!destDesc || request.destination_offset > destDesc->Width ||
-        request.byte_count > destDesc->Width - request.destination_offset) {
+    const D3D12_RESOURCE_DESC destDesc = request.destination->GetDesc();
+    if (destDesc.Dimension != D3D12_RESOURCE_DIMENSION_BUFFER ||
+        request.destination_offset > destDesc.Width ||
+        request.byte_count > destDesc.Width - request.destination_offset) {
         request.destination->Unmap(0, nullptr);
         return E_INVALIDARG;
     }
