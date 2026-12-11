@@ -390,6 +390,17 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     # Renderer-neutral gameplay services are available on every host OS.
+    # Portable asset DLL: built-in OBJ parser and optional libpng backend.
+    find_package(PNG QUIET)
+    add_library(xwe_assets SHARED src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp)
+    target_include_directories(xwe_assets PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_features(xwe_assets PUBLIC cxx_std_20)
+    target_compile_definitions(xwe_assets PRIVATE XWE_ASSETS_BUILD)
+    if(PNG_FOUND)
+        target_compile_definitions(xwe_assets PRIVATE XWE_HAS_LIBPNG)
+        target_link_libraries(xwe_assets PRIVATE PNG::PNG)
+    endif()
+
     add_library(xwe_gameplay SHARED
         src/world/WorldPartition.cpp
         src/gameplay/World.cpp
@@ -402,6 +413,7 @@ if(XWE_BUILD_ENGINE)
         src/animation/XWeHumanBiomechanics.cpp
         src/animation/XWeHumanRagdollAdapter.cpp
         src/animation/XWeNeuralNetwork.cpp
+        src/animation/XWeCharacterSimulation.cpp
         src/gameplay/MetaCatalog.cpp
         src/gameplay/ArmorMetaLoader.cpp
         src/gameplay/AmmoMetaLoader.cpp
@@ -413,6 +425,9 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_gameplay PUBLIC cxx_std_20)
     target_link_libraries(xwe_gameplay PRIVATE xwehal)
     target_link_libraries(xwe_script PRIVATE xwe_gameplay)
+    if(TARGET xwe_game0)
+        target_link_libraries(xwe_game0 PRIVATE xwe_gameplay)
+    endif()
     if(MSVC)
         target_compile_options(xwe_gameplay PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
