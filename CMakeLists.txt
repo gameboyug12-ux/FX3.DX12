@@ -82,6 +82,7 @@ if(XWE_BUILD_ENGINE)
     xwe_compile_shader(upscale_vs.hlsl VSMain vs_6_0 upscale_vs.hlsl.cso)
     xwe_compile_shader(upscale_ps.hlsl PSMain ps_6_0 upscale_ps.hlsl.cso)
     xwe_compile_shader(physics/PhysicsIntegrate.hlsl CSMain cs_6_0 physics_integrate.dxil)
+    xwe_compile_shader(occlusion/HZBReduce.hlsl CSMain cs_6_0 hzb_reduce.dxil)
 
     set(XWE_PATH_TRACE_OUTPUT "${XWE_SHADER_OUTPUT_DIR}/pathtrace.dxil")
     add_custom_command(
@@ -251,7 +252,7 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
     set_target_properties(xwe_render PROPERTIES OUTPUT_NAME xwerender PREFIX "")
     target_link_libraries(xwe_render PRIVATE xwehal)
-    add_library(xwe_resource SHARED src/rendering/Resource.cpp)
+    add_library(xwe_resource SHARED src/rendering/Resource.cpp src/rendering/ResidencyBudget.cpp)
     set_target_properties(xwe_resource PROPERTIES OUTPUT_NAME xweresource PREFIX "")
     target_include_directories(xwe_resource PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_resource PRIVATE XWE_RESOURCE_BUILD)
@@ -279,6 +280,7 @@ if(XWE_BUILD_ENGINE)
 
     # Renderer-neutral gameplay services are available on every host OS.
     add_library(xwe_gameplay SHARED
+        src/world/WorldPartition.cpp
         src/gameplay/World.cpp
         src/gameplay/PhysicsObjectRegistry.cpp
         src/gameplay/WeaponSystem.cpp
