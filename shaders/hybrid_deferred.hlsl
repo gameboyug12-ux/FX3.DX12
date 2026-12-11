@@ -15,24 +15,23 @@ struct RTFrameData {
 };
 // Packed 16-byte pixel payload: albedo RGB + material id; oct normal XY;
 // roughness, metallic; emissive RGB. Depth remains the depth attachment/SRV.
-struct GBufferPixel { float4 albedoMaterial; float2 normalOct; float2 roughMetal; float4 emissive; };
+struct GBufferPixel { float3 albedo; uint materialIndex; float2 normalOct; float roughness; float metallic; float3 emissive; float ambientOcclusion; };
 struct Payload {
     float3 radiance; float hitT; float3 normal; float3 albedo;
     float roughness; float metallic; float3 emission; uint hit; uint mode; uint seed;
 };
 RaytracingAccelerationStructure Scene : register(t0);
-Texture2D<GBufferPixel> GBuffer : register(t1);
+StructuredBuffer<GBufferPixel> GBuffer : register(t1);
 StructuredBuffer<RTMaterial> Materials : register(t2);
 StructuredBuffer<RTVertex> Vertices : register(t3);
 StructuredBuffer<uint> Indices : register(t4);
 StructuredBuffer<RTGeometryInfo> GeometryTable : register(t5);
 StructuredBuffer<RTFrameData> FrameData : register(t6);
-Texture2DArray<float4> MaterialTextures : register(t7);
-Texture2D<float4> NormalTextures : register(t8);
-Texture2D<float4> ORMTextures : register(t9);
-Texture2D<float4> EmissiveTextures : register(t10);
-Texture2D<float4> ReservedTextureSet : register(t11);
-Texture2D<float> GBufferDepth : register(t12);
+Texture2DArray<float4> BaseColorTextures : register(t7);
+Texture2DArray<float4> NormalTextures : register(t8);
+Texture2DArray<float4> ORMTextures : register(t9);
+Texture2DArray<float4> EmissiveTextures : register(t10);
+Texture2D<float> GBufferDepth : register(t11);
 RWTexture2D<float4> Output : register(u0);
 float3 DecodeOctNormal(float2 e) {
     e=e*2.0-1.0; float3 n=float3(e.x,e.y,1.0-abs(e.x)-abs(e.y));
@@ -71,12 +70,12 @@ void RayGen() {
         float3 bg=frame.backgroundColor*0.5+float3(0.15,0.24,0.36);
         Output[pixel]=float4(bg,1); return;
     }
-    GBufferPixel g=GBuffer.Load(int3(pixel,0));
-    float3 albedo=saturate(g.albedoMaterial.rgb);
-    uint materialId=(uint)round(g.albedoMaterial.a*65535.0);
+    GBufferPixel g=GBuffer[pixel.y*dimensions.x+pixel.x];
+    float3 albedo=saturate(g.albedo);
+    uint materialId=g.materialIndex;
     float3 normal=DecodeOctNormal(g.normalOct);
-    float metallic=saturate(g.roughMetal.y),ao=1.0,roughness=clamp(g.roughMetal.x,0.025,1.0);
-    float3 emissive=g.emissive.rgb;
+    float metallic=saturate(g.metallic),ao=saturate(g.ambientOcclusion),roughness=clamp(g.roughness,0.025,1.0);
+    float3 emissive=g.emissive;
     float2 uv=(float2(pixel)+0.5)/max(float2(dimensions),float2(1,1));
     float2 ndc=uv*2-1; ndc.y=-ndc.y;
     float4 worldH=mul(float4(ndc,depth,1),frame.inverseViewProjection);
