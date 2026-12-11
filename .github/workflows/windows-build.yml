@@ -2,7 +2,7 @@ name: Windows D3D12 build
 
 on:
   push:
-    branches: [main, "feature/**", "release/**", "game0-src"]
+    branches: [main, "feature/**", "release/**", "game0-src", "audit/**"]
   pull_request:
     branches: [main]
 
@@ -17,10 +17,10 @@ jobs:
       - name: Generate sample OBJ and FXTEX
         run: python tools/make_sample_assets.py
       - name: Configure
-        run: cmake -S . -B build -A x64 -DXWE_BUILD_DX12_WINDOW_DEMO=ON
+        run: >-\n          cmake -S . -B build -A x64 -DXWE_BUILD_DX12_WINDOW_DEMO=ON -DXWE_BUILD_SCRIPT_TESTS=ON -DXWE_BUILD_WORLD_TESTS=ON -DXWE_BUILD_SDK_TESTS=ON -DXWE_BUILD_ASSET_TESTS=ON -DXWE_BUILD_EUPHORIA_TESTS=ON -DXWE_BUILD_PHYSICS_TESTS=ON -DXWE_BUILD_WEAPON_TESTS=ON -DXWE_BUILD_AMMO_TESTS=ON -DXWE_BUILD_GAMEPLAY_TESTS=ON
       - name: Build
         run: cmake --build build --config Release
-      - name: Upload DX12 demos
+      - name: Run smoke tests\n        run: ctest --test-dir build -C Release --output-on-failure\n      - name: Upload DX12 demos
         uses: actions/upload-artifact@v4
         with:
           name: fx3-dx12-demos-windows-x64
