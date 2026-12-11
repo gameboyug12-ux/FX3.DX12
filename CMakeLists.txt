@@ -219,6 +219,18 @@ if(XWE_BUILD_ENGINE)
         add_test(NAME xwe_script_sdk_smoke COMMAND xwe_script_smoke)
     endif()
 
+    option(XWE_BUILD_WORLD_TESTS "Build world partition smoke test" OFF)
+    if(XWE_BUILD_WORLD_TESTS)
+        enable_testing()
+        add_executable(xwe_world_partition_smoke
+            tests/world/WorldPartitionSmoke.cpp
+            src/world/WorldPartition.cpp)
+        target_include_directories(xwe_world_partition_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_world_partition_smoke PRIVATE cxx_std_20)
+        add_test(NAME xwe_world_partition_lifecycle COMMAND xwe_world_partition_smoke)
+    endif()
+
     option(XWE_BUILD_SDK_TESTS "Build native Engine SDK smoke test" OFF)
     if(XWE_BUILD_SDK_TESTS)
         enable_testing()
