@@ -12,7 +12,7 @@ struct JointBiomechanics final { HumanBone parent=HumanBone::Root,child=HumanBon
 struct MuscleUnit final { float strength=1,activation=0,fatigue=0,tear=0; Vec3 forceDirection{}; };
 struct TissueStatus final { float integrity=1,vascularity=1,healingRate=0.001f; bool critical=false; };
 struct HumanSkeletonConfig final { float gravity=9.81f,simulationScale=1,healingMultiplier=1; bool passiveHealing=false; };
-struct TraumaResult final { float absorbed=0,remaining=0; bool fracture=false,criticalInjury=false,nerveDamage=false; };
+struct TraumaResult final { float absorbed=0,remaining=0; bool fracture=false,criticalInjury=false,nerveDamage=false; };\nstruct BonePhysicsBinding final { std::uint16_t bodyIndex=0xffff; float massScale=1.0f; bool bound=false; };\nstruct MuscleMotorOutput final { HumanJoint joint=HumanJoint::RootPelvis; Vec3 torque{}; float activation=0; bool enabled=false; };
 class XWE_WORLD_API XWeHumanBiomechanics final {
 public:
  XWeHumanBiomechanics(); void Reset(); void Configure(const HumanSkeletonConfig&);
@@ -21,13 +21,13 @@ public:
  MuscleUnit& Muscle(MuscleGroup); const MuscleUnit& Muscle(MuscleGroup)const;
  TissueStatus& Tissue(HumanBone,TissueKind); const TissueStatus& Tissue(HumanBone,TissueKind)const;
  TraumaResult ApplyTrauma(HumanBone,TissueKind,float joules,float penetration=0);
- void SetMuscleActivation(MuscleGroup,float); void SetPoseTarget(HumanBone,Vec3); void Step(float dt);
+ void SetMuscleActivation(MuscleGroup,float); void SetPoseTarget(HumanBone,Vec3); void Step(float dt);\n bool BindBoneToBody(HumanBone,std::uint16_t bodyIndex,float massScale=1.0f); void UnbindBone(HumanBone); [[nodiscard]] const BonePhysicsBinding& PhysicsBinding(HumanBone)const;\n [[nodiscard]] MuscleMotorOutput MotorOutput(HumanJoint)const; TraumaResult PropagateFracture(HumanBone,float severity);
  [[nodiscard]] float Vitality()const noexcept; [[nodiscard]] bool IsCritical()const noexcept;
 private:
  HumanSkeletonConfig config_{}; std::array<BoneNode,static_cast<std::size_t>(HumanBone::Count)> bones_{};
  std::array<JointBiomechanics,static_cast<std::size_t>(HumanJoint::Count)> joints_{};
  std::array<MuscleUnit,static_cast<std::size_t>(MuscleGroup::Count)> muscles_{};
  std::array<std::array<TissueStatus,static_cast<std::size_t>(TissueKind::Count)>,static_cast<std::size_t>(HumanBone::Count)> tissues_{};
- std::array<Vec3,static_cast<std::size_t>(HumanBone::Count)> targets_{}; float vitality_=1; bool critical_=false;
+ std::array<Vec3,static_cast<std::size_t>(HumanBone::Count)> targets_{};\n std::array<BonePhysicsBinding,static_cast<std::size_t>(HumanBone::Count)> physicsBindings_{}; float vitality_=1; bool critical_=false;
 };
 }
