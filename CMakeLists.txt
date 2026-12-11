@@ -24,6 +24,7 @@ option(XWE_BUILD_ENGINE "Build XWe native modules" ON)
 option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" ON)
 option(XWE_ENABLE_DEBUG_LAYER "Enable the D3D12 debug layer in Debug builds" ON)
 option(XWE_ENABLE_FSR3 "Enable optional FSR3 runtime loader support" OFF)
+option(XWE_BUILD_DEFERRED_GAME_SAMPLE "Build the starter Win32 deferred-game window" OFF)
 
 if(WIN32)
     set(FX3_COMMON_DEFINITIONS UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
@@ -116,6 +117,7 @@ if(XWE_BUILD_ENGINE)
         src/dx12/DX12Ctx.cpp
         src/dx12/DX12GBuffer.cpp
         src/dx12/DX12DeferredGBuffer.cpp
+        src/dx12/DX12DeferredPipeline.cpp
         src/dx12/DX12HZBBuilder.cpp
         src/dx12/DX12Materail.cpp
         src/dx12/DX12PiplineStateObject.cpp
@@ -147,6 +149,14 @@ if(XWE_BUILD_ENGINE)
     target_link_libraries(xwe_dx PRIVATE d3d12 dxgi dxguid d3dcompiler dxcompiler dstorage)
 
     endif() # DXC-dependent shader engine
+
+  if(WIN32 AND TARGET xwe_dx AND XWE_BUILD_DEFERRED_GAME_SAMPLE)
+    add_executable(xwe_deferred_game WIN32 samples/deferred_game/main.cpp)
+    target_include_directories(xwe_deferred_game PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_features(xwe_deferred_game PRIVATE cxx_std_20)
+    target_compile_definitions(xwe_deferred_game PRIVATE ${FX3_COMMON_DEFINITIONS})
+    target_link_libraries(xwe_deferred_game PRIVATE xwe_dx)
+  endif()
   endif() # Optional DX12 backend set
 
   if(WIN32 AND XWE_BUILD_DX12_BACKEND)
