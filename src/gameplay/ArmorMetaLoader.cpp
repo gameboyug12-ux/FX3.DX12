@@ -39,7 +39,7 @@ bool ArmorMetaLoader::ParseFile(const std::filesystem::path& file,std::vector<Ar
    std::smatch pm;if(!std::regex_search(body,pm,pathRe)){if(error)*error="missing "+pathKey+" in "+d.name;return false;}
    part.modelPath=pm[1].str();d.parts.push_back(std::move(part));
   }
-  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\s*=\\s*([0-9]+)\\s*>")))d.level=std::stoi(level[1]);
+  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\s*=\\s*([0-9]+)\\s*>"))){try{size_t consumed=0;d.level=std::stoi(level[1].str(),&consumed);if(consumed!=level[1].str().size()||d.level<1||d.level>6){if(error)*error="armor level must be 1..6";return false;}}catch(...){if(error)*error="invalid armor level";return false;}}
   d.vest=std::regex_search(body,std::regex("vest\\s*=\\s*true"));
   d.allAccess=std::regex_search(body,std::regex("%ac\\s*=\\s*ALL"));
   result.push_back(std::move(d));
