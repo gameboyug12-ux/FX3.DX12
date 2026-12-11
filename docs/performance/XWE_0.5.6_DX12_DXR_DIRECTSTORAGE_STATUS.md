@@ -36,3 +36,10 @@ The renderer API now exposes an explicit hybrid-deferred route:
 - CMake now emits `engine/shaders/hybrid_deferred.dxil` using DXC `lib_6_3`.
 
 The caller still owns and must populate the shader-visible descriptor heap in the exact shader register order (t0..t11 and u0), provide valid G-buffer and structured-buffer resources, and transition the output UAV into/out of UAV state. The API does not create the raster G-buffer pass, its render targets, material/geometry buffers, or scene TLAS instances. Those are the next integration layer; this commit is a pipeline/SBT/dispatch hookup, not a complete deferred renderer. Dispatch must be recorded inside an open command-list frame before submission.
+
+
+## Single structured pixel G-buffer
+
+Added `DX12DeferredGBuffer`: one structured-buffer record per pixel (48-byte CPU/HLSL layout) containing albedo, material index, octahedral normal, roughness, metallic, emissive and AO. It exposes UAV/SRV descriptors and explicit resource transitions; depth remains a separate depth texture/SRV. The hybrid deferred shader reads one `StructuredBuffer<GBufferPixel>` record indexed by dispatch pixel and defines separate texture-array slots (base color, normal, ORM, emissive).
+
+Texture-array descriptor bindings are currently a layout contract; texture-layer metadata/sampling and the raster material pass that populates the structured UAV are not implemented yet. The legacy multi-RT `DX12GBuffer` remains available.
