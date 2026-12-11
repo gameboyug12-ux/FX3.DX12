@@ -46,4 +46,4 @@ scene.UpdateStreaming(playerWorldX, playerWorldZ);
 - Resolver/release callbacks are integration seams for the existing `.meta` catalog and renderer. GPU resource operations should be marshalled to the render thread.
 - World X/Z converts to chunk coordinates using `chunkSize`; load radius is rounded up to whole chunks and unload radius supplies hysteresis.
 - `RequestChunk` and `ReleaseChunk` support explicit requests.
-- Current parser is intentionally dependency-free and accepts double-quoted attributes and flat `<Chunk ...>` / `<Asset ...>` tags; it is not a general XML DOM parser.
+- Parser is intentionally dependency-free and accepts double-quoted attributes, inline `<Chunk>...</Chunk>` blocks, and `<Object>` / legacy `<Asset>` tags; it is not a general XML DOM parser.
