@@ -1,27 +1,39 @@
-# XWe 0.5.6 — Large World / Arc B580 performance target
+# XWe 0.5.6 — Large World / Arc B580 target
 
-This branch adds public configuration headers for the proposed game target:
+Design target (not a measured guarantee):
+- Extent: 100 km x 150 km = 15,000 km².
+- Logical partition: 1 km cells, 100 x 150 = 15,000 cells.
+- Origin-rebase threshold 10 km; snap 1 km.
+- Arc B580 target: 12 GB class, 1440p output, FSR3 Quality, RT Medium,
+  native frame-time goal 33.3 ms (30 FPS), optional generated presentation goal near 60.
+- Application accounting budget configured at 10.5 GiB; not a guarantee of OS/driver allocation.
 
-- World extent: 100,000 m × 150,000 m (15,000 km²).
-- 1 km partition cells: 100 × 150 = 15,000 logical cells.
-- Origin-rebase threshold: 10 km from local origin (configurable).
-- Streaming radius: 3 chunks; prefetch radius: 5 chunks (configurable).
-- Arc B580 profile: 1440p output, FSR 3 Quality target, RT Medium, HZB occlusion,
-  mesh/HLOD and instancing enabled, 30 FPS native frame-time target (33.33 ms).
-- Frame Generation goal: optional, target ~60 displayed FPS from stable ~30 FPS base;
-  generated and native FPS must be reported separately.
-- Application-managed VRAM budget target: 10.5 GiB of 12 GiB capacity.
+## Implemented in this branch
+- Config data headers: LargeWorldConfig, ArcB580_1440pHigh, VisibilityConfig.
+- WorldOrigin: double-precision absolute position and camera-triggered snapped rebasing.
+- WorldPartition: worker-thread request queue and chunk lifecycle callbacks.
+- DX12HZBBuilder: creates a mipmapped R32_FLOAT pyramid and dispatches a conservative
+  max-depth reduction (normal Z) / min-depth reduction (reverse Z) compute shader.
+- ResidencyBudget: CPU-side resource byte accounting, priority/LRU eviction callbacks.
+- Optional WorldPartition lifecycle smoke test target.
+- HZB compute shader is compiled into the DXC shader target.
 
-Headers:
-- `XWe/World/LargeWorldConfig.hpp`
-- `XWe/Rendering/Profiles/ArcB580_1440pHigh.hpp`
-- `XWe/Rendering/VisibilityConfig.hpp`
+## Still requires integration/validation
+- WorldPartition callbacks are supplied by game/asset system: serialization, actual async
+  asset IO, GPU upload scheduling, chunk dependency graph, and persistence are not built-in.
+- HZBBuilder produces the depth pyramid. Per-object projected-bounds occlusion tests,
+  indirect argument compaction, renderer integration, temporal hysteresis, and false-positive
+  validation still need to be wired into a scene renderer.
+- ResidencyBudget is a policy/accounting layer. It does not itself call D3D12 residency
+  APIs, create tiled resources, or manage virtual-texture page tables.
+- FSR3Loader validates and loads the required DLL exports. The repo currently lacks AMD
+  FidelityFX FSR3 SDK headers/runtime ABI integration and resource/motion-vector dispatch
+  wiring, so it is not an executable FSR3 upscaler/Frame Generation implementation.
+  The SDK/runtime must be supplied and integrated before advertising FSR3/FG as working.
+- RT Medium needs scene-dependent quality knobs and GPU profiling.
+- 30 native / ~60 generated FPS is an engineering target, not a B580 benchmark result.
 
-## Important implementation status
-
-These are engine-facing configuration/data contracts, not a claim that the full
-runtime systems are already implemented. This commit does not add an HZB compute
-pass, world-partition asset streamer, FSR SDK integration, AMD Frame Generation
-runtime, virtual-texture residency manager, or Arc B580 benchmark. The existing
-FSR3 loader remains optional and requires the corresponding runtime/SDK setup.
-Performance targets must be validated with profiling in representative scenes.
+Build/test:
+- Configure with DXC available and XWE_BUILD_DX12_BACKEND=ON for the DX12 engine.
+- Set XWE_BUILD_WORLD_TESTS=ON to build the partition smoke test.
+- Run on Windows with MSVC/Windows SDK; no CI/build result is asserted by this change.
