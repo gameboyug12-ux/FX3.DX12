@@ -398,6 +398,7 @@ if(XWE_BUILD_ENGINE)
         src/gameplay/AmmoSystem.cpp
         src/gameplay/BodyArmor.cpp
         src/animation/XWeEuphoriaController.cpp
+        src/animation/XWeActiveRagdoll.cpp
         src/gameplay/MetaCatalog.cpp
         src/gameplay/ArmorMetaLoader.cpp
         src/gameplay/AmmoMetaLoader.cpp
