@@ -436,10 +436,14 @@ if(XWE_BUILD_ENGINE)
         target_compile_definitions(xwe_assets PRIVATE XWE_HAS_LIBPNG)
         target_link_libraries(xwe_assets PRIVATE PNG::PNG)
         if(WIN32)
+            # Copy transitive runtime DLLs (libpng and zlib) next to xwe_assets.
+            # TARGET_RUNTIME_DLLS is available in CMake 3.21+ (project minimum is 3.24).
             add_custom_command(TARGET xwe_assets POST_BUILD
-                COMMAND "${CMAKE_COMMAND}" -E copy $<TARGET_RUNTIME_DLLS:xwe_assets> $<TARGET_FILE_DIR:xwe_assets>
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                        $<TARGET_RUNTIME_DLLS:xwe_assets> "$<TARGET_FILE_DIR:xwe_assets>"
                 COMMAND_EXPAND_LISTS
-                COMMENT "Copying libpng runtime DLL dependencies beside xwe_assets")
+                COMMENT "Deploying libpng runtime DLLs beside xwe_assets"
+                VERBATIM)
         endif()
     endif()
 
@@ -478,6 +482,17 @@ if(XWE_BUILD_ENGINE)
     target_link_libraries(xwe_script PRIVATE xwe_gameplay)
     if(TARGET xwe_game0)
         target_link_libraries(xwe_game0 PRIVATE xwe_gameplay)
+        if(TARGET xwe_assets)
+            target_link_libraries(xwe_game0 PRIVATE xwe_assets)
+            if(WIN32 AND PNG_FOUND)
+                add_custom_command(TARGET xwe_game0 POST_BUILD
+                    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                            $<TARGET_RUNTIME_DLLS:xwe_game0> "$<TARGET_FILE_DIR:xwe_game0>"
+                    COMMAND_EXPAND_LISTS
+                    COMMENT "Deploying game runtime DLLs including libpng/zlib"
+                    VERBATIM)
+            endif()
+        endif()
     endif()
     if(TARGET xwe_game0)
         target_link_libraries(xwe_game0 PRIVATE xwe_gameplay)
