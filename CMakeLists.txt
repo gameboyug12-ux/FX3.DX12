@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(FX3DX12 VERSION 0.5.5 DESCRIPTION "FX3.DX12 modular engine special systems branch" LANGUAGES CXX)
+project(FX3DX12 VERSION 0.5.6 DESCRIPTION "FX3.DX12 modular engine special systems branch" LANGUAGES CXX)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Only 64-bit builds are supported.")
