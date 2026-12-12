@@ -23,7 +23,7 @@ class TextureEditor(QDialog):
         super().__init__(parent); self.setWindowTitle("FX3 Texture Editor — PNG"); self.resize(1050,760)
         self.image=QImage(); self.path=None; self.color=QColor("#ff3b30"); self.mode="paint"; self.last=None
         root=QVBoxLayout(self); bar=QHBoxLayout()
-        for label,fn in [("Open PNG",self.open_image),("New",self.new_image),("Color",self.choose_color),("Rotate 90°",self.rotate),("Flip H",self.flip_h),("Flip V",self.flip_v),("Resize",self.resize_image),("Save",self.save_image),("Save As",self.save_as)]:
+        for label,fn in [("Open PNG",self.open_image),("New",self.new_image),("Color",self.choose_color),("Rotate 90°",self.rotate),("Flip H",self.flip_h),("Flip V",self.flip_v),("Resize",self.resize_image),("Save",self.save_image),("Save As",self.save_as),("OpenGL View",self.show_gl_view)]:
             b=QPushButton(label);b.clicked.connect(fn);bar.addWidget(b)
         root.addLayout(bar)
         tools=QHBoxLayout();self.tool=QComboBox();self.tool.addItems(["Brush","Eraser"]);self.tool.currentTextChanged.connect(lambda t:setattr(self,"mode","erase" if t=="Eraser" else "paint"));tools.addWidget(QLabel("Tool"));tools.addWidget(self.tool)
