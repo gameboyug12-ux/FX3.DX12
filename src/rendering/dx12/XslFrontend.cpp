@@ -8,15 +8,35 @@ ParseResult parseXsl(std::string_view src,Stage expected,std::string_view entry)
  ParseResult r; r.normalized=std::string(src);
  auto stripDirective=[&](std::string_view key,std::string_view wanted)->bool{
   const std::string needle="@"+std::string(key)+"(";
-  size_t p=0;
-  while((p=r.normalized.find(needle,p))!=std::string::npos){
-   auto end=r.normalized.find(')',p+needle.size());
-   if(end==std::string::npos){error(r,1,1,"unterminated "+needle+" directive");return false;}
-   auto value=r.normalized.substr(p+needle.size(),end-(p+needle.size()));
-   if(value!=wanted){error(r,1,1,"directive "+needle+" value '"+value+"' does not match requested stage/entry");return false;}
-   r.normalized.replace(p,end-p+1,std::string(value.size()+needle.size()+1,' '));
-   p+=value.size()+needle.size()+1;
-  }return true;
+  // Directives are syntax, not text: ignore occurrences inside comments and
+  // quoted literals so examples/documentation cannot affect compilation.
+  size_t i=0;
+  while(i<r.normalized.size()){
+   if(i+1<r.normalized.size()&&r.normalized[i]=='/'&&r.normalized[i+1]=='/'){
+    i+=2;while(i<r.normalized.size()&&r.normalized[i]!='\\n')++i;continue;
+   }
+   if(i+1<r.normalized.size()&&r.normalized[i]=='/'&&r.normalized[i+1]=='*'){
+    auto close=r.normalized.find("*/",i+2);
+    if(close==std::string::npos){error(r,1,1,"unterminated block comment");return false;}
+    i=close+2;continue;
+   }
+   if(r.normalized[i]=='"'||r.normalized[i]=='\\''){
+    char quote=r.normalized[i++];while(i<r.normalized.size()){
+     if(r.normalized[i]=='\\\\'){i=std::min(i+2,r.normalized.size());continue;}
+     if(r.normalized[i++]==quote)break;
+    }continue;
+   }
+   if(r.normalized.compare(i,needle.size(),needle)==0){
+    auto end=r.normalized.find(')',i+needle.size());
+    if(end==std::string::npos){error(r,1,1,"unterminated "+needle+" directive");return false;}
+    auto value=r.normalized.substr(i+needle.size(),end-(i+needle.size()));
+    if(value!=wanted){error(r,1,1,"directive "+needle+" value '"+value+"' does not match requested stage/entry");return false;}
+    std::fill(r.normalized.begin()+static_cast<std::ptrdiff_t>(i),r.normalized.begin()+static_cast<std::ptrdiff_t>(end+1),' ');
+    i=end+1;continue;
+   }
+   ++i;
+  }
+  return true;
  };
  const char* stageName=expected==Stage::Vertex?"vertex":expected==Stage::Pixel?"pixel":"compute";
  if(!stripDirective("stage",stageName)||!stripDirective("entry",entry))return r;
