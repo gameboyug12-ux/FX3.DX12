@@ -860,6 +860,6 @@ foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 
 endforeach()
 
 # Rendering ABI v3 and portable shader transpiler foundation.
-add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp)
+add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp src/rendering/dx12/XslFrontend.cpp)
 target_include_directories(xwe_render_abi3 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_render_abi3 PUBLIC cxx_std_20)
