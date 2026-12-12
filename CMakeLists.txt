@@ -91,6 +91,10 @@ if(FX3_BUILD_RENDERER)
 endif()
 
 # Platform-neutral ABI v2 contract and thin backend facade.
+add_library(xwe_ui_abi STATIC src/rendering/UIRenderABI.cpp)
+target_include_directories(xwe_ui_abi PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_compile_features(xwe_ui_abi PUBLIC cxx_std_20)
+
 add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)
 target_include_directories(xwe_rhi_abi2 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_rhi_abi2 PUBLIC cxx_std_20)
