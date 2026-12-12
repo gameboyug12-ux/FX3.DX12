@@ -49,7 +49,7 @@ ParseResult parseXsl(std::string_view src,Stage expected,std::string_view entry)
   char c=r.normalized[i];
   if(std::isspace((unsigned char)c)){advance(c);++i;continue;}
   unsigned sl=line,sc=col;
-    i+=2;while(i<r.normalized.size()&&r.normalized[i]!='\n')++i;continue;
+  if(c=='/'&&i+1<r.normalized.size()&&r.normalized[i+1]=='/'){while(i<r.normalized.size()&&r.normalized[i]!='\n'){advance(r.normalized[i++]);}continue;}
   if(c=='/'&&i+1<r.normalized.size()&&r.normalized[i+1]=='*'){advance(c);advance(r.normalized[i+1]);i+=2;bool closed=false;while(i<r.normalized.size()){if(r.normalized[i]=='*'&&i+1<r.normalized.size()&&r.normalized[i+1]=='/'){advance('*');advance('/');i+=2;closed=true;break;}advance(r.normalized[i++]);}if(!closed){error(r,sl,sc,"unterminated block comment");return r;}continue;}
   Token t; t.line=sl;t.column=sc;
   if(std::isalpha((unsigned char)c)||c=='_'){t.kind=TokenKind::Identifier;while(i<r.normalized.size()&&(std::isalnum((unsigned char)r.normalized[i])||r.normalized[i]=='_')){t.text+=r.normalized[i];advance(r.normalized[i++]);}}
