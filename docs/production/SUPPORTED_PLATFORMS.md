@@ -37,4 +37,4 @@ For each release, record:
 - Qt version if used
 - test outcome and known driver-specific issues
 
-Linux, macOS, ARM64 and console platforms are not declared supported by this documentation.
+Linux, macOS and ARM64 are not declared supported by this documentation. Xbox Series X|S and PlayStation 5 are **planned ports only**; see [Console Portability](CONSOLE_PORTABILITY.md). No console SDK builds, devkit tests or certification have been completed, and they must not be advertised as supported.
