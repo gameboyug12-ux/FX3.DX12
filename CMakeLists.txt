@@ -387,7 +387,7 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_worldstream PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
-    option(XWE_BUILD_AUDIO "Build XWe Win32 audio module" ON))
+    option(XWE_BUILD_AUDIO "Build XWe Win32 audio module" ON)
     if(XWE_BUILD_AUDIO)
     # Renderer-independent audio mixer and platform output.
     find_package(Vorbis QUIET)
