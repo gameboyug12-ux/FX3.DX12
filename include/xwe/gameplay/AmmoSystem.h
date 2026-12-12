@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 namespace xwe::gameplay {
 enum class AmmoQuality : std::uint8_t { Q1_Training=1,Q2_Standard,Q3_Improved,Q4_Premium,Q5_Specialist,Q6_Prototype };
 struct AmmoDefinition { std::string typeId; AmmoQuality quality{AmmoQuality::Q2_Standard}; float damageMultiplier{1}, penetrationMultiplier{1}, velocityMultiplier{1}, priceMultiplier{1}; };
