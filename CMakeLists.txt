@@ -432,7 +432,7 @@ if(XWE_BUILD_ENGINE)
     # Renderer-neutral gameplay services are available on every host OS.
     # Portable asset DLL: built-in OBJ parser and optional libpng backend.
     find_package(PNG QUIET)
-    add_library(xwe_assets SHARED src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp)
+    add_library(xwe_assets SHARED src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp src/assets/XWTX.cpp)
     target_include_directories(xwe_assets PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_features(xwe_assets PUBLIC cxx_std_20)
     target_compile_definitions(xwe_assets PRIVATE XWE_ASSETS_BUILD)
@@ -449,6 +449,16 @@ if(XWE_BUILD_ENGINE)
                 COMMENT "Deploying libpng runtime DLLs beside xwe_assets"
                 VERBATIM)
         endif()
+    endif()
+
+    option(XWE_BUILD_PNG_TO_XWTX "Build PNG-to-native-XWTX converter" ON)
+    if(XWE_BUILD_PNG_TO_XWTX AND PNG_FOUND)
+        add_executable(png_to_xwtx tools/png_to_xwtx.cpp)
+        target_include_directories(png_to_xwtx PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(png_to_xwtx PRIVATE cxx_std_20)
+        target_link_libraries(png_to_xwtx PRIVATE xwe_assets PNG::PNG)
+    elseif(XWE_BUILD_PNG_TO_XWTX)
+        message(WARNING "png_to_xwtx disabled: libpng was not found.")
     endif()
 
     option(XWE_BUILD_ASSET_TESTS "Build OBJ triangle-soup loader smoke test" OFF)
