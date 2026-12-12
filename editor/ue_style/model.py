@@ -5,6 +5,7 @@ import json
 import math
 import pathlib
 import uuid
+import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
@@ -75,6 +76,43 @@ class SceneObject:
             scale=data.get("scale", [1, 1, 1]), mesh=str(data.get("mesh", "")),
             material=dict(data.get("material") or {}), components=components
         )
+
+
+def _write_value(parent: ET.Element, tag: str, value: Any):
+    """Encode JSON-like values as typed XML nodes without losing nested properties."""
+    node = ET.SubElement(parent, tag)
+    if value is None:
+        node.set("type", "null")
+    elif isinstance(value, bool):
+        node.set("type", "bool"); node.text = "true" if value else "false"
+    elif isinstance(value, int):
+        node.set("type", "int"); node.text = str(value)
+    elif isinstance(value, float):
+        node.set("type", "float"); node.text = repr(value)
+    elif isinstance(value, str):
+        node.set("type", "str"); node.text = value
+    elif isinstance(value, dict):
+        node.set("type", "map")
+        for key, item in value.items():
+            entry = _write_value(node, "Entry", item); entry.set("key", str(key))
+    elif isinstance(value, (list, tuple)):
+        node.set("type", "list")
+        for item in value: _write_value(node, "Item", item)
+    else:
+        raise TypeError(f"Unsupported scene XML value: {type(value).__name__}")
+    return node
+
+
+def _read_value(node: ET.Element):
+    kind, text = node.get("type", "map"), node.text or ""
+    if kind == "null": return None
+    if kind == "bool": return text.strip().lower() == "true"
+    if kind == "int": return int(text)
+    if kind == "float": return float(text)
+    if kind == "str": return text
+    if kind == "map": return {child.get("key", ""): _read_value(child) for child in node.findall("Entry")}
+    if kind == "list": return [_read_value(child) for child in node.findall("Item")]
+    raise ValueError(f"Unknown XML value type: {kind}")
 
 
 class SceneDocument:
@@ -160,7 +198,30 @@ class SceneDocument:
         if target.suffix.lower() == ".fx3scene":
             payload["format"] = LEGACY_SCENE_FORMAT
             payload["objects"] = payload.pop("world")["objects"]
-        temp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            temp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        else:
+            root = ET.Element(SCENE_FORMAT, {"version": str(SCENE_VERSION),
+                                             "engineVersion": str(self.metadata.get("engine_version", ""))})
+            _write_value(root, "Metadata", self.metadata)
+            world = ET.SubElement(root, "World")
+            actors = ET.SubElement(world, "Actors")
+            for obj in self.objects:
+                actor = ET.SubElement(actors, "Actor", {
+                    "id": obj.id, "name": obj.name, "type": obj.kind,
+                    "parentId": obj.parent_id or "", "visible": str(obj.visible).lower(),
+                    "locked": str(obj.locked).lower()})
+                transform = ET.SubElement(actor, "Transform")
+                for label, vector in (("Position", obj.position), ("Rotation", obj.rotation), ("Scale", obj.scale)):
+                    ET.SubElement(transform, label, {"x": str(vector[0]), "y": str(vector[1]), "z": str(vector[2])})
+                ET.SubElement(actor, "Mesh", {"src": obj.mesh})
+                _write_value(actor, "Material", obj.material)
+                components = ET.SubElement(actor, "Components")
+                for component in obj.components:
+                    node = ET.SubElement(components, "Component", {
+                        "kind": component.kind, "enabled": str(component.enabled).lower()})
+                    _write_value(node, "Properties", component.properties)
+            ET.indent(root, space="  ")
+            temp.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True))
         temp.replace(target)
         self.path = target
         self.metadata["name"] = target.stem
@@ -168,20 +229,58 @@ class SceneDocument:
 
     def load(self, filename: str | pathlib.Path):
         target = pathlib.Path(filename)
-        payload = json.loads(target.read_text(encoding="utf-8"))
-        scene_format = payload.get("format")
-        if scene_format not in (SCENE_FORMAT, LEGACY_SCENE_FORMAT):
-            raise ValueError("Not an XWE world scene or legacy FX3 scene")
-        if scene_format == SCENE_FORMAT:
-            world = payload.get("world")
-            if not isinstance(world, dict):
-                raise ValueError("XWEWorldScene is missing its world object")
-            object_data = world.get("objects", [])
+        raw = target.read_text(encoding="utf-8")
+        if raw.lstrip().startswith("<"):
+            root = ET.fromstring(raw)
+            if root.tag != SCENE_FORMAT:
+                raise ValueError("Not an XWEWorldScene XML document")
+            if int(root.get("version", 0)) != SCENE_VERSION:
+                raise ValueError("Unsupported XWEWorldScene version")
+            metadata_node = root.find("Metadata")
+            metadata = _read_value(metadata_node) if metadata_node is not None else {"name": target.stem}
+            world = root.find("World/Actors")
+            if world is None:
+                raise ValueError("XWEWorldScene is missing World/Actors")
+            candidate = []
+            for actor in world.findall("Actor"):
+                transform = actor.find("Transform")
+                def vector(label, default):
+                    node = transform.find(label) if transform is not None else None
+                    if node is None: return default
+                    return [float(node.get(axis, default[i])) for i, axis in enumerate(("x", "y", "z"))]
+                mesh_node = actor.find("Mesh")
+                material_node = actor.find("Material")
+                material = _read_value(material_node) if material_node is not None else {}
+                components = []
+                for node in actor.findall("Components/Component"):
+                    props = node.find("Properties")
+                    components.append(Component(node.get("kind", "Unknown"),
+                                               node.get("enabled", "true").lower() == "true",
+                                               _read_value(props) if props is not None else {}))
+                candidate.append(SceneObject(
+                    id=actor.get("id") or str(uuid.uuid4()), name=actor.get("name", "Actor"),
+                    kind=actor.get("type", "StaticMesh"), parent_id=actor.get("parentId") or None,
+                    visible=actor.get("visible", "true").lower() == "true",
+                    locked=actor.get("locked", "false").lower() == "true",
+                    position=vector("Position", [0, 0, 0]), rotation=vector("Rotation", [0, 0, 0]),
+                    scale=vector("Scale", [1, 1, 1]), mesh=mesh_node.get("src", mesh_node.text or "") if mesh_node is not None else "",
+                    material=material, components=components))
         else:
-            object_data = payload.get("objects", [])
-        if int(payload.get("version", 0)) != SCENE_VERSION:
-            raise ValueError("Unsupported FX3 scene version")
-        candidate = [SceneObject.from_dict(x) for x in object_data]
+            payload = json.loads(raw)
+            scene_format = payload.get("format")
+            if scene_format not in (SCENE_FORMAT, LEGACY_SCENE_FORMAT):
+                raise ValueError("Not an XWE world scene or legacy FX3 scene")
+            if int(payload.get("version", 0)) != SCENE_VERSION:
+                raise ValueError("Unsupported scene version")
+            if scene_format == SCENE_FORMAT:
+                world_data = payload.get("world")
+                if not isinstance(world_data, dict):
+                    raise ValueError("XWEWorldScene is missing its world object")
+                object_data = world_data.get("objects", [])
+            else:
+                object_data = payload.get("objects", [])
+            metadata = dict(payload.get("metadata") or {"name": target.stem})
+            candidate = [SceneObject.from_dict(x) for x in object_data]
         old = self.objects
         self.objects = candidate
         try:
@@ -189,10 +288,9 @@ class SceneDocument:
         except Exception:
             self.objects = old
             raise
-        self.metadata = dict(payload.get("metadata") or {"name": target.stem})
+        self.metadata = dict(metadata or {"name": target.stem})
         self.path = target
         self.dirty = False
-
 
 class Command:
     """Minimal undo/redo command interface."""
