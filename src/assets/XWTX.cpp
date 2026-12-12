@@ -5,8 +5,8 @@
 #include <filesystem>
 namespace XWe::Assets { namespace {
 constexpr std::array<unsigned char,8> Magic={'X','W','T','X','0','0','0','1'};
-constexpr std::std::uint16_t Version=1, FormatRGBA8=1;
-constexpr std::std::uint64_t MaxPayload=512ull*1024ull*1024ull;
+constexpr std::uint16_t Version=1, FormatRGBA8=1;
+constexpr std::uint64_t MaxPayload=512ull*1024ull*1024ull;
 void P16(std::ostream&s,std::uint16_t v){unsigned char b[2]={(unsigned char)v,(unsigned char)(v>>8)};s.write((char*)b,2);}
 void P32(std::ostream&s,std::uint32_t v){unsigned char b[4]={(unsigned char)v,(unsigned char)(v>>8),(unsigned char)(v>>16),(unsigned char)(v>>24)};s.write((char*)b,4);}
 void P64(std::ostream&s,std::uint64_t v){for(int i=0;i<8;i++){unsigned char b=(unsigned char)(v>>(8*i));s.write((char*)&b,1);}}
