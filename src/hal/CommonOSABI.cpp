@@ -2,6 +2,10 @@
 #include "XWe/HAL.h"
 #include <new>
 #include <cstring>
+#include <cstdlib>
+#if defined(_WIN32)
+# include <malloc.h>
+#endif
 #if defined(_WIN32)
 # include <windows.h>
 #else
