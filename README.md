@@ -156,3 +156,10 @@ These changes are committed on `release/0.5.7_s`. Windows CMake/DXC compilation 
 ## Production readiness
 
 The branch is currently documented as **experimental / pre-production**, not production-ready. See the [production readiness documentation](docs/production/README.md) for the subsystem evidence matrix, release gates, build/platform support, testing, performance, security, API stability and known limitations.
+
+
+## Incremental production-hardening work
+
+- `hybrid_deferred.hlsl` now compiles with the `lib_6_5` DXIL profile in CMake, matching its `GeometryIndex()` use. This resolves the previously identified profile mismatch at the configuration level; DXC validation and runtime DXR capability qualification remain pending.
+- The optional asset smoke test now exercises XWTX v1 save/load round-trip and truncated-header rejection (including verifying output reset on failure), alongside the OBJ loader check. Enable with `-DXWE_BUILD_ASSET_TESTS=ON`; run via CTest.
+- See [`docs/production/PRODUCTION_READINESS.md`](docs/production/PRODUCTION_READINESS.md) for the revised evidence matrix.
