@@ -198,7 +198,7 @@ class SceneDocument:
         if target.suffix.lower() == ".fx3scene":
             payload["format"] = LEGACY_SCENE_FORMAT
             payload["objects"] = payload.pop("world")["objects"]
-            temp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+            temp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         else:
             root = ET.Element(SCENE_FORMAT, {"version": str(SCENE_VERSION),
                                              "engineVersion": str(self.metadata.get("engine_version", ""))})
