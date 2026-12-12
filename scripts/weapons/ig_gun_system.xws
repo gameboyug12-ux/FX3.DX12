@@ -1,0 +1,18 @@
+// XWS - IG (in-game) firearm system sample.
+// Illustrates lifecycle/state bindings; not a standalone ballistic implementation.
+
+let weaponId = "ig_rifle_mk1";
+let fireMode = "semi";
+let ammoInMag = 30;
+let reserveAmmo = 90;
+let reloadSeconds = 2.1;
+let shotCooldown = 0.12;
+
+native Weapon.Register(weaponId);
+native Weapon.SetFireMode(weaponId, fireMode);
+native Weapon.SetAmmo(weaponId, ammoInMag, reserveAmmo);
+native Weapon.SetTiming(weaponId, shotCooldown, reloadSeconds);
+native Weapon.BindInput(weaponId, "primary_fire", "Fire");
+native Weapon.BindInput(weaponId, "reload", "Reload");
+native Weapon.BindInput(weaponId, "aim", "Aim");
+native Weapon.Enable(weaponId);

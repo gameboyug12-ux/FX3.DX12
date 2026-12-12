@@ -1,0 +1,11 @@
+// XWS - XWe Script
+// Engine-side code registers these native functions before script execution.
+
+let mission = "Operation Blackout";
+let enemyCount = 12;
+let isNight = true;
+
+native Engine.Log(mission);
+native Mission.SetEnemyCount(enemyCount);
+native World.SetNightMode(isNight);
+native Mission.Start();

@@ -1,0 +1,100 @@
+{
+  "name": "fx3-project-tools",
+  "displayName": "FX3 Project Tools",
+  "description": "FX3 Engine 0.5.3 project tools, scene Object Editor, syntax highlighting and validation.",
+  "version": "0.2.0",
+  "publisher": "fx3-engine",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:*.fx3proj",
+    "workspaceContains:*.fx3scene",
+    "workspaceContains:*.fx3mat",
+    "onCustomEditor:fx3.objectEditor"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "fx3-json",
+        "aliases": [
+          "FX3 JSON",
+          "fx3"
+        ],
+        "extensions": [
+          ".fx3proj",
+          ".fx3scene",
+          ".fx3mat"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "fx3-json",
+        "scopeName": "source.json.fx3",
+        "path": "./syntaxes/fx3-json.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "fx3.validateAsset",
+        "title": "FX3: Validate Current Asset"
+      },
+      {
+        "command": "fx3.showProjectInfo",
+        "title": "FX3: Show Project Info"
+      },
+      {
+        "command": "fx3.openObjectEditor",
+        "title": "FX3: Open Scene in Object Editor"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "fx3.validateAsset",
+          "when": "resourceExtname == .fx3proj || resourceExtname == .fx3scene || resourceExtname == .fx3mat",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "fx3.openObjectEditor",
+          "when": "resourceExtname == .fx3scene",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "FX3",
+      "properties": {
+        "fx3.validateOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Validate FX3 JSON assets when saved."
+        }
+      }
+    },
+    "customEditors": [
+      {
+        "viewType": "fx3.objectEditor",
+        "displayName": "FX3 Object Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.fx3scene"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {},
+  "devDependencies": {}
+}

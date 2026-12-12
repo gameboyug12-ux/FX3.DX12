@@ -1,0 +1,1 @@
+"""XWE editor package."""

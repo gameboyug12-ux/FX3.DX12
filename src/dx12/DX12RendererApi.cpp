@@ -24,9 +24,34 @@ HRESULT DX12RendererApi::ApplyRendererState() noexcept {
     return state_.Apply(context_.CommandList());
 }
 HRESULT DX12RendererApi::InitializeRaytracing() noexcept {
-    return raytracing_.Initialize(context_.Device());
+    HRESULT hr=raytracing_.Initialize(context_.Device());
+    if(FAILED(hr)) return hr;
+    return context_.QueryRaytracingCommandList();
 }
 HRESULT DX12RendererApi::CreateRaytracingPipeline(const std::wstring& path) noexcept {
     return raytracing_.CreatePipeline(path);
 }
+
+HRESULT DX12RendererApi::CreateHybridDeferredRaytracingPipeline(const std::wstring& path) noexcept {
+    return raytracing_.CreatePipeline(path, DX12RaytracingApi::HybridGBufferSrvDescriptorCount);
+}
+HRESULT DX12RendererApi::CreateRaytracingShaderBindingTable(const wchar_t* raygen,
+    const wchar_t* miss, const wchar_t* hit_group) noexcept {
+    if(!raytracing_.IsPipelineReady() || !raytracing_.PipelineProperties()) return E_UNEXPECTED;
+    return raytracing_sbt_.Create(context_.Device(),raytracing_.PipelineProperties(),
+        raygen,miss,hit_group);
+}
+HRESULT DX12RendererApi::DispatchRaytracing(ID3D12DescriptorHeap* heap,
+    D3D12_GPU_DESCRIPTOR_HANDLE scene_srv_table,D3D12_GPU_DESCRIPTOR_HANDLE output_uav_table,
+    UINT width,UINT height,UINT depth) noexcept {
+    if(!raytracing_.IsPipelineReady() || !raytracing_sbt_.Resource()) return E_UNEXPECTED;
+    HRESULT hr=context_.QueryRaytracingCommandList();
+    if(FAILED(hr)) return hr;
+    auto* list=context_.RaytracingCommandList();
+    if(!list) return E_NOINTERFACE;
+    return raytracing_dispatch_.Dispatch(list,raytracing_.Pipeline(),
+        raytracing_.GlobalRootSignature(),heap,scene_srv_table,output_uav_table,
+        raytracing_sbt_.DispatchDescription(width,height,depth));
+}
+
 }

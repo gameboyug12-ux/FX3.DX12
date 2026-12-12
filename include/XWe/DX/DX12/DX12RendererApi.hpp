@@ -3,6 +3,8 @@
 #include "DX12RendererStateObject.hpp"
 #include "DX12PiplineStateObject.hpp"
 #include "DX12RaytracingApi.hpp"
+#include "DX12ShaderBindingTable.hpp"
+#include "DX12RaytracingDispatch.hpp"
 #include <filesystem>
 #include <string>
 
@@ -18,6 +20,12 @@ public:
     HRESULT ApplyRendererState() noexcept;
     HRESULT InitializeRaytracing() noexcept;
     HRESULT CreateRaytracingPipeline(const std::wstring& dxil_library_path) noexcept;
+    HRESULT CreateHybridDeferredRaytracingPipeline(const std::wstring& dxil_library_path) noexcept;
+    HRESULT CreateRaytracingShaderBindingTable(const wchar_t* ray_generation = L"RayGen",
+        const wchar_t* miss = L"Miss", const wchar_t* hit_group = L"TriangleHitGroup") noexcept;
+    HRESULT DispatchRaytracing(ID3D12DescriptorHeap* shader_visible_heap,
+        D3D12_GPU_DESCRIPTOR_HANDLE scene_srv_table, D3D12_GPU_DESCRIPTOR_HANDLE output_uav_table,
+        UINT width, UINT height, UINT depth = 1) noexcept;
     DX12Ctx& Context() noexcept { return context_; }
     const DX12Ctx& Context() const noexcept { return context_; }
     DX12RendererStateObject& State() noexcept { return state_; }
@@ -32,5 +40,7 @@ private:
     DX12PiplineStateObject compute_pipeline_;
     DX12PiplineStateObject stream_pipeline_;
     DX12RaytracingApi raytracing_;
+    DX12ShaderBindingTable raytracing_sbt_;
+    DX12RaytracingDispatch raytracing_dispatch_;
 };
 }

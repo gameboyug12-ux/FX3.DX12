@@ -2,21 +2,53 @@ name: Windows D3D12 build
 
 on:
   push:
-    branches: [main, "feature/**", "release/**"]
+    branches: [main, "feature/**", "release/**", "game0-src"]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+      - name: Download and verify pinned DXC
+        shell: pwsh
+        run: |
+          $archive = "$env:RUNNER_TEMP\dxc.zip"
+          $destination = "$env:RUNNER_TEMP\dxc"
+          Invoke-WebRequest -Uri "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/dxc_2026_11_26.zip" -OutFile $archive
+          $expected = "c3a3a2ae487b80907671eb2b141749a875fe316f50de228d1bf20eb96374f113"
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "DXC archive SHA256 mismatch: $actual" }
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $dxc = Get-ChildItem $destination -Filter dxc.exe -Recurse | Select-Object -First 1
+          if (-not $dxc) { throw "Verified DXC archive did not contain dxc.exe" }
+          "DXC_EXE=$($dxc.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "DXC_DIR=$($dxc.Directory.FullName)" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Generate sample OBJ and FXTEX
         run: python tools/make_sample_assets.py
-      - name: Configure
-        run: cmake -S . -B build -A x64
-      - name: Build
-        run: cmake --build build --config Debug
+      - name: Configure (DXC is mandatory)
+        run: cmake -S . -B build -A x64 -DDXC_EXECUTABLE="$env:DXC_EXE" -DXWE_BUILD_DX12_WINDOW_DEMO=ON -DXWE_BUILD_WEAPON_TESTS=ON -DXWE_BUILD_ASSET_TESTS=ON -DXWE_BUILD_WORLD_TESTS=ON -DXWE_BUILD_VULKAN_BACKEND=OFF
+      - name: Build engine, shaders, demos and validation targets
+        run: |
+          cmake --build build --config Release --parallel
+          cmake --build build --config Release --target xwe_dx xwe_shaders xwehal xwe_render --parallel
+      - name: Run regression and asset validation tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Upload DX12 demos and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fx3-dx12-windows-x64-validation
+          path: |
+            build/demo/xwe_dx12_window_demo.exe
+            build/demo/xwe_dx12_pyramid_demo.exe
+            build/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
