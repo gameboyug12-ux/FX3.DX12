@@ -1,5 +1,7 @@
 #include "xwe/gameplay/WeaponSystem.h"
 #include "xwe/gameplay/AmmoSystem.h"
+#include "xwe/gameplay/MetaCatalog.h"
+#include <string>
 #include <cassert>
 
 int main() {
@@ -27,5 +29,21 @@ int main() {
     AmmoInventory inventory;
     assert(inventory.Add("556", AmmoQuality::Q2_Standard, 4));
     assert(inventory.Count("556", AmmoQuality::Q2_Standard) == 4);
+    MetaCatalog catalog;
+    std::string metaError;
+    assert(catalog.LoadDirectory("assets/meta", &metaError));
+    const auto* metaAmmo = catalog.Find("ammo", "556_standard");
+    assert(metaAmmo);
+    AmmoDefinition loadedAmmo;
+    assert(catalog.CreateAmmo(*metaAmmo, loadedAmmo, &metaError));
+    assert(loadedAmmo.typeId == "556_standard" && loadedAmmo.quality == AmmoQuality::Q2_Standard);
+    MetaRecord customRecord;
+    customRecord.kind = "ammo"; customRecord.id = "meta_custom";
+    customRecord.fields = {{"kind","ammo"},{"id","meta_custom"},{"quality","4"},
+        {"damageMultiplier","1.7"},{"penetrationMultiplier","1.4"},
+        {"velocityMultiplier","1.2"},{"priceMultiplier","2.0"}};
+    assert(catalog.CreateAmmo(customRecord, loadedAmmo, &metaError));
+    XWesAmmo metaInstance(loadedAmmo);
+    assert(metaInstance.definition().damageMultiplier == 1.7f);
     return 0;
 }
