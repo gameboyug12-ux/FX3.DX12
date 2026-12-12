@@ -15,8 +15,9 @@ ParseResult parseXsl(std::string_view src,Stage expected,std::string_view entry)
   size_t i=0;
   while(i<r.normalized.size()){
    if(i+1<r.normalized.size()&&r.normalized[i]=='/'&&r.normalized[i+1]=='/'){
-  if(c=='/'&&i+1<r.normalized.size()&&r.normalized[i+1]=='/'){while(i<r.normalized.size()&&r.normalized[i]!='\n'){advance(r.normalized[i++]);}continue;}
-   }
+   while(i<r.normalized.size()&&r.normalized[i]!='\\n')++i;
+   continue;
+  }
    if(i+1<r.normalized.size()&&r.normalized[i]=='/'&&r.normalized[i+1]=='*'){
     auto close=r.normalized.find("*/",i+2);
     if(close==std::string::npos){error(r,1,1,"unterminated block comment");return false;}
