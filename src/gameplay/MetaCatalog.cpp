@@ -4,6 +4,7 @@
 #include <iterator>
 #include <sstream>
 #include <cmath>
+#include <utility>
 namespace xwe::gameplay { namespace {
 std::string trim(std::string s){auto ws=[](unsigned char c){return std::isspace(c);};while(!s.empty()&&ws((unsigned char)s.front()))s.erase(s.begin());while(!s.empty()&&ws((unsigned char)s.back()))s.pop_back();return s;}
 bool num(const MetaRecord&r,const char*k,float&v){auto i=r.fields.find(k);if(i==r.fields.end())return true;try{size_t n=0;float x=std::stof(i->second,&n);if(n!=i->second.size()||!std::isfinite(x))return false;v=x;return true;}catch(...){return false;}}
