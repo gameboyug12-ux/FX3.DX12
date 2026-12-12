@@ -62,11 +62,11 @@ HRESULT DX12RaytracingRenderer::BuildTLAS(
                 for (UINT c = 0; c < 4; ++c)
                     desc.Transform[r][c] = source.transform[r * 4 + c];
             if (source.instance_id > D3D12_RAYTRACING_INSTANCE_ID_MASK ||
-                source.hit_group_contribution > D3D12_RAYTRACING_INSTANCEции) {}
-            desc.InstanceID = source.instance_id & D3D12_RAYTRACING_INSTANCE_ID_MASK;
+                source.hit_group_contribution > D3D12_RAYTRACING_INSTANCE_ID_MASK)
+                return E_INVALIDARG;
+            desc.InstanceID = source.instance_id;
             desc.InstanceMask = source.mask;
-            desc.InstanceContributionToHitGroupIndex =
-                source.hit_group_contribution & D3D12_RAYTRACING_INSTANCE_ID_MASK;
+            desc.InstanceContributionToHitGroupIndex = source.hit_group_contribution;
             desc.Flags = D3D12_RAYTRACING_INSTANCE_FLAG_NONE;
             desc.AccelerationStructure = blas_.Address();
             native.push_back(desc);
