@@ -69,8 +69,8 @@ class PyOpenGLObjViewport(QOpenGLWidget):
         fmt.setProfile(QSurfaceFormat.OpenGLContextProfile.CompatibilityProfile)
         fmt.setDepthBufferSize(24)
         fmt.setSamples(4)
-        self.setFormat(fmt) if hasattr(self, "setFormat") else None
         super().__init__(parent)
+        self.setFormat(fmt)
         self.vertices, self.triangles = parse_obj(source)
         self.yaw, self.pitch, self.distance = 35.0, 25.0, 4.5
         self.pan_x = self.pan_y = 0.0
