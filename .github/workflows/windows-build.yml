@@ -35,11 +35,11 @@ jobs:
       - name: Generate sample OBJ and FXTEX
         run: python tools/make_sample_assets.py
       - name: Configure (DXC is mandatory)
-        run: cmake -S . -B build -A x64 -DDXC_EXECUTABLE="$env:DXC_EXE" -DXWE_BUILD_DX12_WINDOW_DEMO=ON -DXWE_BUILD_WEAPON_TESTS=ON -DXWE_BUILD_ASSET_TESTS=ON -DXWE_BUILD_WORLD_TESTS=ON
+        run: cmake -S . -B build -A x64 -DDXC_EXECUTABLE="$env:DXC_EXE" -DXWE_BUILD_DX12_WINDOW_DEMO=ON -DXWE_BUILD_WEAPON_TESTS=ON -DXWE_BUILD_ASSET_TESTS=ON -DXWE_BUILD_WORLD_TESTS=ON -DXWE_BUILD_VULKAN_BACKEND=OFF
       - name: Build engine, shaders, demos and validation targets
         run: |
           cmake --build build --config Release --parallel
-          cmake --build build --config Release --target xwe_dx xwe_shaders --parallel
+          cmake --build build --config Release --target xwe_dx xwe_shaders xwehal xwe_render --parallel
       - name: Run regression and asset validation tests
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Upload DX12 demos and test logs
