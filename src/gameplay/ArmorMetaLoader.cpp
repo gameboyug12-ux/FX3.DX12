@@ -13,7 +13,7 @@ bool parseVec(const std::string& text,float out[3]) {
  std::regex re("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?");
  std::sregex_iterator it(text.begin(),text.end(),re), end; int n=0;
  for(;it!=end&&n<3;++it) { try { out[n++]=std::stof(it->str()); } catch(...) { return false; } }
- return n==3;
+ return n==3 && it==end;
 }
 }
 bool ArmorMetaLoader::ParseFile(const std::filesystem::path& file,std::vector<ArmorMetaDefinition>& out,std::string* error) const {
@@ -39,7 +39,7 @@ bool ArmorMetaLoader::ParseFile(const std::filesystem::path& file,std::vector<Ar
    std::smatch pm;if(!std::regex_search(body,pm,pathRe)){if(error)*error="missing "+pathKey+" in "+d.name;return false;}
    part.modelPath=pm[1].str();d.parts.push_back(std::move(part));
   }
-  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\s*=\\s*([0-9]+)\\s*>")))d.level=std::stoi(level[1]);
+  std::smatch level;if(std::regex_search(body,level,std::regex("<lvl\\s*=\\s*([0-9]+)\\s*>"))){try{d.level=std::stoi(level[1]);}catch(...){if(error)*error="invalid armor level in "+d.name;return false;}if(d.level<1||d.level>6){if(error)*error="armor level must be 1..6 in "+d.name;return false;}}
   d.vest=std::regex_search(body,std::regex("vest\\s*=\\s*true"));
   d.allAccess=std::regex_search(body,std::regex("%ac\\s*=\\s*ALL"));
   result.push_back(std::move(d));

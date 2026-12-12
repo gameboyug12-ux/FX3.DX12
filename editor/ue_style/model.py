@@ -81,7 +81,7 @@ class SceneDocument:
         self.objects: list[SceneObject] = []
         self.path: pathlib.Path | None = None
         self.dirty = False
-        self.metadata = {"name": "Untitled", "engine_version": "0.4.5"}
+        self.metadata = {"name": "Untitled", "engine_version": "0.5.7_s"}
         self.new()
 
     def new(self):
