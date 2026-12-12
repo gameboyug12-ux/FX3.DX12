@@ -230,6 +230,16 @@ if(XWE_BUILD_ENGINE)
     target_link_libraries(xwedx12 PRIVATE d3d12 dxgi)
   endif() # standalone DX12 plugin
 
+    option(XWE_BUILD_OS_ABI_TESTS "Build Common OS ABI/STL smoke test" OFF)
+    if(XWE_BUILD_OS_ABI_TESTS)
+        enable_testing()
+        add_executable(xwe_os_abi_smoke tests/hal/CommonOSABISmoke.cpp)
+        target_include_directories(xwe_os_abi_smoke PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_os_abi_smoke PRIVATE cxx_std_20)
+        target_link_libraries(xwe_os_abi_smoke PRIVATE xwehal)
+        add_test(NAME xwe_common_os_abi_stl_smoke COMMAND xwe_os_abi_smoke)
+    endif()
+
     # OS-facing ABI implementation. Renderer and engine modules consume this
     # interface instead of embedding platform loader calls.
     add_library(xwehal SHARED src/hal/XWeHAL.cpp src/hal/CommonOSABI.cpp)
