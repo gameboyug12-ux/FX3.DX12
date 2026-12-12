@@ -86,7 +86,8 @@ bool LoadWavPcm(const std::string& path, Clip& clip) {
     if (format == 0xFFFE) return false; // extensible format is intentionally rejected in v1
     if ((format != 1 && format != 3) || channels == 0 || channels > 8 ||
         rate < 8000 || rate > 192000 || (bits != 8 && bits != 16 && bits != 24 && bits != 32) ||
-        (format == 3 && bits != 32) || blockAlign == 0 || data.empty() ||
+        (format == 3 && bits != 32) || blockAlign == 0 ||
+        blockAlign != channels * (bits / 8) || data.empty() ||
         data.size() % blockAlign != 0) return false;
 
     const std::size_t count = data.size() / (bits / 8);
@@ -152,7 +153,7 @@ bool LoadOggVorbis(const std::string& path, Clip& clip) {
 }
 #endif
 
-float Clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
+float Clamp01(float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 0.0f; }
 }
 
 struct AudioEngine::Impl {
@@ -185,7 +186,8 @@ struct AudioEngine::Impl {
 #endif
 
     float BusVolume(AudioBus bus) const {
-        return busVolumes[static_cast<std::size_t>(bus)];
+        const auto index = static_cast<std::size_t>(bus);
+        return index < busVolumes.size() ? busVolumes[index] : 0.0f;
     }
 
     void Mix(float* output, std::size_t frames, std::uint16_t outChannels) {
@@ -271,6 +273,16 @@ struct AudioEngine::Impl {
                 auto* out = reinterpret_cast<std::int32_t*>(bytes);
                 for (std::size_t i=0; i<mix.size(); ++i)
                     out[i] = static_cast<std::int32_t>(mix[i] * 2147483647.0f);
+            } else if (mixFormat->wBitsPerSample == 24) {
+                for (std::size_t i=0; i<mix.size(); ++i) {
+                    const auto sample = static_cast<std::int32_t>(std::lround(mix[i] * 8388607.0f));
+                    bytes[i*3] = static_cast<BYTE>(sample & 0xff);
+                    bytes[i*3+1] = static_cast<BYTE>((sample >> 8) & 0xff);
+                    bytes[i*3+2] = static_cast<BYTE>((sample >> 16) & 0xff);
+                }
+            } else if (mixFormat->wBitsPerSample == 8) {
+                for (std::size_t i=0; i<mix.size(); ++i)
+                    bytes[i] = static_cast<BYTE>(std::clamp(std::lround(mix[i] * 127.5f + 128.0f), 0l, 255l));
             } else {
                 std::memset(bytes, 0, mix.size() * mixFormat->wBitsPerSample / 8);
             }
@@ -400,9 +412,9 @@ AudioHandle AudioEngine::Play(const std::string& id, const SoundOptions& options
     if (handle == InvalidAudioHandle) handle = impl_->nextHandle.fetch_add(1);
     auto safe = options;
     safe.volume = Clamp01(safe.volume);
-    safe.pitch = std::clamp(safe.pitch, 0.125f, 8.0f);
-    safe.minDistance = std::max(0.0f, safe.minDistance);
-    safe.maxDistance = std::max(safe.minDistance + 0.001f, safe.maxDistance);
+    safe.pitch = std::isfinite(safe.pitch) ? std::clamp(safe.pitch, 0.125f, 8.0f) : 1.0f;
+    safe.minDistance = std::isfinite(safe.minDistance) ? std::max(0.0f, safe.minDistance) : 1.0f;
+    safe.maxDistance = std::isfinite(safe.maxDistance) ? std::max(safe.minDistance + 0.001f, safe.maxDistance) : 100.0f;
     impl_->voices.push_back({handle, found->second, safe});
     return handle;
 }
@@ -429,7 +441,8 @@ void AudioEngine::SetVolume(AudioHandle handle, float volume) noexcept {
 void AudioEngine::SetBusVolume(AudioBus bus, float volume) noexcept {
     if (!impl_) return;
     std::lock_guard lock(impl_->mutex);
-    impl_->busVolumes[static_cast<std::size_t>(bus)] = Clamp01(volume);
+    const auto index = static_cast<std::size_t>(bus);
+    if (index < impl_->busVolumes.size()) impl_->busVolumes[index] = Clamp01(volume);
 }
 void AudioEngine::SetMasterVolume(float volume) noexcept {
     if (!impl_) return;
