@@ -19,7 +19,8 @@ int main(int argc,char** argv){
   const std::string arg=argv[i];
   if(arg=="--compile-dxil"){compileDxil=true;continue;}
   else if(arg=="--dxc"&&i+1<argc){dxcPath=argv[++i];continue;}
-  else if(arg=="--language"&&i+1<argc){\n   const std::string language=argv[++i];\n   if(language=="xsl")options.language=XWe::Shader::InputLanguage::XSL;\n   else if(language=="hlsl")options.language=XWe::Shader::InputLanguage::HLSL;\n   else {std::cerr<<"Unsupported language: "<<language<<"\\n";return 2;}\n  }else if(arg=="--stage"&&i+1<argc){
+  else if(arg=="--language"&&i+1<argc){
+   const std::string language=argv[++i];\n   if(language=="xsl")options.language=XWe::Shader::InputLanguage::XSL;\n   else if(language=="hlsl")options.language=XWe::Shader::InputLanguage::HLSL;\n   else {std::cerr<<"Unsupported language: "<<language<<"\n";return 2;}\n  }else if(arg=="--stage"&&i+1<argc){
    const std::string stage=argv[++i];
    if(stage=="vertex")options.stage=XWe::Shader::Stage::Vertex;
    else if(stage=="pixel")options.stage=XWe::Shader::Stage::Pixel;
