@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <limits>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +27,7 @@
 #include <Mmdeviceapi.h>
 #include <Functiondiscoverykeys_devpkey.h>
 #include <wrl/client.h>
+#include <ksmedia.h>
 #pragma comment(lib, "ole32.lib")
 #endif
 
@@ -169,7 +171,9 @@ struct AudioEngine::Impl {
     std::atomic<AudioHandle> nextHandle{1};
     std::array<float, 4> busVolumes{1.0f, 0.8f, 0.8f, 1.0f};
     bool initialized = false;
-    bool stopping = false;
+    std::atomic<bool> stopping{false};
+    bool comInitialized = false;
+    bool outputFloat = false;
     std::thread mixer;
     Vec3 listener{}, forward{0.0f, 0.0f, 1.0f}, up{0.0f, 1.0f, 0.0f};
 #ifdef _WIN32
@@ -244,11 +248,12 @@ struct AudioEngine::Impl {
 
 #ifdef _WIN32
     void RunWasapi() {
-        while (!stopping) {
+        while (!stopping.load(std::memory_order_acquire)) {
             const DWORD wait = WaitForSingleObject(audioEvent, 100);
             if (wait != WAIT_OBJECT_0) continue;
             UINT32 padding = 0;
             if (FAILED(audioClient->GetCurrentPadding(&padding))) continue;
+            if (padding >= bufferFrames) continue;
             const UINT32 frames = bufferFrames - padding;
             if (!frames) continue;
             BYTE* bytes = nullptr;
@@ -256,7 +261,7 @@ struct AudioEngine::Impl {
             const auto channels = mixFormat->nChannels;
             std::vector<float> mix(static_cast<std::size_t>(frames) * channels);
             Mix(mix.data(), frames, channels);
-            if (mixFormat->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) {
+            if (outputFloat) {
                 std::memcpy(bytes, mix.data(), mix.size() * sizeof(float));
             } else if (mixFormat->wBitsPerSample == 16) {
                 auto* out = reinterpret_cast<std::int16_t*>(bytes);
@@ -302,6 +307,16 @@ bool AudioEngine::Initialize(const AudioSettings& settings) {
                                             reinterpret_cast<void**>(impl_->audioClient.GetAddressOf()));
     if (SUCCEEDED(hr)) hr = impl_->audioClient->GetMixFormat(&impl_->mixFormat);
     if (SUCCEEDED(hr)) {
+        impl_->settings.sampleRate = impl_->mixFormat->nSamplesPerSec;
+        impl_->settings.channels = impl_->mixFormat->nChannels;
+        impl_->outputFloat = impl_->mixFormat->wFormatTag == WAVE_FORMAT_IEEE_FLOAT;
+        if (impl_->mixFormat->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
+            impl_->mixFormat->cbSize >= sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX)) {
+            const auto* extensible = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(impl_->mixFormat);
+            impl_->outputFloat = IsEqualGUID(extensible->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT) != FALSE;
+        }
+    }
+    if (SUCCEEDED(hr)) {
         REFERENCE_TIME duration = 1000000;
         hr = impl_->audioClient->Initialize(AUDCLNT_SHAREMODE_SHARED,
             AUDCLNT_STREAMFLAGS_EVENTCALLBACK, duration, 0, impl_->mixFormat, nullptr);
@@ -323,7 +338,8 @@ bool AudioEngine::Initialize(const AudioSettings& settings) {
         if (uninitializeCom) CoUninitialize();
         return false;
     }
-    impl_->stopping = false;
+    impl_->comInitialized = uninitializeCom;
+    impl_->stopping.store(false, std::memory_order_release);
     impl_->mixer = std::thread([p=impl_.get()] { p->RunWasapi(); });
     impl_->initialized = true;
     return true;
@@ -335,7 +351,7 @@ bool AudioEngine::Initialize(const AudioSettings& settings) {
 void AudioEngine::Shutdown() noexcept {
     if (!impl_ || !impl_->initialized) return;
 #ifdef _WIN32
-    impl_->stopping = true;
+    impl_->stopping.store(true, std::memory_order_release);
     if (impl_->audioEvent) SetEvent(impl_->audioEvent);
     if (impl_->mixer.joinable()) impl_->mixer.join();
     impl_->audioClient->Stop();
@@ -344,7 +360,8 @@ void AudioEngine::Shutdown() noexcept {
     if (impl_->mixFormat) CoTaskMemFree(impl_->mixFormat);
     impl_->mixFormat = nullptr;
     impl_->renderClient.Reset(); impl_->audioClient.Reset();
-    CoUninitialize();
+    if (impl_->comInitialized) CoUninitialize();
+    impl_->comInitialized = false;
 #endif
     std::lock_guard lock(impl_->mutex);
     impl_->voices.clear(); impl_->clips.clear();
