@@ -27,6 +27,10 @@ See `docs/0.3.8-FIRST-USABLE-EDITOR.md` for the exact feature scope, scene forma
 - **0.3.3:** DX12 feature probing, DXR state-object foundation and PSO cache.
 - **0.3.2:** PySide6 editor prototype and XWe C ABI.
 
+## Native C++ DXR API
+
+A public `XWe::DX::DX12::DX12RaytracingRenderer` facade now wraps hardware DXR feature detection, triangle BLAS/TLAS construction, DXIL state-object pipeline creation, shader binding table generation and `DispatchRays`. See [`docs/DXR-CPP-API.md`](docs/DXR-CPP-API.md) for usage and host-side descriptor/resource-state responsibilities. It is not yet wired into the Python editor viewport.
+
 ## Build requirements
 
 - Windows 10/11 x64, Visual Studio 2022 with Desktop C++ workload and Windows SDK.
