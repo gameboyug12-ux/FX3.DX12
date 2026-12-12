@@ -232,7 +232,7 @@ if(XWE_BUILD_ENGINE)
 
     # OS-facing ABI implementation. Renderer and engine modules consume this
     # interface instead of embedding platform loader calls.
-    add_library(xwehal SHARED src/hal/XWeHAL.cpp)
+    add_library(xwehal SHARED src/hal/XWeHAL.cpp src/hal/CommonOSABI.cpp)
     set_target_properties(xwehal PROPERTIES OUTPUT_NAME xwehal PREFIX "")
     target_include_directories(xwehal PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
