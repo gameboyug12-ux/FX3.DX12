@@ -47,6 +47,19 @@ int main() {
                     Stage::Vertex, "VSMain").success,
           "unclosed delimiters are rejected");
 
+    XWe::Shader::Options transpileOptions;
+    transpileOptions.backend = XWe::Shader::Backend::D3D12;
+    transpileOptions.stage = Stage::Vertex;
+    transpileOptions.entry = "VSMain";
+    auto hlsl = XWe::Shader::transpile(
+        "@stage(vertex) @entry(VSMain) vec4 VSMain() { return vec4(0,0,0,1); }",
+        transpileOptions);
+    check(hlsl.success, "XSL HLSL transpilation succeeds for supported subset");
+    check(hlsl.output.find("float4 VSMain") != std::string::npos,
+          "XSL vector aliases lower to HLSL types");
+    check(hlsl.output.find("@stage") == std::string::npos,
+          "XSL directives are stripped from emitted HLSL");
+
     using namespace XWe::XSL::RayTracing;
     PipelineDesc pipeline;
     pipeline.exports.push_back({ShaderKind::RayGeneration, "RayGen", {}});
