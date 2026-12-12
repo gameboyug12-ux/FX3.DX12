@@ -106,7 +106,7 @@ bindings, IO, constant layout, workgroup size and required capabilities.
 10. Cross-target conformance suite: equivalent shader fixtures, reflection
     comparisons, numerical tests and backend-specific negative diagnostics.
 
-## Honest implementation status
+## Pre-production target policy\n\nPlayStation 5 / GNM is a declared future target only. The pre-production compiler\nmay expose the target enum, capability profile, adapter interface, build option,\nplaceholder diagnostics and documentation, but must not ship a fake GNM emitter,\nclaim PS5 compatibility, or generate console-ready artifacts without Sony's\nauthorized SDK/compiler and validation. The adapter is intentionally unimplemented\nand disabled by default. This is a roadmap marker, not a supported backend.\n\n## Honest implementation status
 
 The existing repository compiler implementation is a small HLSL directive bridge,
 not this full frontend. This document defines the multi-target architecture.
