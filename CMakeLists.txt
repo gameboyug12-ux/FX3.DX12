@@ -555,7 +555,7 @@ if(XWE_BUILD_ENGINE)
     elseif(XWE_BUILD_EDITOR)
         message(WARNING "FX3 editor skipped because shader-dependent xwe_dx target is unavailable (DXC missing or DX12 engine disabled).")
     endif()
-
+    endif() # Win32 editor option scope
 
     option(XWE_BUILD_EUPHORIA_TESTS "Build Euphoria character response smoke test" OFF)
     if(XWE_BUILD_EUPHORIA_TESTS)
