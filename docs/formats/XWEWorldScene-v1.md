@@ -1,54 +1,48 @@
 # XWE World Scene (.xweworldscene)
 
-Native serialized world document used by the XWE editor. It is UTF-8 JSON with a
-versioned envelope; the extension distinguishes authored worlds from generic JSON
-and imported mesh assets.
+Native, versioned XML world document used by the XWE editor.
 
 ## Version 1
 
-```json
-{
-  "format": "XWEWorldScene",
-  "version": 1,
-  "metadata": {
-    "name": "Main",
-    "engine_version": "0.5.7_s"
-  },
-  "world": {
-    "objects": [
-      {
-        "id": "stable-uuid",
-        "name": "Mesh Actor",
-        "kind": "StaticMesh",
-        "parent_id": null,
-        "visible": true,
-        "locked": false,
-        "position": [0.0, 0.0, 0.0],
-        "rotation": [0.0, 0.0, 0.0],
-        "scale": [1.0, 1.0, 1.0],
-        "mesh": "Assets/mesh.obj",
-        "material": {
-          "base_color": "#8aa4c8",
-          "metallic": 0.0,
-          "roughness": 0.55,
-          "texture": ""
-        },
-        "components": []
-      }
-    ]
-  }
-}
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<XWEWorldScene version="1" engineVersion="0.5.7_s">
+  <Metadata type="map">
+    <Entry key="name" type="str">Main</Entry>
+    <Entry key="engine_version" type="str">0.5.7_s</Entry>
+  </Metadata>
+  <World>
+    <Actors>
+      <Actor id="stable-uuid" name="Mesh Actor" type="StaticMesh"
+             parentId="" visible="true" locked="false">
+        <Transform>
+          <Position x="0" y="0" z="0"/>
+          <Rotation x="0" y="0" z="0"/>
+          <Scale x="1" y="1" z="1"/>
+        </Transform>
+        <Mesh src="Assets/mesh.obj"/>
+        <Material type="map">
+          <Entry key="base_color" type="str">#8aa4c8</Entry>
+          <Entry key="metallic" type="float">0.0</Entry>
+          <Entry key="roughness" type="float">0.55</Entry>
+          <Entry key="texture" type="str"/>
+        </Material>
+        <Components/>
+      </Actor>
+    </Actors>
+  </World>
+</XWEWorldScene>
 ```
 
-- `format` must be `XWEWorldScene`; `version` currently must be 1.
+- Root element must be `XWEWorldScene`; version 1 is currently supported.
+- Metadata, material and component properties use typed XML values (`str`,
+  `bool`, `int`, `float`, `null`, `map`, and `list`) to preserve nested data.
 - Object transforms are finite three-component vectors; IDs must be unique and
   parent references must resolve.
-- Mesh/material paths are project-relative by convention; asset resolution is
-  handled by the editor/runtime, not by this document parser.
-- Save writes through a temporary file then replaces the target.
-- The editor can still read legacy `.fx3scene` version-1 files (`FX3Scene`
-  envelope with top-level `objects`). Saving with the legacy extension retains
-  that envelope; saving as `.xweworldscene` writes the native format.
-- This is a scene/world data format, not a binary mesh format. OBJ remains the
-  interchange format for geometry.
-
+- Mesh paths are project-relative by convention; asset resolution is handled by
+  the editor/runtime.
+- Save writes a temporary file and atomically replaces the destination.
+- Legacy `.fx3scene` files remain JSON version 1 with the `FX3Scene` envelope.
+  The loader also accepts previously written JSON `.xweworldscene` documents
+  for migration; saving native scenes now emits XML.
+- OBJ remains the geometry interchange format; this file stores world/scene data.
