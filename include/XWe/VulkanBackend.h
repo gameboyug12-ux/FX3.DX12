@@ -21,7 +21,7 @@ typedef void* XWeVulkanDeviceHandle;
 /* Creates a Vulkan instance and logical device using the first suitable
    physical device. Returns NULL and writes a diagnostic on failure. */
 XWE_VK_API XWeVulkanDeviceHandle
-XWeVkCreateDevice(XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
+XWeVkCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackendInfo* out_info, char* error_text, uint32_t error_capacity);
 
 /* Releases the logical device and Vulkan instance created above. */
 XWE_VK_API void XWeVkDestroyDevice(XWeVulkanDeviceHandle device);
