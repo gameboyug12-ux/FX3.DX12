@@ -18,7 +18,8 @@ int main(int argc,char** argv){
  for(int i=3;i<argc;++i){
   const std::string arg=argv[i];
   if(arg=="--compile-dxil"){compileDxil=true;continue;}
-  else if(arg=="--dxc"&&i+1<argc){dxcPath=argv[++i];continue;}\n  else if(arg=="--language"&&i+1<argc){\n   const std::string language=argv[++i];\n   if(language=="xsl")options.language=XWe::Shader::InputLanguage::XSL;\n   else if(language=="hlsl")options.language=XWe::Shader::InputLanguage::HLSL;\n   else {std::cerr<<"Unsupported language: "<<language<<"\\n";return 2;}\n  }else if(arg=="--stage"&&i+1<argc){
+  else if(arg=="--dxc"&&i+1<argc){dxcPath=argv[++i];continue;}
+  else if(arg=="--language"&&i+1<argc){\n   const std::string language=argv[++i];\n   if(language=="xsl")options.language=XWe::Shader::InputLanguage::XSL;\n   else if(language=="hlsl")options.language=XWe::Shader::InputLanguage::HLSL;\n   else {std::cerr<<"Unsupported language: "<<language<<"\\n";return 2;}\n  }else if(arg=="--stage"&&i+1<argc){
    const std::string stage=argv[++i];
    if(stage=="vertex")options.stage=XWe::Shader::Stage::Vertex;
    else if(stage=="pixel")options.stage=XWe::Shader::Stage::Pixel;
@@ -33,15 +34,15 @@ int main(int argc,char** argv){
   }
   const char* profile=options.stage==XWe::Shader::Stage::Vertex?"vs_6_6":options.stage==XWe::Shader::Stage::Pixel?"ps_6_6":"cs_6_6";
   auto quote=[](const std::string& value){
-   std::string q="\\\"";
+   std::string q="\"";
    for(char ch:value){
-    if(ch=='\\\"')q+="\\\\\\\"";
+    if(ch=='"')q+="\\\"";
 #ifndef _WIN32
-    else if(ch=='$'||ch=='`'||ch=='\\\\')q+='\\\\';
+    else if(ch=='$'||ch=='\`'||ch=='\\')q+='\\';
 #endif
     q+=ch;
    }
-   q+="\\\"";return q;
+   q+="\"";return q;
   };
   const std::string command=quote(dxcPath)+" -E "+quote(options.entry)+" -T "+profile+" -Fo "+quote(argv[2])+" "+quote(argv[1]);
   const int code=std::system(command.c_str());
