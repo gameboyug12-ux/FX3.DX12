@@ -60,6 +60,12 @@ int main() {
     check(hlsl.output.find("@stage") == std::string::npos,
           "XSL directives are stripped from emitted HLSL");
 
+    transpileOptions.language = XWe::Shader::InputLanguage::HLSL;
+    const std::string nativeHlsl = "float4 PSMain() : SV_Target { return float4(1,0,0,1); }";
+    auto passthrough = XWe::Shader::transpile(nativeHlsl, transpileOptions);
+    check(passthrough.success && passthrough.output == nativeHlsl,
+          "native HLSL mode preserves source exactly");
+
     using namespace XWe::XSL::RayTracing;
     PipelineDesc pipeline;
     pipeline.exports.push_back({ShaderKind::RayGeneration, "RayGen", {}});
