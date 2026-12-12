@@ -9,7 +9,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Callable
 
 
-SCENE_FORMAT = "FX3Scene"
+SCENE_FORMAT = "XWEWorldScene"
+LEGACY_SCENE_FORMAT = "FX3Scene"
 SCENE_VERSION = 1
 OBJECT_TYPES = ("StaticMesh", "Camera", "DirectionalLight", "PointLight", "SpotLight", "Empty")
 COMPONENT_TYPES = ("Transform", "StaticMeshRenderer", "RigidBody", "BoxCollider", "SphereCollider", "Camera", "Light", "AudioSource", "Script")
@@ -146,7 +147,7 @@ class SceneDocument:
     def to_dict(self):
         self.validate()
         return {"format": SCENE_FORMAT, "version": SCENE_VERSION,
-                "metadata": self.metadata, "objects": [o.to_dict() for o in self.objects]}
+                "metadata": self.metadata, "world": {"objects": [o.to_dict() for o in self.objects]}}
 
     def save(self, filename: str | pathlib.Path | None = None):
         target = pathlib.Path(filename) if filename else self.path
@@ -154,7 +155,11 @@ class SceneDocument:
             raise ValueError("No scene path selected")
         target.parent.mkdir(parents=True, exist_ok=True)
         temp = target.with_suffix(target.suffix + ".tmp")
-        temp.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        payload = self.to_dict()
+        if target.suffix.lower() == ".fx3scene":
+            payload["format"] = LEGACY_SCENE_FORMAT
+            payload["objects"] = payload.pop("world")["objects"]
+        temp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         temp.replace(target)
         self.path = target
         self.metadata["name"] = target.stem
@@ -163,11 +168,19 @@ class SceneDocument:
     def load(self, filename: str | pathlib.Path):
         target = pathlib.Path(filename)
         payload = json.loads(target.read_text(encoding="utf-8"))
-        if payload.get("format") != SCENE_FORMAT:
-            raise ValueError("Not an FX3 scene file")
+        scene_format = payload.get("format")
+        if scene_format not in (SCENE_FORMAT, LEGACY_SCENE_FORMAT):
+            raise ValueError("Not an XWE world scene or legacy FX3 scene")
+        if scene_format == SCENE_FORMAT:
+            world = payload.get("world")
+            if not isinstance(world, dict):
+                raise ValueError("XWEWorldScene is missing its world object")
+            object_data = world.get("objects", [])
+        else:
+            object_data = payload.get("objects", [])
         if int(payload.get("version", 0)) != SCENE_VERSION:
             raise ValueError("Unsupported FX3 scene version")
-        candidate = [SceneObject.from_dict(x) for x in payload.get("objects", [])]
+        candidate = [SceneObject.from_dict(x) for x in object_data]
         old = self.objects
         self.objects = candidate
         try:
