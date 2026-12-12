@@ -17,9 +17,11 @@ jobs:
       - name: Generate sample OBJ and FXTEX
         run: python tools/make_sample_assets.py
       - name: Configure
-        run: cmake -S . -B build -A x64 -DXWE_BUILD_DX12_WINDOW_DEMO=ON
+        run: cmake -S . -B build -A x64 -DXWE_BUILD_DX12_WINDOW_DEMO=ON -DXWE_BUILD_WEAPON_TESTS=ON
       - name: Build
         run: cmake --build build --config Release
+      - name: Run gameplay/meta regression tests
+        run: ctest --test-dir build -C Release --output-on-failure
       - name: Upload DX12 demos
         uses: actions/upload-artifact@v4
         with:

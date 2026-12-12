@@ -387,6 +387,8 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_worldstream PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
+    option(XWE_BUILD_AUDIO "Build XWe audio module (off for headless/engine-only builds)" OFF)
+    if(XWE_BUILD_AUDIO)
     # Renderer-independent audio mixer and platform output.
     find_package(Vorbis QUIET)
     add_library(xwe_audio SHARED src/audio/AudioEngine.cpp src/audio/XWeTrack.cpp)
@@ -424,6 +426,8 @@ if(XWE_BUILD_ENGINE)
         target_link_libraries(xwe_audio_smoke PRIVATE xwe_audio)
         add_test(NAME xwe_audio_smoke COMMAND xwe_audio_smoke)
     endif()
+
+    endif() # Optional audio module
 
     # Renderer-neutral gameplay services are available on every host OS.
     # Portable asset DLL: built-in OBJ parser and optional libpng backend.
@@ -532,7 +536,7 @@ if(XWE_BUILD_ENGINE)
 
     if(WIN32)
     option(XWE_BUILD_EDITOR "Build the FX3 editor (Qt6 when available, native Win32 fallback otherwise)" ON)
-    if(XWE_BUILD_EDITOR)
+    if(XWE_BUILD_EDITOR AND TARGET xwe_dx)
         find_package(Qt6 QUIET COMPONENTS Widgets)
         if(Qt6_FOUND)
             add_executable(xwe_editor WIN32 tools/editor_qt/main.cpp)
@@ -548,9 +552,10 @@ if(XWE_BUILD_ENGINE)
         if(MSVC)
             target_compile_options(xwe_editor PRIVATE /W4 /permissive- /Zc:__cplusplus)
         endif()
+    elseif(XWE_BUILD_EDITOR)
+        message(WARNING "FX3 editor skipped because shader-dependent xwe_dx target is unavailable (DXC missing or DX12 engine disabled).")
     endif()
-
-    endif() # Win32 editor
+    endif() # Win32 editor option scope
 
     option(XWE_BUILD_EUPHORIA_TESTS "Build Euphoria character response smoke test" OFF)
     if(XWE_BUILD_EUPHORIA_TESTS)
@@ -582,6 +587,7 @@ if(XWE_BUILD_ENGINE)
         target_compile_features(xwe_weapon_smoke PRIVATE cxx_std_20)
         target_link_libraries(xwe_weapon_smoke PRIVATE xwe_gameplay)
         add_test(NAME xwe_weapon_system_smoke COMMAND xwe_weapon_smoke)
+        set_tests_properties(xwe_weapon_system_smoke PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
 
     option(XWE_BUILD_GAMEPLAY_TESTS "Build lightweight XWe gameplay smoke tests" OFF)
