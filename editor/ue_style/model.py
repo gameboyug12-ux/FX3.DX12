@@ -155,6 +155,7 @@ class SceneDocument:
             raise ValueError("No scene path selected")
         target.parent.mkdir(parents=True, exist_ok=True)
         temp = target.with_suffix(target.suffix + ".tmp")
+        self.metadata["name"] = target.stem
         payload = self.to_dict()
         if target.suffix.lower() == ".fx3scene":
             payload["format"] = LEGACY_SCENE_FORMAT
