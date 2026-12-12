@@ -2,6 +2,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "XWe/ShaderTranspiler.hpp"
 namespace XWe::Shader::DX12::Frontend {
 enum class TokenKind { Identifier, Number, String, Punctuation };
 struct Token { TokenKind kind; std::string text; unsigned line=1, column=1; };
