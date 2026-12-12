@@ -90,11 +90,36 @@ if(FX3_BUILD_RENDERER)
     endif()
 endif()
 
-# Renderer ABI v2 validator is platform-neutral and can be consumed by host and console providers.
-add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)\noption(XWE_BUILD_RHI2_NULL_BACKEND "Build the ABI v2 null/headless provider" ON)\nif(XWE_BUILD_RHI2_NULL_BACKEND)\n    add_library(xwe_rhi2_null STATIC src/rendering/NullBackendABI2.cpp)\n    target_include_directories(xwe_rhi2_null PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")\n    target_compile_features(xwe_rhi2_null PUBLIC cxx_std_20)\n    target_link_libraries(xwe_rhi2_null PUBLIC xwe_rhi_abi2)\nendif()
+# Platform-neutral ABI v2 contract and thin backend facade.
+add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)
 target_include_directories(xwe_rhi_abi2 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_rhi_abi2 PUBLIC cxx_std_20)
-target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD)
+target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD
+
+option(XWE_BUILD_RHI2_NULL_BACKEND "Build ABI v2 null/headless provider" ON)
+if(XWE_BUILD_RHI2_NULL_BACKEND)
+    add_library(xwe_rhi2_null STATIC src/rendering/NullBackendABI2.cpp)
+    target_include_directories(xwe_rhi2_null PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_features(xwe_rhi2_null PUBLIC cxx_std_20)
+    target_link_libraries(xwe_rhi2_null PUBLIC xwe_rhi_abi2)
+endif()
+
+option(XWE_BUILD_RHI2_D3D12_WRAPPER "Build D3D12 ABI-v2 wrapper on Windows" ${WIN32})
+if(WIN32 AND XWE_BUILD_RHI2_D3D12_WRAPPER)
+    add_library(xwe_rhi2_d3d12_wrapper STATIC src/rendering/D3D12BackendWrapper.cpp)
+    target_include_directories(xwe_rhi2_d3d12_wrapper PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_features(xwe_rhi2_d3d12_wrapper PUBLIC cxx_std_20)
+    target_link_libraries(xwe_rhi2_d3d12_wrapper PUBLIC xwe_rhi_abi2 d3d12 dxgi)
+endif()
+
+option(XWE_BUILD_RHI2_METAL_WRAPPER "Build Metal ABI-v2 wrapper on Apple platforms" ${APPLE})
+if(APPLE AND XWE_BUILD_RHI2_METAL_WRAPPER)
+    enable_language(OBJCXX)
+    add_library(xwe_rhi2_metal_wrapper STATIC src/rendering/MetalBackendWrapper.mm)
+    target_include_directories(xwe_rhi2_metal_wrapper PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_features(xwe_rhi2_metal_wrapper PUBLIC cxx_std_20)
+    target_link_libraries(xwe_rhi2_metal_wrapper PUBLIC xwe_rhi_abi2 "-framework Metal" "-framework QuartzCore")
+endif())
 
 if(XWE_BUILD_ENGINE)
   if(XWE_BUILD_DX12_BACKEND)
