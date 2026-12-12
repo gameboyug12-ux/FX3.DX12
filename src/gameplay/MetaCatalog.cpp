@@ -54,7 +54,7 @@ bool MetaCatalog::CreateAmmo(const MetaRecord&r,AmmoDefinition&c,std::string*e)c
  if(r.kind!="ammo"){if(e)*e="record is not ammo";return false;}
  AmmoDefinition parsed{};parsed.typeId=r.id;std::string q="2";keyValue(r.fields,"quality",q);int qi=0;
  try{size_t z=0;qi=std::stoi(q,&z);if(z!=q.size())qi=0;}catch(...){qi=0;}
- if(qi<1||qi>6){if(e)*e="ammo quality must be 1..6";return false;}parsed.quality=static_cast<AmmoQuality>(qi);
+ if(qi<1||qi>6){if(e)*e="ammo quality must be 1..6";return false;}parsed.quality=static_cast<AmmoQuality>(qi);const auto&defaults=AmmoFactory::Defaults(parsed.quality);parsed.damageMultiplier=defaults.damageMultiplier;parsed.penetrationMultiplier=defaults.penetrationMultiplier;parsed.velocityMultiplier=defaults.velocityMultiplier;parsed.priceMultiplier=defaults.priceMultiplier;
  if(!num(r,"damageMultiplier",parsed.damageMultiplier)||!num(r,"penetrationMultiplier",parsed.penetrationMultiplier)||!num(r,"velocityMultiplier",parsed.velocityMultiplier)||!num(r,"priceMultiplier",parsed.priceMultiplier)){if(e)*e="invalid numeric ammo field";return false;}
  if(parsed.damageMultiplier<=0||parsed.penetrationMultiplier<=0||parsed.velocityMultiplier<=0||parsed.priceMultiplier<=0){if(e)*e="ammo multipliers must be positive";return false;}
  c=std::move(parsed);return true;
