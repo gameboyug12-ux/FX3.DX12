@@ -69,7 +69,8 @@ float4 PSMain(PSInput input) : SV_Target0
     float edgeLuma = useFirst ? luma1 : luma2;
     float gradientThreshold = strongestGradient * 0.25;
 
-    float2 normalStep = horizontal ? float2(0.0, texel.y) : float2(texel.x, 0.0);
+    // Search along the edge tangent; blend perpendicular to the edge.
+    float2 normalStep = horizontal ? float2(texel.x, 0.0) : float2(0.0, texel.y);
     float2 edgeUV = uv + (horizontal
         ? float2(0.0, (useFirst ? -1.0 : 1.0) * texel.y)
         : float2((useFirst ? -1.0 : 1.0) * texel.x, 0.0));
