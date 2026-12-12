@@ -30,7 +30,8 @@ hr = rt.BuildTriangleBLAS(cmdList4, vertexBuffer, vertexCount, vertexStride,
 if (FAILED(hr)) return hr;
 
 DX12RTInstance instance; // identity transform; set its 3x4 transform for placement
-instance.instance_id = 0;hr = rt.BuildTLAS(cmdList4, {instance});
+instance.instance_id = 0;
+hr = rt.BuildTLAS(cmdList4, {instance});
 if (FAILED(hr)) return hr;
 
 // Create TLAS SRV at CPU descriptor t0; fill the contiguous t0..t4 SRV table
