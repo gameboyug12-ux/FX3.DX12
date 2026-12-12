@@ -143,10 +143,10 @@ if(XWE_BUILD_ENGINE)
     add_custom_command(
         OUTPUT "${XWE_HYBRID_DEFERRED_OUTPUT}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${XWE_SHADER_OUTPUT_DIR}"
-        COMMAND "${DXC_EXECUTABLE}" -T lib_6_3 -Fo "${XWE_HYBRID_DEFERRED_OUTPUT}"
+        COMMAND "${DXC_EXECUTABLE}" -T lib_6_5 -Fo "${XWE_HYBRID_DEFERRED_OUTPUT}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hybrid_deferred.hlsl"
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/hybrid_deferred.hlsl"
-        COMMENT "DXC lib_6_3: hybrid_deferred.hlsl"
+        COMMENT "DXC lib_6_5: hybrid_deferred.hlsl"
         VERBATIM)
     list(APPEND XWE_SHADER_OUTPUTS "${XWE_HYBRID_DEFERRED_OUTPUT}")
     add_custom_target(xwe_shaders DEPENDS ${XWE_SHADER_OUTPUTS})
