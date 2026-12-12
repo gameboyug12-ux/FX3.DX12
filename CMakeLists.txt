@@ -57,7 +57,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(FX3_BUILD_RENDERER "Build the legacy standalone FX3 renderer" OFF)
 option(XWE_BUILD_ENGINE "Build XWe native modules" ON)
-option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" ON)
+option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" OFF)
+option(XWE_BUILD_DOTNET_TARGETS "Include .NET/C# targets in the default ALL_BUILD" OFF)
 option(XWE_ENABLE_DEBUG_LAYER "Enable the D3D12 debug layer in Debug builds" ON)
 option(XWE_ENABLE_FSR3 "Enable optional FSR3 runtime loader support" OFF)
 option(XWE_BUILD_DEFERRED_GAME_SAMPLE "Build the starter Win32 deferred-game window" OFF)
@@ -704,8 +705,8 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     if(WIN32)
-    option(XWE_BUILD_CSHARP_RUNTIME "Build the native CoreCLR host adapter" ON)
-    if(XWE_BUILD_CSHARP_RUNTIME)
+    option(XWE_BUILD_CSHARP_RUNTIME "Build the native CoreCLR host adapter" OFF)
+    if(XWE_BUILD_DOTNET_TARGETS AND XWE_BUILD_CSHARP_RUNTIME)
         add_library(xwe_managed_runtime SHARED src/managed/ManagedRuntime.cpp)
         target_include_directories(xwe_managed_runtime PUBLIC
             "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -717,7 +718,7 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
-    if(XWE_BUILD_CSHARP_RUNTIME)
+    if(XWE_BUILD_DOTNET_TARGETS AND XWE_BUILD_CSHARP_RUNTIME)
         find_program(XWE_DOTNET_EXECUTABLE NAMES dotnet)
         if(XWE_DOTNET_EXECUTABLE)
             add_custom_target(xwe_runtime_host_managed ALL
@@ -738,7 +739,7 @@ if(XWE_BUILD_ENGINE)
 
     endif() # Windows CoreCLR host
 
-    if(XWE_BUILD_CSHARP)
+    if(XWE_BUILD_DOTNET_TARGETS AND XWE_BUILD_CSHARP)
         find_program(DOTNET_EXECUTABLE NAMES dotnet)
         if(DOTNET_EXECUTABLE)
             set(XWE_CS_PROJECT "${CMAKE_CURRENT_SOURCE_DIR}/managed/XWe.CS/XWe.CS.csproj")
