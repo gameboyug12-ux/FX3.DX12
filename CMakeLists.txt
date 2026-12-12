@@ -433,7 +433,7 @@ if(XWE_BUILD_ENGINE)
     # Renderer-neutral gameplay services are available on every host OS.
     # Portable asset DLL: built-in OBJ parser and optional libpng backend.
     find_package(PNG QUIET)
-    add_library(xwe_assets SHARED src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp src/assets/XWTX.cpp)
+    add_library(xwe_assets SHARED src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp src/assets/XWTX.cpp src/assets/MipChain.cpp)
     target_include_directories(xwe_assets PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_features(xwe_assets PUBLIC cxx_std_20)
     target_compile_definitions(xwe_assets PRIVATE XWE_ASSETS_BUILD)
