@@ -137,3 +137,13 @@ DXC is discovered from PATH or can be specified with
 `-DXC_EXECUTABLE="C:/path/to/dxc.exe"`. The build compiles
 `shaders/pathtrace.hlsl` as a `lib_6_3` DXIL library and places it beside
 `xwe_engine.dll`. See `docs/0.4.3-cmake-engine-dll.md`.
+
+
+## 0.5.7_s — XWTX native texture assets and spatial FXAA
+
+- Native XWTX v1 reader/writer in `xwe_assets` (`XWe::Assets::XWTX`), fixed 32-byte little-endian header and RGBA8 payload.
+- Optional `png_to_xwtx` CLI converts PNG images through the existing libpng image loader.
+- FXAA-inspired spatial edge filtering is integrated into the fullscreen spatial upscale shader.
+- Detailed format, limits, CLI build/use, pipeline and validation notes: [`docs/0.5.7-native-textures-fxaa.md`](docs/0.5.7-native-textures-fxaa.md) and [`docs/0.5.7-fxaa-spatial-upscale.md`](docs/0.5.7-fxaa-spatial-upscale.md).
+
+These changes are committed on `release/0.5.7_s`. Windows CMake/DXC compilation and runtime image validation remain to be performed locally.
