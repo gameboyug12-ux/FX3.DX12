@@ -53,6 +53,7 @@ class ProjectManager:
         for directory in ("Content/Models", "Content/Materials", "Content/Textures",
                           "Scenes", "Scripts", "Config", "Build"):
             (root / directory).mkdir(parents=True, exist_ok=True)
+        self.ensure_vscode_recommendation(root)
         self.save()
         return root
 
@@ -65,6 +66,7 @@ class ProjectManager:
                 # created only when the user saves project settings.
                 self.root = path
                 self.settings = ProjectSettings(name=path.name)
+                self.ensure_vscode_recommendation(path)
                 return self.root
             path = candidates[0]
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -72,7 +74,27 @@ class ProjectManager:
             raise ValueError("Unsupported FX3 project descriptor")
         self.root = path.parent
         self.settings = ProjectSettings(**data.get("settings", {}))
+        self.ensure_vscode_recommendation(self.root)
         return self.root
+
+    @staticmethod
+    def ensure_vscode_recommendation(root: str | pathlib.Path):
+        """Recommend FX3's workspace extension; VS Code asks before installing."""
+        root = pathlib.Path(root)
+        vscode_dir = root / ".vscode"
+        vscode_dir.mkdir(parents=True, exist_ok=True)
+        recommendation = vscode_dir / "extensions.json"
+        try:
+            data = json.loads(recommendation.read_text(encoding="utf-8")) if recommendation.exists() else {}
+            recommendations = data.setdefault("recommendations", [])
+            extension_id = "fx3-engine.fx3-project-tools"
+            if extension_id not in recommendations:
+                recommendations.append(extension_id)
+            recommendation.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+            # Preserve malformed/unwritable user settings rather than blocking project load.
+            return False
+        return True
 
     def save(self):
         if not self.root:

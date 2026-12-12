@@ -1,41 +1,10 @@
 #include "XWe/RenderBackend.h"
-#include <Windows.h>
-
-extern "C" XWE_RENDER_API uint32_t XWeRenderGetAbiVersion(void) {
-    return 1;
+#include "XWe/HAL.h"
+extern "C" XWE_RENDER_API uint32_t XWeRenderGetAbiVersion(void){return 1;}
+extern "C" XWE_RENDER_API int32_t XWeRenderValidateBackendInfo(const XWeRenderBackendInfo* i){if(!i||i->struct_size<sizeof(*i))return 0;return i->backend==XWE_RENDER_BACKEND_D3D12||i->backend==XWE_RENDER_BACKEND_D3D11||i->backend==XWE_RENDER_BACKEND_VULKAN||i->backend==XWE_RENDER_BACKEND_WEBGPU;}
+extern "C" XWE_RENDER_API int32_t XWeRenderLoadBackend(const char* path,XWeRenderBackendApi* out,void** module){
+ if(!path||!out||!module||out->struct_size<sizeof(*out))return 0;void*m=XWeHALLoadModule(path);if(!m)return 0;
+ using GetApi=const XWeRenderBackendApi*(*)();auto fn=reinterpret_cast<GetApi>(XWeHALGetSymbol(m,"XWeGetRenderBackendApi"));const auto*a=fn?fn():nullptr;
+ if(!a||a->struct_size<sizeof(*a)||!a->create_device||!a->destroy_device||(a->backend!=XWE_RENDER_BACKEND_D3D12&&a->backend!=XWE_RENDER_BACKEND_D3D11&&a->backend!=XWE_RENDER_BACKEND_VULKAN&&a->backend!=XWE_RENDER_BACKEND_WEBGPU)){XWeHALUnloadModule(m);return 0;}*out=*a;*module=m;return 1;
 }
-
-extern "C" XWE_RENDER_API int32_t
-XWeRenderValidateBackendInfo(const XWeRenderBackendInfo* info) {
-    if (info == nullptr || info->struct_size < sizeof(XWeRenderBackendInfo)) return 0;
-    return info->backend == XWE_RENDER_BACKEND_D3D12 ||
-           info->backend == XWE_RENDER_BACKEND_VULKAN;
-}
-
-extern "C" XWE_RENDER_API int32_t
-XWeRenderLoadBackend(const wchar_t* dll_path, XWeRenderBackendApi* out_api, void** out_module) {
-    if (dll_path == nullptr || out_api == nullptr || out_module == nullptr ||
-        out_api->struct_size < sizeof(XWeRenderBackendApi)) return 0;
-
-    HMODULE module = LoadLibraryW(dll_path);
-    if (module == nullptr) return 0;
-
-    using GetApiFn = const XWeRenderBackendApi* (*)();
-    auto get_api = reinterpret_cast<GetApiFn>(GetProcAddress(module, "XWeGetRenderBackendApi"));
-    const XWeRenderBackendApi* api = get_api ? get_api() : nullptr;
-    if (api == nullptr || api->struct_size < sizeof(XWeRenderBackendApi) ||
-        api->create_device == nullptr || api->destroy_device == nullptr ||
-        (api->backend != XWE_RENDER_BACKEND_D3D12 &&
-         api->backend != XWE_RENDER_BACKEND_VULKAN)) {
-        FreeLibrary(module);
-        return 0;
-    }
-
-    *out_api = *api;
-    *out_module = module;
-    return 1;
-}
-
-extern "C" XWE_RENDER_API void XWeRenderUnloadBackend(void* module) {
-    if (module != nullptr) FreeLibrary(static_cast<HMODULE>(module));
-}
+extern "C" XWE_RENDER_API void XWeRenderUnloadBackend(void*m){XWeHALUnloadModule(m);}

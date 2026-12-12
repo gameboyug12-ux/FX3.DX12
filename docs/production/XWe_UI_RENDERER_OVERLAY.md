@@ -1,0 +1,31 @@
+# XWe::UI — renderer overlay primitives (0.5.7_s)
+
+A lightweight immediate-mode UI draw-list API is provided in `include/XWe/UI.hpp`.
+It is graphics-API agnostic: it produces ordered `DrawCommand`s; the renderer's
+D3D12/Metal/Vulkan implementation consumes the list and rasterizes rectangles,
+borders, lines and text using its own overlay pipeline/font atlas.
+
+## Frame flow
+
+```cpp
+#include <XWe/UI.hpp>
+XWe::UI::Context ui;
+XWe::UI::Input input{/*mouse*/{mx,my}, mouseDown, mousePressed};
+ui.begin(frameWidth, frameHeight, input);
+ui.panel({12,12,300,220}, "Renderer");
+ui.label("Backend: D3D12");
+if (ui.button("Reload shaders")) reloadShaders();
+ui.checkbox("VSync", vsync);
+ui.sliderFloat("Exposure", exposure, 0.0f, 4.0f);
+XWe::UI::render(ui.end(), rendererSubmitUiDrawList, rendererUserData);
+```
+
+The callback is the backend integration seam and must translate draw commands
+into GPU overlay batches; text requires a font atlas/glyph renderer. UI input
+coordinates are framebuffer pixels. `mouse_pressed` is a one-frame edge;
+`mouse_down` is held state. The widgets are deliberately renderer-neutral.
+
+This is a UI draw-list/widget foundation, not a fully wired native D3D12 or
+Metal overlay: this repository's current ABI-v2 does not expose draw primitives,
+font resources, input routing, or overlay-pass insertion. Backend adapters must
+implement the callback and schedule it after scene rendering and before present.
