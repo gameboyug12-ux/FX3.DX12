@@ -387,6 +387,8 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_worldstream PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
+    option(XWE_BUILD_AUDIO "Build XWe audio module (off for headless/engine-only builds)" OFF)
+    if(XWE_BUILD_AUDIO)
     # Renderer-independent audio mixer and platform output.
     find_package(Vorbis QUIET)
     add_library(xwe_audio SHARED src/audio/AudioEngine.cpp src/audio/XWeTrack.cpp)
@@ -424,6 +426,8 @@ if(XWE_BUILD_ENGINE)
         target_link_libraries(xwe_audio_smoke PRIVATE xwe_audio)
         add_test(NAME xwe_audio_smoke COMMAND xwe_audio_smoke)
     endif()
+
+    endif() # Optional audio module
 
     # Renderer-neutral gameplay services are available on every host OS.
     # Portable asset DLL: built-in OBJ parser and optional libpng backend.
