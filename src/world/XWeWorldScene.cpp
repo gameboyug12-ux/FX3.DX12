@@ -37,11 +37,12 @@ bool XWeWorldScene::LoadMeta(const std::filesystem::path&xml,const WorldStreamCo
    auto number=[&](const char*key,float&out){if(aa.contains(key)){try{out=std::stof(aa[key]);}catch(...){throw std::runtime_error(std::string("Invalid numeric attribute: ")+key);}}};
    try{number("x",asset.transform.x);number("y",asset.transform.y);number("z",asset.transform.z);number("pitch",asset.transform.pitch);number("yaw",asset.transform.yaw);number("roll",asset.transform.roll);number("sx",asset.transform.scaleX);number("sy",asset.transform.scaleY);number("sz",asset.transform.scaleZ);}catch(const std::exception&e){if(error)*error=e.what();return false;}
    if(aa.contains("meta"))asset.meta_path=Resolve(base,aa["meta"]);if(aa.contains("path"))asset.asset_path=Resolve(cfg.asset_root.empty()?base:cfg.asset_root,aa["path"]);if(asset.meta_path.empty()&&asset.asset_path.empty()){if(error)*error="Object/Asset requires meta or path";return false;}cm.assets.push_back(std::move(asset));}
-  parsed.chunks.push_back(cm);rt->descriptors[cm.coord]=std::move(cm);
+  if(rt->descriptors.contains(cm.coord)){if(error)*error="Duplicate chunk coordinates in scene";return false;}
+  parsed.chunks.push_back(cm);rt->descriptors.emplace(cm.coord,std::move(cm));
  }
  if(parsed.chunks.empty()){if(error)*error="No Chunk declarations found";return false;}Runtime*raw=rt.get();rt->partition=std::make_unique<WorldPartition>([raw](ChunkCoord c){return raw->Load(c);},[raw](ChunkCoord c){raw->Unload(c);},std::max(1u,cfg.worker_count));meta_=std::move(parsed);runtime_=std::move(rt);return true;
 }
-void XWeWorldScene::Shutdown(){if(runtime_){runtime_->partition->Stop();std::lock_guard l(runtime_->assetsMutex);if(runtime_->release)for(auto&[c,a]:runtime_->residentAssets)for(auto i=a.rbegin();i!=a.rend();++i)runtime_->release(*i,c,runtime_->user);runtime_.reset();}meta_={};}
+void XWeWorldScene::Shutdown(){if(runtime_){runtime_->partition->Stop();std::vector<std::pair<ChunkCoord,std::vector<WorldAsset>>> resident;{std::lock_guard l(runtime_->assetsMutex);resident.reserve(runtime_->residentAssets.size());for(auto&entry:runtime_->residentAssets)resident.emplace_back(entry.first,std::move(entry.second));runtime_->residentAssets.clear();}if(runtime_->release)for(auto&[coord,assets]:resident)for(auto i=assets.rbegin();i!=assets.rend();++i)runtime_->release(*i,coord,runtime_->user);runtime_.reset();}meta_={};}
 bool XWeWorldScene::RequestChunk(ChunkCoord c){return runtime_&&runtime_->descriptors.contains(c)&&runtime_->partition->RequestLoad(c);}bool XWeWorldScene::ReleaseChunk(ChunkCoord c){return runtime_&&runtime_->partition->RequestUnload(c);}
 void XWeWorldScene::UpdateStreaming(float x,float z){
  if(!runtime_||!std::isfinite(x)||!std::isfinite(z))return;
