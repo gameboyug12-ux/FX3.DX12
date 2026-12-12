@@ -586,6 +586,7 @@ if(XWE_BUILD_ENGINE)
         target_compile_features(xwe_weapon_smoke PRIVATE cxx_std_20)
         target_link_libraries(xwe_weapon_smoke PRIVATE xwe_gameplay)
         add_test(NAME xwe_weapon_system_smoke COMMAND xwe_weapon_smoke)
+        set_tests_properties(xwe_weapon_system_smoke PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
 
     option(XWE_BUILD_GAMEPLAY_TESTS "Build lightweight XWe gameplay smoke tests" OFF)
