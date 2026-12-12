@@ -863,3 +863,14 @@ endforeach()
 add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp src/rendering/dx12/XslFrontend.cpp src/rendering/XSLRayTracing.cpp)
 target_include_directories(xwe_render_abi3 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_render_abi3 PUBLIC cxx_std_20)
+
+# Portable unit tests for the parser and device-independent DXR descriptor checks.
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(xwe_rendering_tests tests/rendering/RenderingFrontendTests.cpp)
+    target_include_directories(xwe_rendering_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/rendering/dx12")
+    target_compile_features(xwe_rendering_tests PRIVATE cxx_std_20)
+    target_link_libraries(xwe_rendering_tests PRIVATE xwe_render_abi3)
+    add_test(NAME xwe_rendering_frontend_and_rt_validation COMMAND xwe_rendering_tests)
+endif()
