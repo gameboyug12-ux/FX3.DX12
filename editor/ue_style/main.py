@@ -24,7 +24,7 @@ from .native_viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
 from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
-from .material_library import MaterialLibraryDialog
+from .material_library import MaterialLibraryDialog\nfrom .texture_object_editors import TextureEditor, ObjectEditor
 from .workspace_panels import (
     PlaceActorsPanel, WorldSettingsPanel, LayersPanel, AssetDetailsPanel,
     StatisticsPanel, WorkspaceCommandPanel, ViewportToolbar
@@ -178,7 +178,7 @@ class FX3Editor(QMainWindow):
         self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
         self._action(tools_menu, "Project Settings", "", self.open_project_settings)
         self._action(tools_menu, "Material Lab", "", self.open_material_lab)
-        self._action(tools_menu, "Material & Texture Library…", "", self.open_material_library)
+        self._action(tools_menu, "Material & Texture Library…", "", self.open_material_library)\n        self._action(tools_menu, "PNG Texture Editor…", "", self.open_texture_editor)\n        self._action(tools_menu, "OBJ Object Editor…", "", self.open_object_editor)
         self._action(tools_menu, "Command Palette…", "Ctrl+Shift+P", self.open_command_palette)
 
         toolbar = QToolBar("Main Toolbar")
@@ -416,7 +416,7 @@ class FX3Editor(QMainWindow):
         if action:
             action()
 
-    def open_project(self):
+    def open_texture_editor(self):\n        dlg = TextureEditor(parent=self)\n        dlg.exec()\n\n    def open_object_editor(self):\n        dlg = ObjectEditor(parent=self)\n        dlg.exec()\n\n    def open_project(self):
         path = QFileDialog.getExistingDirectory(self, "Open Project Folder", str(self.project_dir))
         if not path:
             return
