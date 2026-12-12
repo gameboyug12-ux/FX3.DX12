@@ -1,5 +1,6 @@
 #include "XWe/ShaderTranspiler.hpp"
-#include <fstream>\n#include <cstdlib>
+#include <fstream>
+#include <cstdlib>
 #include <iostream>
 #include <iterator>
 #include <string>
@@ -9,12 +10,15 @@ int main(int argc,char** argv){
   std::cerr<<"Usage: xwe-shaderc <input.xsl> <output.hlsl> [--language xsl|hlsl] [--stage vertex|pixel|compute] [--entry name] [--compile-dxil] [--dxc path]\n";
   return 2;
  }
- bool compileDxil=false;\n std::string dxcPath=\"dxc\";\n XWe::Shader::Options options;
+ bool compileDxil=false;
+ std::string dxcPath="dxc";
+ XWe::Shader::Options options;
  options.backend=XWe::Shader::Backend::D3D12;
  options.output=XWe::Shader::OutputKind::Source;
  for(int i=3;i<argc;++i){
   const std::string arg=argv[i];
-  if(arg=="--compile-dxil"){compileDxil=true;continue;}\n  else if(arg=="--dxc"&&i+1<argc){dxcPath=argv[++i];continue;}\n  else if(arg=="--language"&&i+1<argc){\n   const std::string language=argv[++i];\n   if(language=="xsl")options.language=XWe::Shader::InputLanguage::XSL;\n   else if(language=="hlsl")options.language=XWe::Shader::InputLanguage::HLSL;\n   else {std::cerr<<"Unsupported language: "<<language<<"\\n";return 2;}\n  }else if(arg=="--stage"&&i+1<argc){
+  if(arg=="--compile-dxil"){compileDxil=true;continue;}
+  else if(arg=="--dxc"&&i+1<argc){dxcPath=argv[++i];continue;}\n  else if(arg=="--language"&&i+1<argc){\n   const std::string language=argv[++i];\n   if(language=="xsl")options.language=XWe::Shader::InputLanguage::XSL;\n   else if(language=="hlsl")options.language=XWe::Shader::InputLanguage::HLSL;\n   else {std::cerr<<"Unsupported language: "<<language<<"\\n";return 2;}\n  }else if(arg=="--stage"&&i+1<argc){
    const std::string stage=argv[++i];
    if(stage=="vertex")options.stage=XWe::Shader::Stage::Vertex;
    else if(stage=="pixel")options.stage=XWe::Shader::Stage::Pixel;
