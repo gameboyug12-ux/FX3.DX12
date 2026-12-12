@@ -324,7 +324,7 @@ class FX3Editor(QMainWindow):
     def open_scene(self):
         if not self._confirm_discard(): return
         path, _ = QFileDialog.getOpenFileName(self, "Open FX3 Scene", str(self.project_dir),
-                                               "FX3 Scene (*.fx3scene *.json)")
+                                               "XWE World Scene (*.xweworldscene);;Legacy FX3 Scene (*.fx3scene);;JSON (*.json)")
         if not path: return
         try:
             self.scene.load(path)
@@ -340,10 +340,10 @@ class FX3Editor(QMainWindow):
         path = self.scene.path
         if save_as or path is None:
             chosen, _ = QFileDialog.getSaveFileName(self, "Save FX3 Scene",
-                str(self.project_dir / "Main.fx3scene"), "FX3 Scene (*.fx3scene)")
+                str(self.project_dir / "Main.xweworldscene"), "XWE World Scene (*.xweworldscene);;Legacy FX3 Scene (*.fx3scene)")
             if not chosen: return False
             path = pathlib.Path(chosen)
-            if path.suffix.lower() != ".fx3scene": path = path.with_suffix(".fx3scene")
+            if path.suffix.lower() not in (".xweworldscene", ".fx3scene"): path = path.with_suffix(".xweworldscene")
         try:
             self.scene.save(path)
             self.refresh_all()
@@ -452,7 +452,7 @@ class FX3Editor(QMainWindow):
     def open_asset(self, path):
         self.log(f"Selected asset: {path}")
         suffix = pathlib.Path(path).suffix.lower()
-        if suffix in (".fx3scene", ".json"):
+        if suffix in (".xweworldscene", ".fx3scene", ".json"):
             try:
                 self.scene.load(path)
                 self.selected_id = None
