@@ -159,7 +159,7 @@ float4 PSMain(P i):SV_TARGET { float l=0.25+0.75*saturate(dot(normalize(i.n),nor
     ComPtr<ID3D12PipelineState> uiPso;Check(device->CreateGraphicsPipelineState(&upd,IID_PPV_ARGS(&uiPso)),"Create UI PSO failed");
     constexpr UINT64 UiBufferBytes=1024*1024;auto uiBuffer=Buffer(device.Get(),UiBufferBytes,D3D12_HEAP_TYPE_UPLOAD);void* uiMapped=nullptr;Check(uiBuffer->Map(0,nullptr,&uiMapped),"Map UI VB failed");
     D3D12_VERTEX_BUFFER_VIEW uiVbv{uiBuffer->GetGPUVirtualAddress(),static_cast<UINT>(UiBufferBytes),sizeof(UiVertex)};
-    XWe::UI::Context uiContext;XWe::UI::XWePanel uiPanel("XWe Renderer",{18,18,290,190});XWe::UI::XWeLabel uiBackend("D3D12 | overlay");XWe::UI::XWeButton uiReload("Reload (demo)");XWe::UI::XWeCheckbox uiVsync("VSync");bool uiVsyncValue=true;XWe::UI::XWeFloatSlider uiExposure("Exposure",0.f,4.f);float uiExposureValue=1.f;std::vector<UiVertex> uiVertices;uiVertices.reserve(4096);bool wasMouseDown=false;
+    XWe::UI::Context uiContext;XWe::UI::XWePanel uiPanel("XWe Renderer",{18,18,290,190});XWe::UI::XWeLabel uiBackend("D3D12 | overlay");XWe::UI::XWeButton uiReload("Reload (demo)");XWe::UI::XWeButton uiMode("Toggle UI-only mode");bool uiOnlyMode=false;XWe::UI::XWeCheckbox uiVsync("VSync");bool uiVsyncValue=true;XWe::UI::XWeFloatSlider uiExposure("Exposure",0.f,4.f);float uiExposureValue=1.f;std::vector<UiVertex> uiVertices;uiVertices.reserve(4096);bool wasMouseDown=false;
 
 
     const UINT64 vbSize=static_cast<UINT64>(mesh.vertices.size()*sizeof(Vertex));
@@ -213,10 +213,10 @@ float4 PSMain(P i):SV_TARGET { float l=0.25+0.75*saturate(dot(normalize(i.n),nor
         list->SetGraphicsRootSignature(root.Get()); ID3D12DescriptorHeap* heaps[]={srvHeap.Get()}; list->SetDescriptorHeaps(1,heaps);
         list->SetGraphicsRootDescriptorTable(0,srvHeap->GetGPUDescriptorHandleForHeapStart());
         list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST); list->IASetVertexBuffers(0,1,&vbv); list->IASetIndexBuffer(&ibv);
-        list->DrawIndexedInstanced(static_cast<UINT>(mesh.indices.size()),1,0,0,0);
+        if(!uiOnlyMode)list->DrawIndexedInstanced(static_cast<UINT>(mesh.indices.size()),1,0,0,0);
         POINT mp{};GetCursorPos(&mp);ScreenToClient(hwnd,&mp);RECT cr{};GetClientRect(hwnd,&cr);bool md=(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;
         uiContext.begin(static_cast<uint32_t>(cr.right),static_cast<uint32_t>(cr.bottom),{{float(mp.x),float(mp.y)},md,md&&!wasMouseDown});
-        uiPanel.begin(uiContext);uiBackend.draw(uiContext);(void)uiReload.draw(uiContext);uiVsync.draw(uiContext,uiVsyncValue);uiExposure.draw(uiContext,uiExposureValue);
+        uiPanel.begin(uiContext);uiBackend.draw(uiContext);if(uiMode.draw(uiContext))uiOnlyMode=!uiOnlyMode;uiContext.label(uiOnlyMode?"UI-only: scene rendering disabled":"Scene + UI");(void)uiReload.draw(uiContext);uiVsync.draw(uiContext,uiVsyncValue);uiExposure.draw(uiContext,uiExposureValue);
         BuildUiVertices(uiContext.end(),uiVertices);if(!uiVertices.empty()){UINT64 bytes=uiVertices.size()*sizeof(UiVertex);if(bytes>UiBufferBytes)throw std::runtime_error("XWe UI vertex buffer overflow");std::memcpy(uiMapped,uiVertices.data(),size_t(bytes));list->SetPipelineState(uiPso.Get());list->SetGraphicsRootSignature(urs.Get());list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);list->IASetVertexBuffers(0,1,&uiVbv);list->DrawInstanced(static_cast<UINT>(uiVertices.size()),1,0,0);list->SetPipelineState(pso.Get());}wasMouseDown=md;
         barrier.Transition.StateBefore=D3D12_RESOURCE_STATE_RENDER_TARGET; barrier.Transition.StateAfter=D3D12_RESOURCE_STATE_PRESENT; list->ResourceBarrier(1,&barrier);
         Check(list->Close(),"Close frame command list failed"); ID3D12CommandList* lists[]={list.Get()}; queue->ExecuteCommandLists(1,lists);
