@@ -113,3 +113,13 @@ not this full frontend. This document defines the multi-target architecture.
 No GNM/PS compiler is included: GNM is proprietary and requires Sony's authorized
 SDK/toolchain. Metal compilation requires Apple's toolchain. Emitting a text
 dialect alone does not establish that it compiles or is semantically equivalent.
+
+## Implemented code milestone (partial)
+
+The current C++ dispatch has a D3D12/Xbox HLSL source bridge, XSLIR passthrough,
+and initial source rewriting for GLSL/OpenGL ES and MSL. It strips a small set
+of stage/entry metadata and maps a few vector spellings. This is not yet a
+complete or production-safe transpiler: there is no lexer/parser/typed AST,
+resource/binding reflection, full IO/stage lowering, WGSL emitter, robust MSL
+emitter, or native compiler invocation. The current portable subset should be
+considered experimental and must be validated with target compilers before use.
