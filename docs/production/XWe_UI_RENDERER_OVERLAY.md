@@ -70,3 +70,15 @@ widget geometry is rendered. The demo button has no application action. The
 overlay is integrated in the legacy standalone renderer path, not the ABI-v2
 backend abstraction. Build and runtime validation still require Windows/MSVC and
 D3D12; no test build was performed here.
+
+## Universal renderer UI ABI
+
+A separate stable C ABI v1 is now available in `include/XWe/UIRenderABI.h`.
+It intentionally does not enlarge or break the existing RHI ABI-v2 function table.
+Backend plugins implement `XWeUiBackendApi::submit_draw_list(device, list)`;
+the shared validator/dispatcher checks the ABI and command payload before calling
+the backend. `XWe::UI::renderUniversal(drawData, backendApi, deviceHandle)`
+marshals the typed C++ widget draw-list to the POD C ABI. The backend adapter
+owns native batching, GPU resources, render-pass insertion, clipping and glyph
+rendering. This is a cross-backend submission contract, not yet an implemented
+D3D12/Vulkan/Metal ABI UI provider: those providers must implement the callback.
