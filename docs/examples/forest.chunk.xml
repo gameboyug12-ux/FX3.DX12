@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WorldScene version="1.0" name="Forest" chunkSize="128" maxResidentChunks="48">
+  <Chunk x="0" z="0" meta="chunks/0_0.chunk.xml"/>
+  <Chunk x="1" z="0" meta="chunks/1_0.chunk.xml"/>
+</WorldScene>
+
+<!-- chunks/0_0.chunk.xml -->
+<?xml version="1.0" encoding="UTF-8"?>
+<Chunk version="1.0" id="forest_0_0" x="0" z="0">
+  <Objects>
+    <Object id="oak_001" kind="static-mesh" meta="../objects/oak.meta.xml"
+            x="12.5" y="0.0" z="34.0"
+            pitch="0" yaw="90" roll="0"
+            sx="1" sy="1" sz="1" required="true"/>
+    <Object id="house_001" kind="static-mesh" path="../models/house.obj"
+            x="48" y="0" z="72"
+            pitch="0" yaw="15" roll="0"
+            sx="1.2" sy="1.2" sz="1.2"/>
+    <Object id="rock_009" kind="static-mesh" meta="../objects/rock.meta.xml"
+            x="16" y="-0.25" z="38"
+            pitch="5" yaw="212" roll="0"
+            sx="0.8" sy="0.9" sz="0.8"/>
+  </Objects>
+</Chunk>

@@ -1,0 +1,28 @@
+name: FX3 VSIX (npm-free)
+on:
+  push:
+    branches: [release/0.5.3]
+    paths:
+      - "editor/vscode-fx3/**"
+      - ".github/workflows/fx3-vsix.yml"
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/0.5.3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build VSIX with Python standard library
+        run: python editor/vscode-fx3/package_vsix.py
+      - name: Validate archive
+        run: python -c "import zipfile; p='editor/vscode-fx3/fx3-project-tools-0.2.0.vsix'; z=zipfile.ZipFile(p); assert z.testzip() is None; print('VSIX archive OK:', len(z.namelist()), 'files')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FX3-Engine-0.5.3-VSIX
+          path: editor/vscode-fx3/fx3-project-tools-0.2.0.vsix
+          if-no-files-found: error
+          retention-days: 90
