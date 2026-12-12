@@ -46,3 +46,12 @@ The main window theme now uses a refined dark slate palette, dock-title treatmen
 ## Release branch 0.5.7_s
 
 The Python editor package version and main-window branding are synchronized to `0.5.7_s`. Launch with `python -m editor.ue_style.main` (or the repository's `run_editor.bat`). The app is a PySide6 desktop suite; install dependencies from `editor/pyside6/requirements.txt` first.
+
+
+## Texture Editor and Object Editor
+
+- **PNG Texture Editor**: open/new PNG, alpha-preserving brush and eraser, color picker, brush size, zoom, rotate 90°, horizontal/vertical flip, resize, Save/Save As.
+- **Object Editor**: Wavefront OBJ source editor, vertex table, vertex/face counters, face-index range validation, and Save/Save As.
+- Open both from **Tools → PNG Texture Editor…** and **Tools → OBJ Object Editor…**.
+
+Scope: texture editor is a basic raster paint/edit utility (not a layered Photoshop-style editor). Object editor currently edits and validates OBJ text/geometry; it is not a full interactive 3D sculpting/modeling tool and does not yet support FBX/glTF authoring.
