@@ -536,7 +536,7 @@ if(XWE_BUILD_ENGINE)
 
     if(WIN32)
     option(XWE_BUILD_EDITOR "Build the FX3 editor (Qt6 when available, native Win32 fallback otherwise)" ON)
-    if(XWE_BUILD_EDITOR)
+    if(XWE_BUILD_EDITOR AND TARGET xwe_dx)
         find_package(Qt6 QUIET COMPONENTS Widgets)
         if(Qt6_FOUND)
             add_executable(xwe_editor WIN32 tools/editor_qt/main.cpp)
@@ -552,9 +552,10 @@ if(XWE_BUILD_ENGINE)
         if(MSVC)
             target_compile_options(xwe_editor PRIVATE /W4 /permissive- /Zc:__cplusplus)
         endif()
+    elseif(XWE_BUILD_EDITOR)
+        message(WARNING "FX3 editor skipped because shader-dependent xwe_dx target is unavailable (DXC missing or DX12 engine disabled).")
     endif()
 
-    endif() # Win32 editor
 
     option(XWE_BUILD_EUPHORIA_TESTS "Build Euphoria character response smoke test" OFF)
     if(XWE_BUILD_EUPHORIA_TESTS)
