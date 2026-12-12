@@ -57,6 +57,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(FX3_BUILD_RENDERER "Build the legacy standalone FX3 renderer" OFF)
 option(XWE_BUILD_ENGINE "Build XWe native modules" ON)
+option(XWE_BUILD_STATIC_ENGINE "Build engine modules as static libraries (.lib/.a) for final-game linking" OFF)
+if(XWE_BUILD_STATIC_ENGINE)
+    set(XWE_LIBRARY_TYPE STATIC)
+    message(STATUS "XWe: static-engine mode enabled; native modules will produce .lib/.a archives")
+else()
+    set(XWE_LIBRARY_TYPE SHARED)
+endif()
 option(XWE_BUILD_CSHARP "Build the managed XWe C# API when dotnet is available" OFF)
 option(XWE_BUILD_DOTNET_TARGETS "Include .NET/C# targets in the default ALL_BUILD" OFF)
 option(XWE_ENABLE_DEBUG_LAYER "Enable the D3D12 debug layer in Debug builds" ON)
@@ -211,7 +218,7 @@ if(XWE_BUILD_ENGINE)
         src/dx12/DX12TextureUpload.cpp
         src/rendering/upscaling/FSR3Loader.cpp)
 
-    add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
+    add_library(xwe_dx ${XWE_LIBRARY_TYPE} ${XWE_DX_SOURCES})
     target_compile_definitions(xwe_dx PRIVATE XWE_RENDER_BUILD)
     set_target_properties(xwe_dx PROPERTIES OUTPUT_NAME xwe_dx_engine)
     add_dependencies(xwe_dx xwe_shaders)
@@ -257,7 +264,7 @@ if(XWE_BUILD_ENGINE)
   endif() # Optional DX12 backend set
 
   if(WIN32 AND XWE_BUILD_DX12_BACKEND)
-    add_library(xwedx12 SHARED src/dx12/DX12BackendPlugin.cpp src/dx12/DX12CutscenePresenter.cpp)
+    add_library(xwedx12 ${XWE_LIBRARY_TYPE} src/dx12/DX12BackendPlugin.cpp src/dx12/DX12CutscenePresenter.cpp)
     set_target_properties(xwedx12 PROPERTIES OUTPUT_NAME xwedx12 PREFIX "")
     target_include_directories(xwedx12 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwedx12 PRIVATE XWE_RENDER_BUILD)
@@ -277,7 +284,7 @@ if(XWE_BUILD_ENGINE)
 
     # OS-facing ABI implementation. Renderer and engine modules consume this
     # interface instead of embedding platform loader calls.
-    add_library(xwehal SHARED src/hal/XWeHAL.cpp src/hal/CommonOSABI.cpp)
+    add_library(xwehal ${XWE_LIBRARY_TYPE} src/hal/XWeHAL.cpp src/hal/CommonOSABI.cpp)
     set_target_properties(xwehal PROPERTIES OUTPUT_NAME xwehal PREFIX "")
     target_include_directories(xwehal PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -288,7 +295,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     # Public native C++ SDK: module ABI, DLL loader and engine service registry.
-    add_library(xwe_sdk SHARED src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
+    add_library(xwe_sdk ${XWE_LIBRARY_TYPE} src/sdk/EngineSDK.cpp src/sdk/CApi.cpp)
     target_include_directories(xwe_sdk PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_sdk PRIVATE
@@ -300,7 +307,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     if(WIN32 AND TARGET xwe_dx)
-    add_library(xwe_core SHARED src/xwe_application.cpp)
+    add_library(xwe_core ${XWE_LIBRARY_TYPE} src/xwe_application.cpp)
     target_include_directories(xwe_core PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_core PRIVATE
@@ -314,16 +321,18 @@ if(XWE_BUILD_ENGINE)
         endforeach()
     endif()
 
-    add_custom_command(TARGET xwe_core POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "$<TARGET_FILE:xwe_core>" "$<TARGET_FILE_DIR:xwe_core>/xwe_engine.dll"
-        COMMENT "Creating legacy xwe_engine.dll compatibility copy"
-        VERBATIM)
+    if(NOT XWE_BUILD_STATIC_ENGINE)
+      add_custom_command(TARGET xwe_core POST_BUILD
+          COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                  "$<TARGET_FILE:xwe_core>" "$<TARGET_FILE_DIR:xwe_core>/xwe_engine.dll"
+          COMMENT "Creating legacy xwe_engine.dll compatibility copy"
+          VERBATIM)
+    endif()
 
     endif() # xwe_core is currently a Win32/DX12 application host
 
     # Native-call script runtime. Game scripts invoke registered engine natives by name.
-    add_library(xwe_script SHARED
+    add_library(xwe_script ${XWE_LIBRARY_TYPE}
         src/scripting/NativeRegistry.cpp
         src/scripting/Compiler.cpp
         src/scripting/BinaryModule.cpp
@@ -374,7 +383,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     if(WIN32)
-        add_library(xwedx11 SHARED src/dx11/DX11Backend.cpp src/dx11/DX11Renderer.cpp src/dx11/DX11Raytracing.cpp src/dx11/FSR1Upscaler.cpp src/dx11/DX11CutscenePlayer.cpp)
+        add_library(xwedx11 ${XWE_LIBRARY_TYPE} src/dx11/DX11Backend.cpp src/dx11/DX11Renderer.cpp src/dx11/DX11Raytracing.cpp src/dx11/FSR1Upscaler.cpp src/dx11/DX11CutscenePlayer.cpp)
         set_target_properties(xwedx11 PROPERTIES OUTPUT_NAME xwedx11 PREFIX "")
         target_include_directories(xwedx11 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
         target_compile_definitions(xwedx11 PRIVATE XWE_RENDER_BUILD)
@@ -388,7 +397,7 @@ if(XWE_BUILD_ENGINE)
     else()
         set(XWE_RENDER_LOADER_SOURCE src/rendering/RenderBackendPortable.cpp)
     endif()
-    add_library(xwe_render SHARED ${XWE_RENDER_LOADER_SOURCE})
+    add_library(xwe_render ${XWE_LIBRARY_TYPE} ${XWE_RENDER_LOADER_SOURCE})
     target_include_directories(xwe_render PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_render PRIVATE
@@ -396,7 +405,7 @@ if(XWE_BUILD_ENGINE)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
     set_target_properties(xwe_render PROPERTIES OUTPUT_NAME xwerender PREFIX "")
     target_link_libraries(xwe_render PRIVATE xwehal)
-    add_library(xwe_resource SHARED src/rendering/Resource.cpp src/rendering/ResidencyBudget.cpp)
+    add_library(xwe_resource ${XWE_LIBRARY_TYPE} src/rendering/Resource.cpp src/rendering/ResidencyBudget.cpp)
     set_target_properties(xwe_resource PROPERTIES OUTPUT_NAME xweresource PREFIX "")
     target_include_directories(xwe_resource PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_resource PRIVATE XWE_RESOURCE_BUILD)
@@ -423,7 +432,7 @@ if(XWE_BUILD_ENGINE)
     endif()
 
     # XML-driven world scene / chunk streaming module.
-    add_library(xwe_worldstream SHARED
+    add_library(xwe_worldstream ${XWE_LIBRARY_TYPE}
         src/world/WorldPartition.cpp
         src/world/XWeWorldScene.cpp)
     set_target_properties(xwe_worldstream PROPERTIES OUTPUT_NAME xwe_worldstream)
@@ -439,7 +448,7 @@ if(XWE_BUILD_ENGINE)
     if(XWE_BUILD_AUDIO)
     # Renderer-independent audio mixer and platform output.
     find_package(Vorbis QUIET)
-    add_library(xwe_audio SHARED src/audio/AudioEngine.cpp src/audio/XWeTrack.cpp)
+    add_library(xwe_audio ${XWE_LIBRARY_TYPE} src/audio/AudioEngine.cpp src/audio/XWeTrack.cpp)
     target_include_directories(xwe_audio PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_audio PRIVATE XWE_DX_BUILD)
@@ -480,7 +489,7 @@ if(XWE_BUILD_ENGINE)
     # Renderer-neutral gameplay services are available on every host OS.
     # Portable asset DLL: built-in OBJ parser and optional libpng backend.
     find_package(PNG QUIET)
-    add_library(xwe_assets SHARED src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp src/assets/XWTX.cpp src/assets/MipChain.cpp)
+    add_library(xwe_assets ${XWE_LIBRARY_TYPE} src/assets/ObjLoader.cpp src/assets/PngImageLoader.cpp src/assets/XWTX.cpp src/assets/MipChain.cpp)
     target_include_directories(xwe_assets PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_features(xwe_assets PUBLIC cxx_std_20)
     target_compile_definitions(xwe_assets PRIVATE XWE_ASSETS_BUILD)
@@ -540,7 +549,7 @@ if(XWE_BUILD_ENGINE)
         add_test(NAME xwe_asset_validation_smoke COMMAND xwe_asset_smoke)
     endif()
 
-    add_library(xwe_gameplay SHARED
+    add_library(xwe_gameplay ${XWE_LIBRARY_TYPE}
         src/world/WorldPartition.cpp
         src/gameplay/World.cpp
         src/gameplay/PhysicsObjectRegistry.cpp
@@ -690,7 +699,7 @@ if(XWE_BUILD_ENGINE)
     if(XWE_BUILD_VULKAN_BACKEND)
         find_package(Vulkan QUIET)
         if(Vulkan_FOUND)
-            add_library(xwevk SHARED src/vulkan/VulkanBackend.cpp)
+            add_library(xwevk ${XWE_LIBRARY_TYPE} src/vulkan/VulkanBackend.cpp)
             set_target_properties(xwevk PROPERTIES OUTPUT_NAME xwevk PREFIX "")
             target_include_directories(xwevk PUBLIC
                 "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -713,7 +722,7 @@ if(XWE_BUILD_ENGINE)
         if(XWE_BUILD_MOLTENVK_BACKEND)
             find_package(Vulkan QUIET)
             if(Vulkan_FOUND)
-                add_library(xwe_moltenvk SHARED src/vulkan/VulkanBackend.cpp)
+                add_library(xwe_moltenvk ${XWE_LIBRARY_TYPE} src/vulkan/VulkanBackend.cpp)
                 set_target_properties(xwe_moltenvk PROPERTIES OUTPUT_NAME xwe_moltenvk PREFIX "")
                 target_include_directories(xwe_moltenvk PUBLIC
                     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -740,7 +749,7 @@ if(XWE_BUILD_ENGINE)
         endforeach()
 
         if(_XWE_WEBGPU_TARGET)
-            add_library(xwe_webgpu SHARED src/webgpu/WebGPUBackend.cpp)
+            add_library(xwe_webgpu ${XWE_LIBRARY_TYPE} src/webgpu/WebGPUBackend.cpp)
             set_target_properties(xwe_webgpu PROPERTIES OUTPUT_NAME xwegpu PREFIX "")
             target_include_directories(xwe_webgpu PUBLIC
                 "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -753,7 +762,7 @@ if(XWE_BUILD_ENGINE)
             find_path(XWE_WEBGPU_INCLUDE_DIR webgpu/webgpu.h)
             find_library(XWE_WEBGPU_LIBRARY NAMES wgpu_native webgpu dawn_webgpu)
             if(XWE_WEBGPU_INCLUDE_DIR AND XWE_WEBGPU_LIBRARY)
-                add_library(xwe_webgpu SHARED src/webgpu/WebGPUBackend.cpp)
+                add_library(xwe_webgpu ${XWE_LIBRARY_TYPE} src/webgpu/WebGPUBackend.cpp)
                 set_target_properties(xwe_webgpu PROPERTIES OUTPUT_NAME xwegpu PREFIX "")
                 target_include_directories(xwe_webgpu PRIVATE "${XWE_WEBGPU_INCLUDE_DIR}")
                 target_include_directories(xwe_webgpu PUBLIC
@@ -772,7 +781,7 @@ if(XWE_BUILD_ENGINE)
     if(WIN32)
     option(XWE_BUILD_CSHARP_RUNTIME "Build the native CoreCLR host adapter" OFF)
     if(XWE_BUILD_DOTNET_TARGETS AND XWE_BUILD_CSHARP_RUNTIME)
-        add_library(xwe_managed_runtime SHARED src/managed/ManagedRuntime.cpp)
+        add_library(xwe_managed_runtime ${XWE_LIBRARY_TYPE} src/managed/ManagedRuntime.cpp)
         target_include_directories(xwe_managed_runtime PUBLIC
             "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
         target_compile_definitions(xwe_managed_runtime PRIVATE
