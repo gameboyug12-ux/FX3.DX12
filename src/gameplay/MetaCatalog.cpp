@@ -31,7 +31,7 @@ bool MetaCatalog::LoadDirectory(const std::filesystem::path&root,std::string*err
    if(rec.kind.empty()&&rec.fields.contains("kind"))rec.kind=rec.fields["kind"];if(rec.id.empty()&&rec.fields.contains("id"))rec.id=rec.fields["id"];
  }
  if(!header||!rec.fields.contains("kind")||!rec.fields.contains("id")){if(error)*error="required [meta], kind and id missing: "+e.path().string();return false;}
- rec.kind=rec.fields["kind"];rec.id=rec.fields["id"];if(rec.kind!="armor"&&rec.kind!="ammo"&&rec.kind!="weapon"){if(error)*error="unsupported meta kind: "+rec.kind;return false;}
+ rec.kind=rec.fields["kind"];rec.id=rec.fields["id"];if(rec.id.empty()){if(error)*error="meta id must not be empty";return false;}if(rec.kind!="armor"&&rec.kind!="ammo"&&rec.kind!="weapon"){if(error)*error="unsupported meta kind: "+rec.kind;return false;}
  auto k=key(rec.kind,rec.id);if(next.contains(k)){if(error)*error="duplicate meta id "+k;return false;}next.emplace(k,std::move(rec));
  }}catch(const std::exception&e){if(error)*error=e.what();return false;}
  records_.swap(next);return true;
@@ -56,5 +56,12 @@ bool MetaCatalog::CreateAmmo(const MetaRecord&r,AmmoDefinition&c,std::string*e)c
  if(!num(r,"damageMultiplier",parsed.damageMultiplier)||!num(r,"penetrationMultiplier",parsed.penetrationMultiplier)||!num(r,"velocityMultiplier",parsed.velocityMultiplier)||!num(r,"priceMultiplier",parsed.priceMultiplier)){if(e)*e="invalid numeric ammo field";return false;}
  c=std::move(parsed);return true;
 }
-bool MetaCatalog::CreateWeapon(const MetaRecord&r,WeaponConfig&c,std::string*e)const{if(r.kind!="weapon"){if(e)*e="record is not weapon";return false;}c.id=r.id;auto integer=[&](const char*k,int&v){auto i=r.fields.find(k);if(i==r.fields.end())return true;try{size_t z=0;int n=std::stoi(i->second,&z);if(z!=i->second.size()||n<0)return false;v=n;return true;}catch(...){return false;}};if(!integer("magazineCapacity",c.magazineCapacity)||!integer("initialReserve",c.initialReserve)||!num(r,"secondsPerShot",c.secondsPerShot)||!num(r,"reloadSeconds",c.reloadSeconds)){if(e)*e="invalid weapon numeric field";return false;}return true;}
+bool MetaCatalog::CreateWeapon(const MetaRecord&r,WeaponConfig&c,std::string*e)const{
+ if(r.kind!="weapon"){if(e)*e="record is not weapon";return false;}
+ WeaponConfig parsed{};parsed.id=r.id;
+ auto integer=[&](const char*k,int&v){auto i=r.fields.find(k);if(i==r.fields.end())return true;try{size_t z=0;int n=std::stoi(i->second,&z);if(z!=i->second.size()||n<0)return false;v=n;return true;}catch(...){return false;}};
+ if(!integer("magazineCapacity",parsed.magazineCapacity)||!integer("initialReserve",parsed.initialReserve)||!num(r,"secondsPerShot",parsed.secondsPerShot)||!num(r,"reloadSeconds",parsed.reloadSeconds)){if(e)*e="invalid weapon numeric field";return false;}
+ if(parsed.magazineCapacity<=0||parsed.secondsPerShot<=0||parsed.reloadSeconds<=0){if(e)*e="weapon capacity and timing values must be positive";return false;}
+ c=std::move(parsed);return true;
+}
 }
