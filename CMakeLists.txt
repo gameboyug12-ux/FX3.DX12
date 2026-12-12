@@ -164,6 +164,7 @@ if(XWE_BUILD_ENGINE)
         src/dx12/DX12PiplineStateObject.cpp
         src/dx12/DX12RaytracingApi.cpp
         src/dx12/DX12RaytracingDispatch.cpp
+        src/dx12/DX12RaytracingRenderer.cpp
         src/dx12/DX12RendererApi.cpp
         src/dx12/DX12Renderer.cpp
         src/storage/DirectStorage.cpp
