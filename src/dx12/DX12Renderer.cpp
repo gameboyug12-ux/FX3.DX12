@@ -85,7 +85,10 @@ float4 PSMain(VSOut input) : SV_TARGET { return DrawColor; }
     D3D12_GRAPHICS_PIPELINE_STATE_DESC p{};p.pRootSignature=root_signature_.Get();
     p.VS={vs->GetBufferPointer(),vs->GetBufferSize()};p.PS={ps->GetBufferPointer(),ps->GetBufferSize()};
     p.BlendState.AlphaToCoverageEnable=FALSE;p.BlendState.IndependentBlendEnable=FALSE;
-    auto& blend=p.BlendState.RenderTarget[0];blend.BlendEnable=FALSE;blend.LogicOpEnable=FALSE;blend.RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_ALL;
+    auto& blend=p.BlendState.RenderTarget[0];blend.BlendEnable=FALSE;blend.LogicOpEnable=FALSE;
+    blend.SrcBlend=D3D12_BLEND_ONE;blend.DestBlend=D3D12_BLEND_ZERO;blend.BlendOp=D3D12_BLEND_OP_ADD;
+    blend.SrcBlendAlpha=D3D12_BLEND_ONE;blend.DestBlendAlpha=D3D12_BLEND_ZERO;blend.BlendOpAlpha=D3D12_BLEND_OP_ADD;
+    blend.LogicOp=D3D12_LOGIC_OP_NOOP;blend.RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_ALL;
     p.SampleMask=UINT_MAX;p.RasterizerState.FillMode=D3D12_FILL_MODE_SOLID;p.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
     p.RasterizerState.FrontCounterClockwise=FALSE;p.RasterizerState.DepthBias=D3D12_DEFAULT_DEPTH_BIAS;
     p.RasterizerState.DepthBiasClamp=D3D12_DEFAULT_DEPTH_BIAS_CLAMP;p.RasterizerState.SlopeScaledDepthBias=D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
