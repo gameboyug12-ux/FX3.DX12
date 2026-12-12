@@ -12,7 +12,7 @@ enum class DrawKind : uint8_t { FilledRect, Border, Text, Line };
 struct DrawCommand { DrawKind kind{}; Rect rect{}; Color color{}; std::string text; float thickness{1.f}; };
 struct DrawData { std::vector<DrawCommand> commands; uint32_t display_width{},display_height{}; };
 struct Style { Color panel{.12f,.13f,.16f,1}, button{.22f,.25f,.30f,1}, hover{.32f,.42f,.58f,1}, text{.92f,.94f,.97f,1}, accent{.20f,.55f,.95f,1}, border{.35f,.38f,.42f,1}; float padding{8.f},row_height{30.f}; };
-struct Input { Vec2 mouse{}; bool mouse_down{},mouse_pressed{}; };
+struct Input { Vec2 mouse{}; bool mouse_down{},mouse_pressed{}; std::string_view text_utf8{}; bool backspace{}; };
 class Context {
 public:
  explicit Context(Style style={}) : style_(style) {}
