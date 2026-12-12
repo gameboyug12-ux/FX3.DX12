@@ -1,6 +1,5 @@
 #include "XWe/DX/DX12/DX12RaytracingRenderer.hpp"
 #ifdef _WIN32
-#include <limits>
 
 namespace XWe::DX::DX12 {
 HRESULT DX12RaytracingRenderer::Initialize(ID3D12Device* device) noexcept {
@@ -51,7 +50,7 @@ HRESULT DX12RaytracingRenderer::BuildTLAS(
     ID3D12GraphicsCommandList4* list,
     const std::vector<DX12RTInstance>& instances) noexcept {
     if (!pipeline_.Device() || !list || !blas_.Address() || instances.empty() ||
-        instances.size() > D3D12_RAYTRACING_MAX_INSTANCE_ID + 1ull)
+        instances.size() > D3D12_RAYTRACING_MAX_INSTANCES_PER_TOP_LEVEL_ACCELERATION_STRUCTURE)
         return E_INVALIDARG;
     try {
         std::vector<D3D12_RAYTRACING_INSTANCE_DESC> native;
@@ -61,8 +60,8 @@ HRESULT DX12RaytracingRenderer::BuildTLAS(
             for (UINT r = 0; r < 3; ++r)
                 for (UINT c = 0; c < 4; ++c)
                     desc.Transform[r][c] = source.transform[r * 4 + c];
-            if (source.instance_id > D3D12_RAYTRACING_INSTANCE_ID_MASK ||
-                source.hit_group_contribution > D3D12_RAYTRACING_INSTANCE_ID_MASK)
+            if (source.instance_id > 0x00FFFFFFu ||
+                source.hit_group_contribution > 0x00FFFFFFu)
                 return E_INVALIDARG;
             desc.InstanceID = source.instance_id;
             desc.InstanceMask = source.mask;
