@@ -874,3 +874,10 @@ if(BUILD_TESTING)
     target_link_libraries(xwe_rendering_tests PRIVATE xwe_render_abi3)
     add_test(NAME xwe_rendering_frontend_and_rt_validation COMMAND xwe_rendering_tests)
 endif()
+
+
+# Optional LLVM DirectX/DXIL backend toolchain integration.
+option(XWE_ENABLE_LLVM_DXIL "Enable LLVM llc DirectX/DXIL toolchain discovery and helpers" OFF)
+if(XWE_ENABLE_LLVM_DXIL)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeLLVMDirectX.cmake")
+endif()
