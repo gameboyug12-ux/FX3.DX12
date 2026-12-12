@@ -90,6 +90,12 @@ if(FX3_BUILD_RENDERER)
     endif()
 endif()
 
+# Renderer ABI v2 validator is platform-neutral and can be consumed by host and console providers.
+add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)
+target_include_directories(xwe_rhi_abi2 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_compile_features(xwe_rhi_abi2 PUBLIC cxx_std_20)
+target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD)
+
 if(XWE_BUILD_ENGINE)
   if(XWE_BUILD_DX12_BACKEND)
     set(DXC_EXECUTABLE "" CACHE FILEPATH "Path to DirectX Shader Compiler (dxc.exe)")
