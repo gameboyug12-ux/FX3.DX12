@@ -492,7 +492,7 @@ if(XWE_BUILD_ENGINE)
         add_executable(xwe_asset_smoke tests/assets/AssetSmoke.cpp)
         target_link_libraries(xwe_asset_smoke PRIVATE xwe_assets)
         target_compile_features(xwe_asset_smoke PRIVATE cxx_std_20)
-        add_test(NAME xwe_obj_fromobj_smoke COMMAND xwe_asset_smoke)
+        add_test(NAME xwe_asset_validation_smoke COMMAND xwe_asset_smoke)
     endif()
 
     add_library(xwe_gameplay SHARED
