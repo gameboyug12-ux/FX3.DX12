@@ -6,8 +6,10 @@ namespace XWe::Shader {
 enum class Backend { D3D12, Vulkan, OpenGL, OpenGLES, Metal, WebGPU, Xbox, SonyPS5, XSLIR };
 enum class Stage { Vertex, Pixel, Compute };
 enum class OutputKind { Source, Binary };
+enum class InputLanguage { XSL, HLSL };
 struct Options {
  Backend backend=Backend::D3D12;
+ InputLanguage language=InputLanguage::XSL;
  Stage stage=Stage::Vertex;
  OutputKind output=OutputKind::Source;
  std::string entry="main";
