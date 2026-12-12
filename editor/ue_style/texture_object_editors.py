@@ -5,7 +5,7 @@ from PySide6.QtCore import Qt, QPoint
 from PySide6.QtGui import QImage, QPixmap, QPainter, QPen, QColor, QBrush, QAction
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QFileDialog,
  QGraphicsView,QGraphicsScene,QGraphicsPixmapItem,QGraphicsItem,QSpinBox,QSlider,QComboBox,
- QColorDialog,QMessageBox,QPlainTextEdit,QSplitter,QTableWidget,QTableWidgetItem,QFormLayout,QLineEdit)
+ QColorDialog,QMessageBox,QPlainTextEdit,QSplitter,QTableWidget,QTableWidgetItem,QFormLayout,QLineEdit,QTabWidget)
 
 class PaintView(QGraphicsView):
     def __init__(self, owner, scene):
