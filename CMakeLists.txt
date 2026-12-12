@@ -36,7 +36,7 @@ if(WIN32)
     endif()
 endif()
 
-project(FX3DX12 VERSION 0.5.6 DESCRIPTION "FX3.DX12 modular engine special systems branch" LANGUAGES CXX)
+project(FX3DX12 VERSION 0.5.7 DESCRIPTION "FX3.DX12 engine release 0.5.7_s" LANGUAGES CXX)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Only 64-bit builds are supported.")
@@ -387,7 +387,7 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_worldstream PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
-    option(XWE_BUILD_AUDIO "Build XWe audio module (off for headless/engine-only builds)" OFF)
+    option(XWE_BUILD_AUDIO "Build XWe Win32 audio module" ON))
     if(XWE_BUILD_AUDIO)
     # Renderer-independent audio mixer and platform output.
     find_package(Vorbis QUIET)
