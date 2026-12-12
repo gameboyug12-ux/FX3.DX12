@@ -30,6 +30,39 @@ private:
  void emit(DrawKind k,Rect r,Color c,std::string_view s={}){data_.commands.push_back({k,r,c,std::string(s),1.f});}
  Style style_; Input input_{}; DrawData data_{}; Vec2 cursor_{};
 };
+// Small typed facade widgets: declarative instances can be kept as members
+// and drawn each frame into the immediate-mode Context.
+class XWeButton final {
+public:
+ explicit XWeButton(std::string_view text,float width=160.f):text_(text),width_(width){}
+ bool draw(Context& ctx) const{return ctx.button(text_,width_);}
+ const std::string& text()const noexcept{return text_;}
+private: std::string text_; float width_;
+};
+class XWeLabel final {
+public:
+ explicit XWeLabel(std::string_view text,float width=240.f):text_(text),width_(width){}
+ void draw(Context& ctx)const{ctx.label(text_,width_);}
+private: std::string text_; float width_;
+};
+class XWeCheckbox final {
+public:
+ explicit XWeCheckbox(std::string_view text):text_(text){}
+ bool draw(Context& ctx,bool& value)const{return ctx.checkbox(text_,value);}
+private: std::string text_;
+};
+class XWeFloatSlider final {
+public:
+ XWeFloatSlider(std::string_view text,float min,float max,float width=220.f):text_(text),min_(min),max_(max),width_(width){}
+ bool draw(Context& ctx,float& value)const{return ctx.sliderFloat(text_,value,min_,max_,width_);}
+private: std::string text_; float min_,max_,width_;
+};
+class XWePanel final {
+public:
+ XWePanel(std::string_view title,Rect bounds):title_(title),bounds_(bounds){}
+ void begin(Context& ctx)const{ctx.panel(bounds_,title_);}
+private: std::string title_; Rect bounds_;
+};
 using RenderDrawDataFn=void(*)(const DrawData&,void* user);
 inline void render(const DrawData& data,RenderDrawDataFn renderer,void* user){if(renderer)renderer(data,user);}
 }
