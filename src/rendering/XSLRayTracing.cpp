@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
+#include <set>
 namespace XWe::XSL::RayTracing {
 static Validation result(){return {};}
 Validation validate(const AccelerationStructureDesc& d){
@@ -16,6 +17,15 @@ Validation validate(const PipelineDesc& p){
  if(p.maxAttributeBytes>32)r.errors.emplace_back("hit attributes exceed DXR 32-byte limit");
  if(p.maxRecursionDepth==0||p.maxRecursionDepth>31)r.errors.emplace_back("recursion depth must be in [1,31]");
  unsigned raygen=0;
+ auto validateBindings=[&](const std::vector<RootBinding>& bindings,const char* scope){
+  std::set<std::pair<uint32_t,uint32_t>> seen;
+  for(const auto& b:bindings){
+   if(!b.descriptorCount)r.errors.emplace_back(std::string(scope)+": descriptorCount must be nonzero");
+   if(!seen.emplace(b.registerSpace,b.registerIndex).second)r.errors.emplace_back(std::string(scope)+": duplicate register/space binding");
+  }
+ };
+ validateBindings(p.globalBindings,"global bindings");
+ validateBindings(p.localBindings,"local bindings");
  for(const auto&e:p.exports){if(e.name.empty()){r.errors.emplace_back("shader export name cannot be empty");continue;}if(!symbols.emplace(e.name,e.kind).second)r.errors.emplace_back("duplicate shader export: "+e.name);if(e.kind==ShaderKind::RayGeneration)++raygen;}
  if(raygen!=1)r.errors.emplace_back("pipeline must declare exactly one ray-generation export");
  std::unordered_set<std::string> groups;
@@ -23,6 +33,8 @@ Validation validate(const PipelineDesc& p){
  for(const auto&e:p.exports)if(e.kind==ShaderKind::Miss||e.kind==ShaderKind::Callable){}else if(e.kind==ShaderKind::ClosestHit||e.kind==ShaderKind::AnyHit||e.kind==ShaderKind::Intersection){bool referenced=false;for(const auto&g:p.hitGroups)referenced|=g.closestHit==e.name||g.anyHit==e.name||g.intersection==e.name;if(!referenced)r.errors.emplace_back("hit shader export is not referenced by a hit group: "+e.name);}
  r.valid=r.errors.empty();return r;
 }
-Validation validate(const DispatchRaysDesc&d,const PipelineDesc&p){Validation r;if(!d.width||!d.height||!d.depth)r.errors.emplace_back("DispatchRays dimensions must be nonzero");bool found=false;for(const auto&e:p.exports)found|=e.name==d.rayGeneration&&e.kind==ShaderKind::RayGeneration;if(!found)r.errors.emplace_back("dispatch ray-generation export not found: "+d.rayGeneration);r.valid=r.errors.empty();return r;}
+Validation validate(const DispatchRaysDesc&d,const PipelineDesc&p){Validation r;if(!d.width||!d.height||!d.depth)r.errors.emplace_back("DispatchRays dimensions must be nonzero");
+ const uint64_t rays=static_cast<uint64_t>(d.width)*d.height*d.depth;
+ if(rays>0xFFFFFFFFull)r.errors.emplace_back("dispatch ray count exceeds 32-bit scheduling budget");bool found=false;for(const auto&e:p.exports)found|=e.name==d.rayGeneration&&e.kind==ShaderKind::RayGeneration;if(!found)r.errors.emplace_back("dispatch ray-generation export not found: "+d.rayGeneration);r.valid=r.errors.empty();return r;}
 const char* dxcProfile(const PipelineDesc&) noexcept{return "lib_6_6";}
 }
