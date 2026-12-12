@@ -53,3 +53,20 @@ XWe::UI::render(ui.end(), submitUiDrawList, renderer);
 
 These wrappers own their label strings and forward widget behavior to Context;
 they do not imply native GPU rendering without a backend draw-list consumer.
+
+## Current D3D12 renderer integration
+
+The legacy standalone `FX3_BUILD_RENDERER` path now instantiates the typed
+`XWePanel`, `XWeLabel`, `XWeButton`, `XWeCheckbox`, and `XWeFloatSlider`
+objects inside `src/Renderer.cpp`. It builds a solid-color D3D12 overlay PSO,
+converts filled-rectangle and border draw commands to pixel-space triangles,
+streams them through a mapped upload vertex buffer, and draws them after the
+scene mesh and before the swapchain transition/present. Mouse position and
+left-button edge/hold state are routed to the UI context.
+
+**Current limitation:** text draw commands are not rasterized yet (there is no
+font atlas/glyph pipeline), so labels/titles are absent visually; the panel and
+widget geometry is rendered. The demo button has no application action. The
+overlay is integrated in the legacy standalone renderer path, not the ABI-v2
+backend abstraction. Build and runtime validation still require Windows/MSVC and
+D3D12; no test build was performed here.
