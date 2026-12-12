@@ -6,10 +6,10 @@ FX3.DX12 0.3.8 is an incremental 0.3.x release. It is the first release in this 
 
 - Separate native `FX3Editor.exe` built with Qt 6 Widgets and C++20.
 - Create, open, save and save-as versioned `.fx3scene` documents. A starter scene is provided at `examples/BasicScene.fx3scene`.
-- Scene Outliner supports object selection, adding triangle entries and deleting selected entries.
-- Properties panel edits object names and location/rotation/scale values.
-- Unsaved-change prompts, dirty title marker and editor console.
-- Scene writes use Qt `QSaveFile`; loading validates the schema before replacing the active scene.
+- Qt C++ Scene Outliner supports selecting, adding mesh/camera/light actors and deleting entries.
+- Details panel edits actor names and location/rotation/scale values.
+- New/Open/Save/Save As, unsaved-change prompts, dirty title marker and editor console.
+- Scene writes use Qt `QSaveFile`; loading validates the FX3Scene v1 format, object IDs and transform vectors.
 - Retains the existing Direct3D 12 engine executable and the 0.3.7 DXR viewport validation path.
 
 See `docs/0.3.8-FIRST-USABLE-EDITOR.md` for the exact feature scope, scene format and limitations.
@@ -31,15 +31,15 @@ See `docs/0.3.8-FIRST-USABLE-EDITOR.md` for the exact feature scope, scene forma
 
 - Windows 10/11 x64, Visual Studio 2022 with Desktop C++ workload and Windows SDK.
 - CMake 3.24+, DirectX Shader Compiler (`dxc.exe`) on PATH.
-- Qt 6.5+ Widgets for MSVC 2022 x64; set `CMAKE_PREFIX_PATH` to the Qt installation.
-- A DXR-capable GPU and current driver for the ray-traced viewport.
+- Qt 6.5+ Widgets for MSVC 2022 x64 is optional for the Qt editor; set `CMAKE_PREFIX_PATH` to the Qt installation. Without Qt, CMake builds the native Win32 C++ editor fallback.
+- A DXR-capable GPU and current driver for DXR state-object diagnostics.
 
 ```powershell
-cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.x.x/msvc2022_64"
+cmake -S . -B build -A x64\n# Optional Qt installation path (enables the Qt editor):\n# cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.x.x/msvc2022_64"
 cmake --build build --config Release
 ```
 
-Release outputs are placed under `build/bin/Release/`: `FX3Editor.exe`, `main.exe`, `xwe_engine.dll` and compiled shaders.
+Editor output is placed in `build/engine/` (target `xwe_editor`); the build also emits engine DLLs and compiled shaders.
 
 ## Known limitations
 
