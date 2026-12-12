@@ -3,6 +3,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "XWe/UIRenderABI.h"
 namespace XWe::UI {
 struct Vec2 { float x{},y{}; };
 struct Rect { float x{},y{},w{},h{}; };
@@ -64,5 +65,15 @@ public:
 private: std::string title_; Rect bounds_;
 };
 using RenderDrawDataFn=void(*)(const DrawData&,void* user);
+inline XWeUiResult renderUniversal(const DrawData& data,const XWeUiBackendApi* backend,uint64_t device) {
+ std::vector<XWeUiCommand> commands; commands.reserve(data.commands.size());
+ for(const auto& c:data.commands) {
+  XWeUiCommand out{}; out.kind=static_cast<uint32_t>(c.kind); out.rect={c.rect.x,c.rect.y,c.rect.w,c.rect.h};
+  out.color={c.color.r,c.color.g,c.color.b,c.color.a}; out.thickness=c.thickness;
+  out.utf8=c.text.empty()?nullptr:c.text.data(); out.utf8_bytes=static_cast<uint32_t>(c.text.size()); commands.push_back(out);
+ }
+ XWeUiDrawList list{}; list.struct_size=sizeof(list);list.abi_version=XWE_UI_ABI_VERSION;list.display_width=data.display_width;list.display_height=data.display_height;list.commands=commands.data();list.command_count=static_cast<uint32_t>(commands.size());
+ return XWeUiSubmit(backend,device,&list);
+}
 inline void render(const DrawData& data,RenderDrawDataFn renderer,void* user){if(renderer)renderer(data,user);}
 }
