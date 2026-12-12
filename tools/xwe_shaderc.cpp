@@ -29,11 +29,15 @@ int main(int argc,char** argv){
   }
   const char* profile=options.stage==XWe::Shader::Stage::Vertex?"vs_6_6":options.stage==XWe::Shader::Stage::Pixel?"ps_6_6":"cs_6_6";
   auto quote=[](const std::string& value){
-#ifdef _WIN32
-   std::string q="\\\"";for(char ch:value){if(ch=='\\\"')q+="\\\\\\\"";else q+=ch;}q+="\\\"";return q;
-#else
-   std::string q="'";for(char ch:value){if(ch=='\\\'')q+="\\\'";else q+=ch;}q+="'";return q;
+   std::string q="\\\"";
+   for(char ch:value){
+    if(ch=='\\\"')q+="\\\\\\\"";
+#ifndef _WIN32
+    else if(ch=='$'||ch=='`'||ch=='\\\\')q+='\\\\';
 #endif
+    q+=ch;
+   }
+   q+="\\\"";return q;
   };
   const std::string command=quote(dxcPath)+" -E "+quote(options.entry)+" -T "+profile+" -Fo "+quote(argv[2])+" "+quote(argv[1]);
   const int code=std::system(command.c_str());
