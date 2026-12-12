@@ -55,3 +55,8 @@ The Python editor package version and main-window branding are synchronized to `
 - Open both from **Tools → PNG Texture Editor…** and **Tools → OBJ Object Editor…**.
 
 Scope: texture editor is a basic raster paint/edit utility (not a layered Photoshop-style editor). Object editor currently edits and validates OBJ text/geometry; it is not a full interactive 3D sculpting/modeling tool and does not yet support FBX/glTF authoring.
+
+
+## PyOpenGL OBJ viewport
+
+Install dependencies with `python -m pip install -r editor/ue_style/requirements.txt`. In the OBJ Object Editor choose **OpenGL View** to launch the interactive PyOpenGL preview (left-drag orbit, right-drag pan, mouse wheel zoom, W toggles wireframe). It is a compatibility-profile preview widget and is separate from the native DX12 runtime renderer.
