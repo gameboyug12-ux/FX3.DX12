@@ -13,7 +13,13 @@ static std::string replaceAll(std::string s,const std::string& a,const std::stri
 CompileResult transpile(std::string_view source,const Options& o){
  if(source.empty())return fail("empty shader source");
  if(o.backend==Backend::SonyPS5)return fail("PS5 is roadmap-only; no GNM compiler/emitter");
- if(o.output==OutputKind::Binary)return fail("DXIL binary output requires invoking DXC; this API emits source only");
+ if(o.output==OutputKind::Binary)return fail("DXIL binary output requires invoking DXC; use the xwe-shaderc --compile-dxil CLI option");
+ if(o.language==InputLanguage::HLSL){
+  if(o.backend!=Backend::D3D12&&o.backend!=Backend::Xbox)return fail("native HLSL input is currently supported only for D3D12/Xbox targets");
+  // Native mode is intentionally a byte-preserving pass-through: DXC owns HLSL parsing,
+  // validation, semantic analysis and DXIL generation.
+  CompileResult r;r.success=true;r.output=std::string(source);return r;
+ }
  if(o.backend==Backend::D3D12||o.backend==Backend::Xbox){
   auto parsed=DX12::Frontend::parseXsl(source,o.stage,o.entry);
   if(!parsed.success){CompileResult r;r.diagnostics=std::move(parsed.diagnostics);return r;}
