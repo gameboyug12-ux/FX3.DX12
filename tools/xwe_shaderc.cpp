@@ -38,7 +38,7 @@ int main(int argc,char** argv){
    for(char ch:value){
     if(ch=='"')q+="\\\"";
 #ifndef _WIN32
-    else if(ch=='$'||ch=='\`'||ch=='\\')q+='\\';
+    else if(ch=='$'||ch==char(96)||ch=='\\')q+='\\';
 #endif
     q+=ch;
    }
