@@ -1,4 +1,5 @@
 #include "XWe/ShaderTranspiler.hpp"
+#include "dx12/XslFrontend.hpp"
 #include <sstream>
 #include <string>
 #include <algorithm>
