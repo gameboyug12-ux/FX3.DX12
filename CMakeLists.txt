@@ -881,3 +881,12 @@ option(XWE_ENABLE_LLVM_DXIL "Enable LLVM llc DirectX/DXIL toolchain discovery an
 if(XWE_ENABLE_LLVM_DXIL)
     include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeLLVMDirectX.cmake")
 endif()
+
+# XSL -> HLSL source compiler CLI.
+option(XWE_BUILD_SHADERC "Build the XSL-to-HLSL command-line transpiler" ON)
+if(XWE_BUILD_SHADERC)
+    add_executable(xwe_shaderc tools/xwe_shaderc.cpp)
+    target_compile_features(xwe_shaderc PRIVATE cxx_std_20)
+    target_link_libraries(xwe_shaderc PRIVATE xwe_render_abi3)
+    set_target_properties(xwe_shaderc PROPERTIES OUTPUT_NAME "xwe-shaderc")
+endif()
