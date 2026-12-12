@@ -18,7 +18,7 @@ This page consolidates documented scope boundaries; it is not an exhaustive bug 
 ## DXR and shader model
 
 - DXR support is hardware/driver dependent and must be capability-gated.
-- A shader intrinsic must be supported by the selected shader model. The reported `GeometryIndex()` use in a closest-hit shader was rejected by DXC under `lib_6_3`; resolve this mismatch (or remove/rework the intrinsic) and add a shader compile regression test before release.
+- The hybrid deferred DXR shader uses `GeometryIndex()` in closest-hit; its CMake compilation profile has been upgraded from `lib_6_3` to `lib_6_5` to address the reported intrinsic/profile mismatch. DXC compilation and runtime feature-tier gating are still unverified; keep this release caveat until a Windows shader build and validation pass.
 - The existence of a DXR validation triangle or facade does not establish a production path tracer.
 
 ## Animation / character simulation
