@@ -869,7 +869,7 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(xwe_rendering_tests tests/rendering/RenderingFrontendTests.cpp)
     target_include_directories(xwe_rendering_tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/rendering/dx12")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/rendering")
     target_compile_features(xwe_rendering_tests PRIVATE cxx_std_20)
     target_link_libraries(xwe_rendering_tests PRIVATE xwe_render_abi3)
     add_test(NAME xwe_rendering_frontend_and_rt_validation COMMAND xwe_rendering_tests)
