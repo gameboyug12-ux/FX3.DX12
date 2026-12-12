@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstring>
 #include <limits>
+#include <d3dcompiler.h>
+#include <cmath>
 
 namespace XWe::DX::DX12 {
 namespace {
@@ -55,6 +57,48 @@ HRESULT DX12Mesh::Create(ID3D12Device* device,ID3D12GraphicsCommandList* list,
     vertex_view_={vertex_buffer_->GetGPUVirtualAddress(),static_cast<UINT>(vb),sizeof(Mesh::Vertex)};
     index_view_={index_buffer_->GetGPUVirtualAddress(),static_cast<UINT>(ib),DXGI_FORMAT_R32_UINT};
     index_count_=static_cast<UINT>(data.indices.size());return S_OK;
+}
+
+HRESULT DX12Renderer::CreatePipeline() noexcept {
+    static const char* shader = R"(
+cbuffer DrawConstants : register(b0) { float4 DrawColor; };
+struct VSIn { float3 position : POSITION; };
+struct VSOut { float4 position : SV_POSITION; };
+VSOut VSMain(VSIn input) { VSOut o; o.position=float4(input.position,1.0); return o; }
+float4 PSMain(VSOut input) : SV_TARGET { return DrawColor; }
+)";
+    Microsoft::WRL::ComPtr<ID3DBlob> vs,ps,errors;
+    HRESULT hr=D3DCompile(shader,std::strlen(shader),nullptr,nullptr,nullptr,"VSMain","vs_5_0",D3DCOMPILE_ENABLE_STRICTNESS,0,&vs,&errors);
+    if(FAILED(hr))return hr;
+    errors.Reset();
+    hr=D3DCompile(shader,std::strlen(shader),nullptr,nullptr,nullptr,"PSMain","ps_5_0",D3DCOMPILE_ENABLE_STRICTNESS,0,&ps,&errors);
+    if(FAILED(hr))return hr;
+    D3D12_ROOT_PARAMETER parameter{};parameter.ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    parameter.Constants.ShaderRegister=0;parameter.Constants.RegisterSpace=0;parameter.Constants.Num32BitValues=4;
+    parameter.ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL;
+    D3D12_ROOT_SIGNATURE_DESC rs{};rs.NumParameters=1;rs.pParameters=&parameter;
+    rs.Flags=D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+    Microsoft::WRL::ComPtr<ID3DBlob> serialized;
+    hr=D3D12SerializeRootSignature(&rs,D3D_ROOT_SIGNATURE_VERSION_1,&serialized,&errors);if(FAILED(hr))return hr;
+    hr=device_->CreateRootSignature(0,serialized->GetBufferPointer(),serialized->GetBufferSize(),IID_PPV_ARGS(&root_signature_));if(FAILED(hr))return hr;
+    D3D12_INPUT_ELEMENT_DESC input{};input.SemanticName="POSITION";input.Format=DXGI_FORMAT_R32G32B32_FLOAT;input.InputSlot=0;input.AlignedByteOffset=0;input.InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA;
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC p{};p.pRootSignature=root_signature_.Get();
+    p.VS={vs->GetBufferPointer(),vs->GetBufferSize()};p.PS={ps->GetBufferPointer(),ps->GetBufferSize()};
+    p.BlendState.AlphaToCoverageEnable=FALSE;p.BlendState.IndependentBlendEnable=FALSE;
+    auto& blend=p.BlendState.RenderTarget[0];blend.BlendEnable=FALSE;blend.LogicOpEnable=FALSE;blend.RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_ALL;
+    p.SampleMask=UINT_MAX;p.RasterizerState.FillMode=D3D12_FILL_MODE_SOLID;p.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
+    p.RasterizerState.FrontCounterClockwise=FALSE;p.RasterizerState.DepthBias=D3D12_DEFAULT_DEPTH_BIAS;
+    p.RasterizerState.DepthBiasClamp=D3D12_DEFAULT_DEPTH_BIAS_CLAMP;p.RasterizerState.SlopeScaledDepthBias=D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
+    p.RasterizerState.DepthClipEnable=TRUE;p.RasterizerState.MultisampleEnable=FALSE;p.RasterizerState.AntialiasedLineEnable=FALSE;
+    p.RasterizerState.ForcedSampleCount=0;p.RasterizerState.ConservativeRaster=D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
+    p.DepthStencilState.DepthEnable=TRUE;p.DepthStencilState.DepthWriteMask=D3D12_DEPTH_WRITE_MASK_ALL;p.DepthStencilState.DepthFunc=D3D12_COMPARISON_FUNC_LESS;p.DepthStencilState.StencilEnable=FALSE;
+    p.InputLayout={&input,1};p.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+    p.NumRenderTargets=1;p.RTVFormats[0]=color_format_;p.DSVFormat=DXGI_FORMAT_D32_FLOAT;p.SampleDesc.Count=1;
+    return device_->CreateGraphicsPipelineState(&p,IID_PPV_ARGS(&pipeline_state_));
+}
+void DX12Renderer::SetDrawColor(float r,float g,float b,float a) noexcept {
+    const float values[4]{r,g,b,a};
+    for(int i=0;i<4;++i)draw_color_[i]=std::isfinite(values[i])?std::clamp(values[i],0.0f,1.0f):1.0f;
 }
 
 HRESULT DX12Renderer::Initialize(HWND window,UINT width,UINT height,DXGI_FORMAT format,bool debug) noexcept {
@@ -149,6 +193,8 @@ HRESULT DX12Renderer::BeginFrame(const float clear[4]) noexcept {
 HRESULT DX12Renderer::Draw(const DX12Mesh& mesh) noexcept {
     if(!command_list_||!mesh.IsReady())return E_INVALIDARG;
     auto vb=mesh.VertexView();auto ib=mesh.IndexView();
+    command_list_->SetGraphicsRootSignature(root_signature_.Get());command_list_->SetPipelineState(pipeline_state_.Get());
+    command_list_->SetGraphicsRoot32BitConstants(0,4,draw_color_,0);
     command_list_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     command_list_->IASetVertexBuffers(0,1,&vb);command_list_->IASetIndexBuffer(&ib);
     command_list_->DrawIndexedInstanced(mesh.IndexCount(),1,0,0,0);return S_OK;
@@ -173,7 +219,7 @@ HRESULT DX12Renderer::EndFrame(bool vsync) noexcept {
 }
 void DX12Renderer::Shutdown() noexcept {
     if(queue_&&fence_&&fence_event_)WaitForGpu();
-    command_list_.Reset();for(auto&a:allocators_)a.Reset();
+    command_list_.Reset();pipeline_state_.Reset();root_signature_.Reset();for(auto&a:allocators_)a.Reset();
     for(auto&b:backbuffers_)b.Reset();depth_.Reset();rtv_heap_.Reset();dsv_heap_.Reset();
     swapchain_.Reset();queue_.Reset();device_.Reset();adapter_.Reset();factory_.Reset();fence_.Reset();
     if(fence_event_){CloseHandle(fence_event_);fence_event_=nullptr;}
