@@ -10,7 +10,7 @@ int failures = 0;
 void check(bool condition, const char* label) {
     if (!condition) {
         ++failures;
-        std::cerr << "FAIL: " << label << '\\n';
+        std::cerr << "FAIL: " << label << '\n';
     }
 }
 }
@@ -20,9 +20,9 @@ int main() {
     using XWe::Shader::DX12::Frontend::parseXsl;
 
     const std::string valid =
-        "// @stage(pixel) is documentation, not a directive\\n"
-        "/* @entry(Other) */\\n"
-        "@stage(vertex)\\n@entry(VSMain)\\n"
+        "// @stage(pixel) is documentation, not a directive\n"
+        "/* @entry(Other) */\n"
+        "@stage(vertex)\n@entry(VSMain)\n"
         "float4 VSMain() { return float4(0,0,0,1); }";
     auto parsed = parseXsl(valid, Stage::Vertex, "VSMain");
     check(parsed.success, "valid vertex source parses");
@@ -34,8 +34,8 @@ int main() {
           "directive in block comment is preserved");
 
     const std::string stringDirective =
-        "@stage(vertex) @entry(VSMain)\\n"
-        "const char* example = \"@stage(pixel)\";\\n"
+        "@stage(vertex) @entry(VSMain)\n"
+        "const char* example = \"@stage(pixel)\";\n"
         "void VSMain() {}";
     check(parseXsl(stringDirective, Stage::Vertex, "VSMain").success,
           "directive-looking string literal is ignored");
@@ -64,9 +64,9 @@ int main() {
     check(!validate(blas).valid, "invalid triangle vertex stride is rejected");
 
     if (failures) {
-        std::cerr << failures << " rendering test(s) failed\\n";
+        std::cerr << failures << " rendering test(s) failed\n";
         return EXIT_FAILURE;
     }
-    std::cout << "Rendering frontend/RT validation tests passed\\n";
+    std::cout << "Rendering frontend/RT validation tests passed\n";
     return EXIT_SUCCESS;
 }
