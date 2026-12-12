@@ -28,7 +28,7 @@ int main(int argc,char**argv){
  std::vector<Entry> entries;entries.reserve(md.mipLevels);uint64_t payload=0;
  for(size_t mip=0;mip<md.mipLevels;++mip){const DirectX::Image* im=bc7.GetImage(mip,0,0);if(!im){std::cerr<<"Missing compressed mip\n";return 1;}entries.push_back({uint32_t(im->width),uint32_t(im->height),im->rowPitch,im->slicePitch,payload});if(im->slicePitch>std::numeric_limits<uint64_t>::max()-payload){std::cerr<<"Payload overflow\n";return 1;}payload+=im->slicePitch;}
  std::ofstream out(argv[2],std::ios::binary|std::ios::trunc);if(!out){std::cerr<<"Cannot create output\n";return 1;}
- // XWTX v2 fixed header (40 bytes), then 32-byte mip directory entries, then BC7 blocks.
+ // XWTX v2 fixed header (44 bytes), then 32-byte mip directory entries, then BC7 blocks.
  out.write("XWTX0002",8);u16(out,2);u16(out,2);u32(out,1);u32(out,uint32_t(md.width));u32(out,uint32_t(md.height));u32(out,uint32_t(md.mipLevels));u32(out,0);u64(out,payload);u32(out,0);
  for(const auto&e:entries){u32(out,e.w);u32(out,e.h);u64(out,e.row);u64(out,e.slice);u64(out,e.offset);}
  for(size_t mip=0;mip<md.mipLevels;++mip){const DirectX::Image* im=bc7.GetImage(mip,0,0);out.write(reinterpret_cast<const char*>(im->pixels),static_cast<std::streamsize>(im->slicePitch));}
