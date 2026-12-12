@@ -89,6 +89,17 @@ class ObjectEditor(QDialog):
         self.table=QTableWidget(0,4);self.table.setHorizontalHeaderLabels(["Vertex #","X","Y","Z"]);split.addWidget(self.source);split.addWidget(self.table);split.setSizes([700,350]);root.addWidget(split,1)
         self.source.textChanged.connect(self.update_stats)
         if filename:self.load_path(filename)
+    def show_gl_view(self):
+        source = self.source.toPlainText().strip()
+        if not source:
+            QMessageBox.information(self, "OpenGL View", "Open or enter OBJ geometry first.")
+            return
+        try:
+            from .opengl_obj_viewport import ObjViewportDialog
+            dialog = ObjViewportDialog(source, self)
+            dialog.exec()
+        except Exception as exc:
+            QMessageBox.critical(self, "OpenGL View", f"Could not launch PyOpenGL viewport: {exc}")
     def open_obj(self):
         p,_=QFileDialog.getOpenFileName(self,"Open Object","","Wavefront OBJ (*.obj)")
         if p:self.load_path(p)
