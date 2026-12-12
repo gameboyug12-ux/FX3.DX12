@@ -7,6 +7,16 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButto
  QGraphicsView,QGraphicsScene,QGraphicsPixmapItem,QGraphicsItem,QSpinBox,QSlider,QComboBox,
  QColorDialog,QMessageBox,QPlainTextEdit,QSplitter,QTableWidget,QTableWidgetItem,QFormLayout,QLineEdit)
 
+class PaintView(QGraphicsView):
+    def __init__(self, owner, scene):
+        super().__init__(scene); self.owner=owner; self.setMouseTracking(True)
+    def mousePressEvent(self,e):
+        if e.button()==Qt.MouseButton.LeftButton:self.owner.paint_at(self.mapToScene(e.position().toPoint()))
+        super().mousePressEvent(e)
+    def mouseMoveEvent(self,e):
+        if e.buttons() & Qt.MouseButton.LeftButton:self.owner.paint_at(self.mapToScene(e.position().toPoint()))
+        super().mouseMoveEvent(e)
+
 class TextureEditor(QDialog):
     """Non-destructive-in-memory PNG editor: paint/erase, alpha, resize, rotate, flip, save."""
     def __init__(self, filename=None, parent=None):
@@ -20,7 +30,7 @@ class TextureEditor(QDialog):
         self.size=QSpinBox();self.size.setRange(1,128);self.size.setValue(8);tools.addWidget(QLabel("Brush size"));tools.addWidget(self.size)
         self.zoom=QSlider(Qt.Orientation.Horizontal);self.zoom.setRange(10,400);self.zoom.setValue(100);self.zoom.valueChanged.connect(self.set_zoom);tools.addWidget(QLabel("Zoom"));tools.addWidget(self.zoom)
         tools.addStretch();self.dimensions=QLabel("No image");tools.addWidget(self.dimensions);root.addLayout(tools)
-        self.scene=QGraphicsScene(self);self.view=QGraphicsView(self.scene);self.view.setBackgroundBrush(QBrush(QColor("#34383e")));self.view.setDragMode(QGraphicsView.DragMode.NoDrag);root.addWidget(self.view,1)
+        self.scene=QGraphicsScene(self);self.view=PaintView(self,self.scene);self.view.setBackgroundBrush(QBrush(QColor("#34383e")));self.view.setDragMode(QGraphicsView.DragMode.NoDrag);root.addWidget(self.view,1)
         self.pixitem=None
         if filename:self.load_path(filename)
     def open_image(self):
