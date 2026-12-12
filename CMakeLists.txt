@@ -759,6 +759,22 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeExternalModules.cmake")
+# Aggregate native build entry point. Optional SDK-dependent targets are included
+# only when their corresponding CMake options and dependencies are available.
+add_custom_target(XWe_ALL_NATIVE)
+set(_XWE_NATIVE_TARGETS
+    FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
+    xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_worldstream
+    xwe_physics_dx12 xwe_physics_bullet xwe_editor xwe_script xwevk
+    xwe_webgpu xwe_managed_runtime xwe_audio xwe_game0
+    png_to_xwtx png_to_xwtx_v2 xwe_shaders
+)
+foreach(_target IN LISTS _XWE_NATIVE_TARGETS)
+    if(TARGET ${_target})
+        add_dependencies(XWe_ALL_NATIVE ${_target})
+    endif()
+endforeach()
+
 
 foreach(target IN ITEMS FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
     if(TARGET ${target})
