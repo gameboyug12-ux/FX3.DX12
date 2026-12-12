@@ -10,6 +10,7 @@ Branch: `feature/fx3-audit-stabilization` (based on `game0-src`)
 - **World streaming lifecycle:** scene shutdown detaches resident asset collections under lock and calls host release callbacks outside the lock; runtime ownership is moved out before callbacks to reduce re-entrancy hazards. Duplicate chunk coordinates are rejected.
 - **Win32 storage fallback:** validates destination bounds and heap type before mapping; this synchronous CPU fallback only accepts D3D12 upload-heap buffers (not default/readback heaps).
 - **Audio:** fixes a cross-thread stop flag data race and COM apartment balancing; aligns mixer resampling with the actual WASAPI mix rate; detects extensible float output; handles 8/24-bit PCM output; guards invalid bus indices, NaN volume/pitch/distance and validates WAV block alignment.
+- **Managed SDK:** CI exposed a helper method in `NativeSdk.cs` stored with literal escaped newline sequences; restored normal C# line breaks so the UTF-8 decoder helper parses as source.
 - **Build graph:** audio is now an explicit opt-in module (`XWE_BUILD_AUDIO=OFF` by default for engine/headless builds). Editor creation is skipped with a warning if the required `xwe_dx` target is absent, instead of creating an unresolved link dependency.
 - **CI regression:** Windows workflow configures and runs the gameplay/meta smoke test, including loading the repository's real `assets/meta` directory.
 
