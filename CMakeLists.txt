@@ -91,7 +91,7 @@ if(FX3_BUILD_RENDERER)
 endif()
 
 # Renderer ABI v2 validator is platform-neutral and can be consumed by host and console providers.
-add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)
+add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)\noption(XWE_BUILD_RHI2_NULL_BACKEND "Build the ABI v2 null/headless provider" ON)\nif(XWE_BUILD_RHI2_NULL_BACKEND)\n    add_library(xwe_rhi2_null STATIC src/rendering/NullBackendABI2.cpp)\n    target_include_directories(xwe_rhi2_null PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")\n    target_compile_features(xwe_rhi2_null PUBLIC cxx_std_20)\n    target_link_libraries(xwe_rhi2_null PUBLIC xwe_rhi_abi2)\nendif()
 target_include_directories(xwe_rhi_abi2 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_rhi_abi2 PUBLIC cxx_std_20)
 target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD)
