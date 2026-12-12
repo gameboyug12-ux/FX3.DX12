@@ -172,6 +172,7 @@ if(XWE_BUILD_ENGINE)
         src/dx12/DX12Shader.cpp
         src/dx12/DX12ShaderBindingTable.cpp
         src/dx12/DX12Texture.cpp
+        src/dx12/DX12TextureUpload.cpp
         src/rendering/upscaling/FSR3Loader.cpp)
 
     add_library(xwe_dx SHARED ${XWE_DX_SOURCES})
