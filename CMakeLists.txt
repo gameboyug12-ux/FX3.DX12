@@ -678,6 +678,26 @@ if(XWE_BUILD_ENGINE)
         endif()
     endif()
 
+    # Apple Vulkan provider: Vulkan loader/SDK backed by MoltenVK (Metal translation layer).
+    if(APPLE)
+        option(XWE_BUILD_MOLTENVK_BACKEND "Build Vulkan backend targeting MoltenVK on Apple platforms" ON)
+        if(XWE_BUILD_MOLTENVK_BACKEND)
+            find_package(Vulkan QUIET)
+            if(Vulkan_FOUND)
+                add_library(xwe_moltenvk SHARED src/vulkan/VulkanBackend.cpp)
+                set_target_properties(xwe_moltenvk PROPERTIES OUTPUT_NAME xwe_moltenvk PREFIX "")
+                target_include_directories(xwe_moltenvk PUBLIC
+                    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+                target_compile_definitions(xwe_moltenvk PRIVATE XWE_VK_BUILD XWE_MOLTENVK_BUILD)
+                target_compile_features(xwe_moltenvk PUBLIC cxx_std_20)
+                target_link_libraries(xwe_moltenvk PRIVATE Vulkan::Vulkan)
+                message(STATUS "XWe MoltenVK provider enabled (Vulkan loader must resolve MoltenVK at runtime)")
+            else()
+                message(WARNING "MoltenVK provider skipped: Vulkan SDK/loader package not found. Install Vulkan SDK for macOS or configure Vulkan_DIR.")
+            endif()
+        endif()
+    endif()
+
     option(XWE_BUILD_WEBGPU_BACKEND "Build native WebGPU backend when SDK is available" ON)
     if(XWE_BUILD_WEBGPU_BACKEND)
         find_package(wgpu-native CONFIG QUIET)
@@ -779,7 +799,7 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeExternalModules.cmake")
 # only when their corresponding CMake options and dependencies are available.
 add_custom_target(XWe_ALL_NATIVE)
 set(_XWE_NATIVE_TARGETS
-    xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
+    xwe_moltenvk xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
     xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_worldstream
     xwe_physics_dx12 xwe_physics_bullet xwe_editor xwe_script xwevk
     xwe_webgpu xwe_managed_runtime xwe_audio xwe_game0
@@ -792,7 +812,7 @@ foreach(_target IN LISTS _XWE_NATIVE_TARGETS)
 endforeach()
 
 
-foreach(target IN ITEMS xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
+foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
