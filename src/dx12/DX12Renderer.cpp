@@ -2,6 +2,7 @@
 #include "XWe/DX/DX12/DX12Renderer.hpp"
 #include <algorithm>
 #include <cstring>
+#include <limits>
 
 namespace XWe::DX::DX12 {
 namespace {
@@ -28,6 +29,9 @@ HRESULT DX12Mesh::UploadBuffer(ID3D12Device* device,ID3D12GraphicsCommandList* l
     void* mapped=nullptr;D3D12_RANGE read{0,0};
     hr=upload->Map(0,&read,&mapped);if(FAILED(hr))return hr;
     std::memcpy(mapped,data,static_cast<std::size_t>(bytes));upload->Unmap(0,nullptr);
+    // Caller must keep this upload allocation alive until the submission fence completes.
+    // Retain it on the mesh; this is safer than a temporary local upload resource.
+    upload_resources_.push_back(upload);
     list->CopyBufferRegion(output.Get(),0,upload.Get(),0,bytes);
     D3D12_RESOURCE_BARRIER barrier{};barrier.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier.Transition.pResource=output.Get();barrier.Transition.StateBefore=D3D12_RESOURCE_STATE_COPY_DEST;
@@ -41,6 +45,7 @@ HRESULT DX12Mesh::Create(ID3D12Device* device,ID3D12GraphicsCommandList* list,
     const Mesh::MeshData& data) noexcept {
     if(!data.Validate()||data.vertices.size()>UINT_MAX||data.indices.size()>UINT_MAX)return E_INVALIDARG;
     Reset();
+    if(data.vertices.empty()||data.indices.empty()||data.vertices.size()>UINT64_MAX/sizeof(Mesh::Vertex)||data.indices.size()>UINT64_MAX/sizeof(std::uint32_t))return E_INVALIDARG;
     const UINT64 vb=static_cast<UINT64>(data.vertices.size())*sizeof(Mesh::Vertex);
     const UINT64 ib=static_cast<UINT64>(data.indices.size())*sizeof(std::uint32_t);
     HRESULT hr=UploadBuffer(device,list,data.vertices.data(),vb,vertex_buffer_,D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
@@ -65,13 +70,15 @@ HRESULT DX12Renderer::Initialize(HWND window,UINT width,UINT height,DXGI_FORMAT 
     if(debug)flags|=DXGI_CREATE_FACTORY_DEBUG;
 #endif
     HRESULT hr=CreateDXGIFactory2(flags,IID_PPV_ARGS(&factory_));if(FAILED(hr))return hr;
-    for(UINT i=0;factory_->EnumAdapterByGpuPreference(i,DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,IID_PPV_ARGS(&adapter_))!=DXGI_ERROR_NOT_FOUND;++i){
-        DXGI_ADAPTER_DESC1 d{};adapter_->GetDesc1(&d);if(d.Flags&DXGI_ADAPTER_FLAG_SOFTWARE)continue;
-        if(SUCCEEDED(D3D12CreateDevice(adapter_.Get(),D3D_FEATURE_LEVEL_12_0,__uuidof(ID3D12Device),nullptr)))break;
-        adapter_.Reset();
+    for(UINT i=0;;++i){
+        Microsoft::WRL::ComPtr<IDXGIAdapter1> candidate;
+        hr=factory_->EnumAdapterByGpuPreference(i,DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,IID_PPV_ARGS(&candidate));
+        if(hr==DXGI_ERROR_NOT_FOUND)break;if(FAILED(hr))return hr;
+        DXGI_ADAPTER_DESC1 d{};candidate->GetDesc1(&d);if(d.Flags&DXGI_ADAPTER_FLAG_SOFTWARE)continue;
+        if(SUCCEEDED(D3D12CreateDevice(candidate.Get(),D3D_FEATURE_LEVEL_11_0,__uuidof(ID3D12Device),nullptr))){adapter_=candidate;break;}
     }
-    if(!adapter_)return DXGI_ERROR_NOT_FOUND;
-    hr=D3D12CreateDevice(adapter_.Get(),D3D_FEATURE_LEVEL_12_0,IID_PPV_ARGS(&device_));if(FAILED(hr))return hr;
+    if(!adapter_){hr=factory_->EnumWarpAdapter(IID_PPV_ARGS(&adapter_));if(FAILED(hr))return hr;}
+    if(FAILED(D3D12CreateDevice(adapter_.Get(),D3D_FEATURE_LEVEL_11_0,IID_PPV_ARGS(&device_))))return DXGI_ERROR_UNSUPPORTED;
     D3D12_COMMAND_QUEUE_DESC q{};q.Type=D3D12_COMMAND_LIST_TYPE_DIRECT;
     hr=device_->CreateCommandQueue(&q,IID_PPV_ARGS(&queue_));if(FAILED(hr))return hr;
     DXGI_SWAP_CHAIN_DESC1 sd{};sd.Width=width;sd.Height=height;sd.Format=format;sd.SampleDesc.Count=1;
@@ -153,9 +160,11 @@ HRESULT DX12Renderer::EndFrame(bool vsync) noexcept {
     b.Transition.StateAfter=D3D12_RESOURCE_STATE_PRESENT;b.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
     command_list_->ResourceBarrier(1,&b);HRESULT hr=command_list_->Close();if(FAILED(hr))return hr;
     ID3D12CommandList* lists[]={command_list_.Get()};queue_->ExecuteCommandLists(1,lists);
+    const UINT submitted=frame_index_;
+    const UINT64 v=fence_values_[submitted]+1;hr=queue_->Signal(fence_.Get(),v);if(FAILED(hr))return hr;
+    fence_values_[submitted]=v;
     hr=swapchain_->Present(vsync?1:0,0);if(FAILED(hr))return hr;
-    const UINT64 v=fence_values_[frame_index_]+1;hr=queue_->Signal(fence_.Get(),v);if(FAILED(hr))return hr;
-    fence_values_[frame_index_]=v;frame_index_=swapchain_->GetCurrentBackBufferIndex();
+    frame_index_=swapchain_->GetCurrentBackBufferIndex();
     if(fence_->GetCompletedValue()<fence_values_[frame_index_]){
         hr=fence_->SetEventOnCompletion(fence_values_[frame_index_],fence_event_);if(FAILED(hr))return hr;
         if(WaitForSingleObject(fence_event_,INFINITE)!=WAIT_OBJECT_0)return E_FAIL;
