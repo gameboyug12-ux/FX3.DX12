@@ -224,6 +224,14 @@ class FX3Editor(QMainWindow):
             self._undo_stack.pop(0)
         self._redo_stack.clear()
 
+    def _commit_history(self):
+        state = self._snapshot()
+        if not self._undo_stack or self._undo_stack[-1] != state:
+            self._undo_stack.append(state)
+            if len(self._undo_stack) > self._history_limit:
+                self._undo_stack.pop(0)
+        self._redo_stack.clear()
+
     def _restore_snapshot(self, state):
         self.doc.objects = [SceneObject(**item) for item in json.loads(state)]
         self.doc.dirty = True
@@ -481,6 +489,7 @@ class FX3Editor(QMainWindow):
     def add_object(self, name, kind):
         self._record_history()
         obj = self.doc.add(name, kind)
+        self._commit_history()
         self.selected_id = obj.id
         self.refresh(obj.id)
         self.log(f"Created {kind}: {name}")
@@ -493,6 +502,7 @@ class FX3Editor(QMainWindow):
         names = [o.name for o in objects]
         for obj in objects:
             self.doc.remove(obj.id)
+        self._commit_history()
         self.selected_id = None
         self.refresh()
         self.log(f"Deleted {len(names)} selected object(s)")
@@ -506,6 +516,7 @@ class FX3Editor(QMainWindow):
             obj.position = [s.value() for s in self.transform["Position"]]
             obj.rotation = [s.value() for s in self.transform["Rotation"]]
             obj.scale = [s.value() for s in self.transform["Scale"]]
+        self._commit_history()
         self.mark_dirty()
         self.log(f"Updated transforms for {len(objects)} object(s)")
 
@@ -517,6 +528,7 @@ class FX3Editor(QMainWindow):
         for obj in objects:
             obj.material.update({"base_color": self.color_value, "metallic": self.metal.value(),
                                  "roughness": self.rough.value()})
+        self._commit_history()
         self.mark_dirty()
         self.log(f"Applied material to {len(objects)} object(s)")
 
@@ -535,6 +547,7 @@ class FX3Editor(QMainWindow):
         if path:
             self._record_history()
             obj.material["texture"] = path
+            self._commit_history()
             self.texture_label.setText(path)
             self.mark_dirty()
             self.log(f"Assigned texture reference: {path}")
@@ -544,6 +557,7 @@ class FX3Editor(QMainWindow):
         if obj:
             self._record_history()
             obj.material["texture"] = ""
+            self._commit_history()
             self.texture_label.setText("No texture assigned")
             self.mark_dirty()
 
@@ -571,6 +585,7 @@ class FX3Editor(QMainWindow):
             return
         self._record_history()
         obj = self.doc.add(pathlib.Path(path).stem, "mesh", path)
+        self._commit_history()
         self.selected_id = obj.id
         self.refresh(obj.id)
         self.log(f"Imported OBJ reference: {path} ({vertices} vertices, {faces} faces)")
