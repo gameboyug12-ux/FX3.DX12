@@ -1,16 +1,7 @@
 #pragma once
 #include <stdint.h>
-#if defined(_WIN32)
-# if defined(XWE_RENDER_ABI3_STATIC)
-#  define XWE_RENDER_ABI3_API
-# elif defined(XWE_RENDER_ABI3_BUILD)
-#  define XWE_RENDER_ABI3_API __declspec(dllexport)
-# else
-#  define XWE_RENDER_ABI3_API __declspec(dllimport)
-# endif
-#else
-# define XWE_RENDER_ABI3_API __attribute__((visibility("default")))
-#endif
+#include "XWe/AbiExport.h"
+#define XWE_RENDER_ABI3_API XWE_ABI_EXPORT
 #ifdef __cplusplus
 extern "C" {
 #endif
