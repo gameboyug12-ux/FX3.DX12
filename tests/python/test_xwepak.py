@@ -23,7 +23,7 @@ class XWePakSmokeTests(unittest.TestCase):
             (nested / "blob.bin").write_bytes(bytes(range(256)) * 32)
             package = root / "build" / "content.xwepak"
             package.parent.mkdir()
-            self.run_cli("pack", source, package, "--split-size", "4096")
+            self.run_cli("pack", source, package, "--split-size", "256")
             first = Path(str(package) + ".part001")
             self.assertTrue(first.exists())
             self.run_cli("verify", first)
