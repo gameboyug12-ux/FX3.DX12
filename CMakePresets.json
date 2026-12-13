@@ -43,7 +43,8 @@
         "XWE_BUILD_DX12_WINDOW_DEMO": "OFF",
         "XWE_BUILD_EDITOR": "OFF",
         "XWE_BUILD_SHADERC": "OFF",
-        "BUILD_TESTING": "OFF"
+        "BUILD_TESTING": "OFF",
+        "XWE_GDK_CONSOLE_TARGET": "ON"
       }
     }
   ],
