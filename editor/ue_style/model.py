@@ -185,7 +185,7 @@ class SceneDocument:
     def to_dict(self):
         self.validate()
         return {"format": SCENE_FORMAT, "version": SCENE_VERSION,
-                "metadata": self.metadata, "world": {"objects": [o.to_dict() for o in self.objects]}}
+                "metadata": self.metadata, "world": {"objects": [o.to_dict() for o in self.objects]},\n                "building_catalog": self.building_catalog, "rt_precompute": self.rt_precompute}
 
     def save(self, filename: str | pathlib.Path | None = None):
         target = pathlib.Path(filename) if filename else self.path
