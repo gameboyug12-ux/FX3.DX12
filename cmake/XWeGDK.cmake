@@ -36,3 +36,17 @@ target_compile_definitions(xwe_gdk INTERFACE
     NOMINMAX)
 
 message(STATUS "XWe: Microsoft GDK 2610 integration enabled (${XWE_GDK_ROOT})")
+
+# Concrete GDK runtime/platform lifecycle module. Windowing and presentation are
+# intentionally separate: Xbox uses platform-specific swapchain/input paths.
+if(NOT TARGET xwe_gdk_platform)
+    add_library(xwe_gdk_platform STATIC src/platform/gdk/GDKPlatform.cpp)
+    target_include_directories(xwe_gdk_platform PUBLIC
+        "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+    target_compile_features(xwe_gdk_platform PUBLIC cxx_std_20)
+    target_compile_definitions(xwe_gdk_platform PRIVATE XWE_GDK_PLATFORM_BUILD XWE_GDK_ENABLED=1 XWE_GDK_VERSION=2610)
+    target_link_libraries(xwe_gdk_platform PUBLIC XWe::GDK)
+    if(XWE_GDK_LIBRARIES)
+        target_link_libraries(xwe_gdk_platform PUBLIC ${XWE_GDK_LIBRARIES})
+    endif()
+endif()
