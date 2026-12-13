@@ -107,11 +107,12 @@ endif()
 add_library(xwe_ui_abi STATIC src/rendering/UIRenderABI.cpp)
 target_include_directories(xwe_ui_abi PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_ui_abi PUBLIC cxx_std_20)
+target_compile_definitions(xwe_ui_abi PUBLIC XWE_UI_ABI_STATIC PRIVATE XWE_UI_ABI_BUILD)
 
 add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)
 target_include_directories(xwe_rhi_abi2 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_rhi_abi2 PUBLIC cxx_std_20)
-target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD)
+target_compile_definitions(xwe_rhi_abi2 PUBLIC XWE_RHI2_STATIC PRIVATE XWE_RHI2_BUILD)
 
 option(XWE_BUILD_RHI2_NULL_BACKEND "Build ABI v2 null/headless provider" ON)
 if(XWE_BUILD_RHI2_NULL_BACKEND)
@@ -913,7 +914,7 @@ target_compile_definitions(xwe_render_abi3 PUBLIC XWE_RENDER_ABI3_STATIC PRIVATE
 add_library(xwe_ral STATIC src/rendering/RAL.cpp)
 target_include_directories(xwe_ral PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_ral PUBLIC cxx_std_20)
-target_compile_definitions(xwe_ral PRIVATE XWE_RAL_BUILD)
+target_compile_definitions(xwe_ral PUBLIC XWE_RAL_STATIC PRIVATE XWE_RAL_BUILD)
 target_link_libraries(xwe_ral PUBLIC xwe_render_abi3)
 
 
