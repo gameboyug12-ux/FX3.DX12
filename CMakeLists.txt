@@ -36,14 +36,13 @@ if(WIN32)
     endif()
 endif()
 
+project(FX3DX12 VERSION 0.5.8 DESCRIPTION "FX3.DX12 engine release 0.5.8_s" LANGUAGES CXX)
 
 # Optional upstream Lua 5.4 full C ABI, vendored-at-configure and statically linked.
 option(XWE_ENABLE_LUA54 "Build upstream Lua 5.4 ABI for native mission scripts" OFF)
 if(XWE_ENABLE_LUA54)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeLua54.cmake)
 endif()
-
-project(FX3DX12 VERSION 0.5.8 DESCRIPTION "FX3.DX12 engine release 0.5.8_s" LANGUAGES CXX)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Only 64-bit builds are supported.")
