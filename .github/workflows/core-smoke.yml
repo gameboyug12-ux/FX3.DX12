@@ -1,0 +1,24 @@
+name: Core smoke
+
+on:
+  push:
+    branches: ["release/0.5.8_s"]
+  pull_request:
+    branches: ["release/0.5.8_s"]
+  workflow_dispatch:
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure portable core
+        run: cmake -S . -B build -DBUILD_TESTING=ON -DXWE_BUILD_ENGINE=OFF -DXWE_BUILD_DX12_BACKEND=OFF -DXWE_BUILD_SHADERC=ON -DXWE_BUILD_VULKAN_BACKEND=OFF -DXWE_BUILD_WEBGPU_BACKEND=OFF
+      - name: Build smoke targets
+        run: cmake --build build --config Release --target xwe_rendering_tests xwe_shaderc
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
