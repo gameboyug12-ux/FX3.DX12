@@ -1,0 +1,42 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "win32-dx12",
+      "displayName": "Win32 + DirectX 12",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/build/win32-dx12",
+      "cacheVariables": {
+        "XWE_BUILD_DX12_BACKEND": "ON",
+        "XWE_ENABLE_GDK_2610": "OFF",
+        "XWE_BUILD_GAME0": "ON",
+        "XWE_BUILD_DX12_WINDOW_DEMO": "ON",
+        "XWE_BUILD_ENGINE": "ON"
+      }
+    },
+    {
+      "name": "gdk-2610",
+      "displayName": "Windows + GDK 2610 SDK integration",
+      "inherits": "win32-dx12",
+      "binaryDir": "${sourceDir}/out/build/gdk-2610",
+      "cacheVariables": {
+        "XWE_ENABLE_GDK_2610": "ON",
+        "XWE_GDK_ROOT": "C:/Program Files (x86)/Microsoft GDK/261000",
+        "XWE_GDK_INCLUDE_DIR": "C:/Program Files (x86)/Microsoft GDK/261000/windows/include"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "win32-dx12-release",
+      "configurePreset": "win32-dx12",
+      "configuration": "Release"
+    },
+    {
+      "name": "gdk-2610-release",
+      "configurePreset": "gdk-2610",
+      "configuration": "Release"
+    }
+  ]
+}
