@@ -22,7 +22,8 @@ XWE_SCRIPT_C_API xwe_script_context* xwe_script_create(void);
 XWE_SCRIPT_C_API void xwe_script_destroy(xwe_script_context*);
 XWE_SCRIPT_C_API int xwe_script_register_native(xwe_script_context*,const char* name,xwe_script_native_fn,void* user_data);
 XWE_SCRIPT_C_API int xwe_script_compile_lua_subset(xwe_script_context*,const char* source,size_t source_size,xwe_script_buffer* out_bytecode,char* error,size_t error_capacity);
-XWE_SCRIPT_C_API int xwe_script_execute_xwb(xwe_script_context*,const uint8_t* bytecode,size_t bytecode_size,xwe_script_value* out_value,char* error,size_t error_capacity);\nXWE_SCRIPT_C_API int xwe_script_interpret_lua_subset(xwe_script_context*,const char* source,size_t source_size,xwe_script_value* out_value,char* error,size_t error_capacity);
+XWE_SCRIPT_C_API int xwe_script_execute_xwb(xwe_script_context*,const uint8_t* bytecode,size_t bytecode_size,xwe_script_value* out_value,char* error,size_t error_capacity);
+XWE_SCRIPT_C_API int xwe_script_interpret_lua_subset(xwe_script_context*,const char* source,size_t source_size,xwe_script_value* out_value,char* error,size_t error_capacity);
 XWE_SCRIPT_C_API void xwe_script_buffer_free(xwe_script_buffer*);
 #ifdef __cplusplus
 }
