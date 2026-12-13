@@ -176,6 +176,7 @@ class FX3Editor(QMainWindow):
 
         tools_menu = bar.addMenu("&Tools")
         action(tools_menu, "Run Engine DLL Test…", None, self.run_engine_test)
+        action(tools_menu, "Validate Mission XML…", None, self.validate_mission_xml)
 
         help_menu = bar.addMenu("&Help")
         action(help_menu, "About FX3 Editor", None, self.show_about)
@@ -589,6 +590,48 @@ class FX3Editor(QMainWindow):
         self.selected_id = obj.id
         self.refresh(obj.id)
         self.log(f"Imported OBJ reference: {path} ({vertices} vertices, {faces} faces)")
+
+    def validate_mission_xml(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Validate FX3 Mission Package", "",
+            "FX3 Mission XML (*.fx3missions.xml *.xml)")
+        if not path:
+            return
+        try:
+            import xml.etree.ElementTree as ET
+            root = ET.parse(path).getroot()
+            if root.tag != "FX3MissionPackage" or root.get("version") != "1":
+                raise ValueError("Expected <FX3MissionPackage version=\\\"1\\\"> root")
+            missions_node = root.find("Missions")
+            if missions_node is None:
+                raise ValueError("Missing <Missions> container")
+            missions = missions_node.findall("Mission")
+            if not missions:
+                raise ValueError("Package must contain at least one Mission")
+            ids = set()
+            for mission in missions:
+                mid = mission.get("id", "").strip()
+                if not mid or mid in ids:
+                    raise ValueError(f"Mission id is empty or duplicated: {mid!r}")
+                ids.add(mid)
+                if not mission.get("name", "").strip():
+                    raise ValueError(f"Mission {mid}: name is required")
+                objectives = mission.find("Objectives")
+                if objectives is None or not objectives.findall("Objective"):
+                    raise ValueError(f"Mission {mid}: at least one Objective is required")
+                oids = set()
+                for objective in objectives.findall("Objective"):
+                    oid = objective.get("id", "").strip()
+                    if not oid or oid in oids:
+                        raise ValueError(f"Mission {mid}: objective id empty/duplicate: {oid!r}")
+                    oids.add(oid)
+                    if not objective.get("type", "").strip():
+                        raise ValueError(f"Mission {mid}: objective {oid} needs type")
+            QMessageBox.information(self, "Mission XML validation",
+                                  f"Valid FX3 Mission Package v1\\n{len(missions)} missions")
+            self.log(f"Validated mission XML: {path} ({len(missions)} missions)")
+        except (OSError, ET.ParseError, ValueError) as exc:
+            QMessageBox.critical(self, "Mission XML invalid", str(exc))
 
     def run_engine_test(self):
         root = pathlib.Path(__file__).resolve().parents[2]
