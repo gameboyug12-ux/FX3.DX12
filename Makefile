@@ -25,3 +25,6 @@ clean:
 help:
 	@echo "Targets: configure build test clean"
 	@echo "Options: BUILD_DIR=build CONFIG=Release GENERATOR='...'"
+
+# SDK-specific targets (xwe-sdk-configure/build/install/test/clean).
+include make/XWeEngineSDK.mk
