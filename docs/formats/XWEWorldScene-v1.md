@@ -114,3 +114,40 @@ Scenes can declare per-actor RT routing. The policy is intentionally declarative
 ```
 
 Recommended routing: a small, explicitly selected set of hero objects, moving vehicles, selected glass/water and important dynamic shadow casters may use real-time DXR. Most static buildings/environment use baked indirect illumination, static reflection data and static acceleration structures. Ordinary objects use raster PBR with shadow maps/SSAO or probe-based lighting, without per-pixel RT. Actor lists may contain exact IDs or documented project glob patterns; glob expansion belongs to the scene resolver, not XML parsing. Avoid assigning an actor to mutually conflicting modes; dynamic RT takes precedence, then static bake, then raster fallback.
+
+
+## Platform rendering profiles (PC / Xbox Series X / Xbox Series S)
+
+A scene may carry per-platform rendering profiles while sharing one world/actor description. The profile is a target policy and must be intersected with runtime capability detection, feature level, memory budget and quality settings. Do not assume a console profile guarantees a feature is supported by the active build or SDK.
+
+```xml
+<PlatformProfiles>
+  <Profile target="PC" mode="path_tracing" required="false">
+    <Feature name="DXR" enabled="true" tier="hardware"/>
+    <Feature name="PathTracing" enabled="true" quality="selectable"/>
+    <Feature name="RTReflections" enabled="true"/>
+    <Feature name="RTShadows" enabled="true"/>
+    <Feature name="Denoiser" enabled="true"/>
+    <Feature name="Upscaling" enabled="true" provider="auto"/>
+    <Fallback mode="hybrid_rt_baked_raster"/>
+  </Profile>
+  <Profile target="XboxSeriesX" mode="hybrid_rt_baked" required="false">
+    <Feature name="HardwareRT" enabled="true" quality="budgeted"/>
+    <Feature name="BakedGI" enabled="true"/>
+    <Feature name="Lightmaps" enabled="true"/>
+    <Feature name="ReflectionProbes" enabled="true"/>
+    <Feature name="DynamicRTReflections" enabled="true" quality="low_medium"/>
+    <Fallback mode="baked_raster"/>
+  </Profile>
+  <Profile target="XboxSeriesS" mode="baked_raster" required="false">
+    <Feature name="BakedGI" enabled="true"/>
+    <Feature name="Lightmaps" enabled="true"/>
+    <Feature name="ReflectionProbes" enabled="true"/>
+    <Feature name="RasterPBR" enabled="true"/>
+    <Feature name="DynamicRT" enabled="false"/>
+    <Fallback mode="raster_pbr"/>
+  </Profile>
+</PlatformProfiles>
+```
+
+Profiles are descriptive XML metadata for the renderer configuration system. Actual Xbox support, GPU feature availability, SDK/GDK integration, memory and performance validation must be implemented and verified in the corresponding platform build. PC path tracing is optional and should fall back gracefully to hybrid RT or baked/raster modes.
