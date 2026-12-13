@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QHBoxLayout, QFormLayout, QSplitter, QLineEdit, QComboBox,
     QDoubleSpinBox, QPushButton, QLabel, QFileDialog, QMessageBox, QPlainTextEdit,
-    QGroupBox, QColorDialog, QSlider, QFrame
+    QGroupBox, QColorDialog, QSlider, QFrame, QAbstractItemView
 )
 
 FORMAT = "FX3Scene"
@@ -173,13 +173,15 @@ class FX3Editor(QMainWindow):
         action(help_menu, "About FX3 Editor", None, self.show_about)
 
     def select_all_objects(self):
-        self.tree.setCurrentItem(self.tree.topLevelItem(0))
         root = self.tree.topLevelItem(0)
         if root:
             root.setExpanded(True)
+            self.tree.clearSelection()
             for i in range(root.childCount()):
                 root.child(i).setSelected(True)
-        self.statusBar().showMessage(f"{len(self.doc.objects)} scene objects")
+            if root.childCount():
+                self.tree.setCurrentItem(root.child(0))
+        self.statusBar().showMessage(f"Selected {len(self.doc.objects)} scene objects")
 
     def show_about(self):
         QMessageBox.about(
@@ -214,6 +216,7 @@ class FX3Editor(QMainWindow):
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels(["Object", "Type"])
         self.tree.setAlternatingRowColors(True)
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.tree.currentItemChanged.connect(self.on_select)
         ll.addWidget(self.tree)
         split.addWidget(left)
