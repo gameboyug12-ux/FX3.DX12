@@ -425,8 +425,9 @@ if(XWE_BUILD_ENGINE)
     add_library(xwe_render ${XWE_LIBRARY_TYPE} ${XWE_RENDER_LOADER_SOURCE})
     target_include_directories(xwe_render PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
-    target_compile_definitions(xwe_render PRIVATE
-        XWE_RENDER_BUILD)
+    target_compile_definitions(xwe_render
+        PRIVATE XWE_RENDER_BUILD
+        PUBLIC $<$<BOOL:${XWE_BUILD_STATIC_ENGINE}>:XWE_RENDER_STATIC>)
     target_compile_features(xwe_render PUBLIC cxx_std_20)
     set_target_properties(xwe_render PROPERTIES OUTPUT_NAME xwerender PREFIX "")
     target_link_libraries(xwe_render PRIVATE xwehal)
@@ -729,7 +730,8 @@ if(XWE_BUILD_ENGINE)
             target_include_directories(xwevk PUBLIC
                 "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
             target_compile_definitions(xwevk PRIVATE
-                ${FX3_COMMON_DEFINITIONS} XWE_VK_BUILD)
+                ${FX3_COMMON_DEFINITIONS} XWE_VK_BUILD
+                PUBLIC $<$<BOOL:${XWE_BUILD_STATIC_ENGINE}>:XWE_VK_STATIC>)
             target_compile_features(xwevk PUBLIC cxx_std_20)
             target_link_libraries(xwevk PRIVATE Vulkan::Vulkan)
             if(MSVC)
