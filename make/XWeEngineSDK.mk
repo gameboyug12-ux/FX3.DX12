@@ -1,6 +1,6 @@
 # Reusable GNU Make helper for the XWe static Engine SDK.
 # Include from a project Makefile: include path/to/XWeEngineSDK.mk
-XWE_SDK_BUILD_DIR ?= build-sdk
+XWE_SDK_BUILD_DIR ?= sdk/build
 XWE_SDK_CONFIG ?= Release
 XWE_SDK_GENERATOR ?=
 XWE_SDK_CMAKE ?= cmake
