@@ -45,7 +45,7 @@ if(XWE_SDK_INSTALL AND _XWE_SDK_INSTALL_TARGETS)
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib
         RUNTIME DESTINATION bin)
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/XWe"
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/sdk/Include/XWe"
         DESTINATION include)
     install(FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeEngineSDK.cmake"
