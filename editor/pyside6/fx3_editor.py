@@ -602,6 +602,21 @@ class FX3Editor(QMainWindow):
             root = ET.parse(path).getroot()
             if root.tag != "FX3MissionPackage" or root.get("version") != "1":
                 raise ValueError("Expected <FX3MissionPackage version=\\\"1\\\"> root")
+            scripts_node = root.find("Scripts")
+            script_ids = set()
+            if scripts_node is not None:
+                for script in scripts_node.findall("Script"):
+                    sid = script.get("id", "").strip()
+                    artifact = script.get("artifact", "").strip()
+                    if not sid or sid in script_ids:
+                        raise ValueError(f"Script id is empty or duplicated: {sid!r}")
+                    script_ids.add(sid)
+                    if script.get("language") != "XWS":
+                        raise ValueError(f"Script {sid}: language must be XWS")
+                    if script.get("compiled") != "true" or not artifact.lower().endswith(".xwb"):
+                        raise ValueError(f"Script {sid}: expected compiled=true and .xwb artifact")
+                    if not artifact:
+                        raise ValueError(f"Script {sid}: artifact path is required")
             missions_node = root.find("Missions")
             if missions_node is None:
                 raise ValueError("Missing <Missions> container")
@@ -616,6 +631,14 @@ class FX3Editor(QMainWindow):
                 ids.add(mid)
                 if not mission.get("name", "").strip():
                     raise ValueError(f"Mission {mid}: name is required")
+                script_refs = mission.find("ScriptRefs")
+                if script_refs is not None:
+                    for ref in script_refs.findall("ScriptRef"):
+                        sid = ref.get("scriptId", "").strip()
+                        if sid not in script_ids:
+                            raise ValueError(f"Mission {mid}: ScriptRef references unknown script {sid!r}")
+                        if not ref.get("event", "").strip():
+                            raise ValueError(f"Mission {mid}: ScriptRef event is required")
                 objectives = mission.find("Objectives")
                 if objectives is None or not objectives.findall("Objective"):
                     raise ValueError(f"Mission {mid}: at least one Objective is required")
