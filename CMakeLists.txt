@@ -833,6 +833,17 @@ endif()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeBullet.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeExternalModules.cmake")
+# Optional Microsoft Gaming GDK 2610 SDK integration.
+option(XWE_ENABLE_GDK_2610 "Enable Microsoft Gaming GDK 2610 SDK discovery and compile settings" OFF)
+if(XWE_ENABLE_GDK_2610)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeGDK.cmake")
+    foreach(_gdk_target IN ITEMS xwe_dx xwedx12 xwe_game0 xwe_core xwe_editor)
+        if(TARGET ${_gdk_target})
+            target_link_libraries(${_gdk_target} PRIVATE XWe::GDK)
+        endif()
+    endforeach()
+endif()
+
 # Aggregate native build entry point. Optional SDK-dependent targets are included
 # only when their corresponding CMake options and dependencies are available.
 add_custom_target(XWe_ALL_NATIVE)
