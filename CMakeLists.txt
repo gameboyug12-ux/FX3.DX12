@@ -848,7 +848,7 @@ endif()
 # only when their corresponding CMake options and dependencies are available.
 add_custom_target(XWe_ALL_NATIVE)
 set(_XWE_NATIVE_TARGETS
-    xwe_moltenvk xwe_rhi_abi2 xwe_ral xwe_gdk_platform FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
+    xwe_moltenvk xwe_rhi_abi2 xwe_ral xwe_gdk_platform xwedx12_gdk FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
     xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_worldstream
     xwe_physics_dx12 xwe_physics_bullet xwe_editor xwe_script xwevk
     xwe_webgpu xwe_managed_runtime xwe_audio xwe_game0
@@ -861,7 +861,7 @@ foreach(_target IN LISTS _XWE_NATIVE_TARGETS)
 endforeach()
 
 
-foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 xwe_ral FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
+foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 xwe_ral xwe_gdk_platform xwedx12_gdk FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
