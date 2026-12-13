@@ -81,12 +81,20 @@ def split_file(path: Path, max_bytes: int):
     with path.open("rb") as src:
         index = 1
         while True:
-            data = src.read(max_bytes)
-            if not data:
-                break
             part = Path(f"{path}.part{index:03d}")
+            remaining = max_bytes
+            wrote = False
             with part.open("wb") as dst:
-                dst.write(data)
+                while remaining:
+                    block = src.read(min(CHUNK, remaining))
+                    if not block:
+                        break
+                    dst.write(block)
+                    remaining -= len(block)
+                    wrote = True
+            if not wrote:
+                part.unlink(missing_ok=True)
+                break
             outputs.append(part)
             index += 1
     path.unlink()
@@ -162,6 +170,7 @@ def verify(path: Path):
 
 
 def unpack(path: Path, destination: Path):
+    verify(path)  # validate all hashes and paths before writing any destination files
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="xwepak-") as td:
         package, _ = assembled(path, Path(td))
