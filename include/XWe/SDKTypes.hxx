@@ -79,13 +79,3 @@ using TickCallback = void(*)(const FrameInfo*, void* userData);
 
 } // namespace XWe::SDK
 
-// Optional component-specific companion headers.
-#if __has_include("XWe/EngineSDK.hpp")
-  #include "XWe/EngineSDK.hpp"
-#endif
-#if __has_include("XWe/Scripting/LuaMissionSDK.hpp")
-  #include "XWe/Scripting/LuaMissionSDK.hpp"
-#endif
-#if __has_include("XWe/Scripting/LuaMissionABI.h")
-  #include "XWe/Scripting/LuaMissionABI.h"
-#endif
