@@ -63,7 +63,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(FX3_BUILD_RENDERER "Build the legacy standalone FX3 renderer" OFF)
 option(XWE_BUILD_ENGINE "Build XWe native modules" ON)
-option(XWE_BUILD_STATIC_ENGINE "Build engine modules as static libraries (.lib/.a) for final-game linking" ON
+option(XWE_BUILD_STATIC_ENGINE "Build engine modules as static libraries (.lib/.a) for final-game linking" ON)
 if(XWE_BUILD_STATIC_ENGINE)
     set(XWE_LIBRARY_TYPE STATIC)
     message(STATUS "XWe: static-engine mode enabled; native modules will produce .lib/.a archives")
