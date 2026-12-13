@@ -1,4 +1,5 @@
 #include "XWe/ShaderTranspiler.hpp"
+#include "XWe/RenderingABI3.h"
 #include "XWe/XSLRayTracing.hpp"
 #include "dx12/XslFrontend.hpp"
 #include <cstdlib>
@@ -16,6 +17,19 @@ void check(bool condition, const char* label) {
 }
 
 int main() {
+    check(XWeRender3ValidateApi(nullptr, XWE_RENDER_ABI3_VERSION) ==
+              XWE_RENDER3_ABI_MISMATCH,
+          "null ABI table is rejected");
+    XWeRender3Api invalidApi{};
+    invalidApi.struct_size = sizeof(XWeRender3Api);
+    invalidApi.abi_version = XWE_RENDER_ABI3_VERSION;
+    invalidApi.backend = 0;
+    check(XWeRender3ValidateApi(&invalidApi, XWE_RENDER_ABI3_VERSION) ==
+              XWE_RENDER3_INVALID,
+          "unknown backend id is rejected");
+    check(XWeRender3ValidateApi(&invalidApi, XWE_RENDER_ABI3_VERSION + 1) ==
+              XWE_RENDER3_ABI_MISMATCH,
+          "unsupported requested ABI version is rejected");
     using XWe::Shader::Stage;
     using XWe::Shader::DX12::Frontend::parseXsl;
 
