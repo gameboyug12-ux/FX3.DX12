@@ -1,4 +1,6 @@
 #include "fx3/Renderer.hpp"
+#include "XWe/UI.hpp"
+#include "XWe/RenderMode.hpp"
 #include <Windows.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -19,6 +21,20 @@ void Check(HRESULT hr, const char* what) { if(FAILED(hr)) throw std::runtime_err
 LRESULT CALLBACK WindowProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if(m==WM_DESTROY) { PostQuitMessage(0); return 0; }
     return DefWindowProcW(h,m,w,l);
+}
+struct UiVertex { float x,y; float r,g,b,a; };
+void UiQuad(std::vector<UiVertex>& out,float x,float y,float w,float h,UINT sw,UINT sh,XWe::UI::Color c) {
+ if(w<=0||h<=0||!sw||!sh)return;
+ float l=2.f*x/float(sw)-1.f,r=2.f*(x+w)/float(sw)-1.f,t=1.f-2.f*y/float(sh),b=1.f-2.f*(y+h)/float(sh);
+ UiVertex a{l,t,c.r,c.g,c.b,c.a},bb{r,t,c.r,c.g,c.b,c.a},cc{r,b,c.r,c.g,c.b,c.a},d{l,b,c.r,c.g,c.b,c.a};
+ out.insert(out.end(),{a,bb,cc,a,cc,d});
+}
+void BuildUiVertices(const XWe::UI::DrawData& data,std::vector<UiVertex>& out) {
+ out.clear(); for(const auto& cmd:data.commands){const auto& r=cmd.rect;const auto c=cmd.color;
+ if(cmd.kind==XWe::UI::DrawKind::FilledRect)UiQuad(out,r.x,r.y,r.w,r.h,data.display_width,data.display_height,c);
+ else if(cmd.kind==XWe::UI::DrawKind::Border){float t=cmd.thickness;UiQuad(out,r.x,r.y,r.w,t,data.display_width,data.display_height,c);UiQuad(out,r.x,r.y+r.h-t,r.w,t,data.display_width,data.display_height,c);UiQuad(out,r.x,r.y,t,r.h,data.display_width,data.display_height,c);UiQuad(out,r.x+r.w-t,r.y,t,r.h,data.display_width,data.display_height,c);}
+ // Text commands are deferred until a glyph-atlas renderer is available.
+ }
 }
 ComPtr<ID3D12Resource> Buffer(ID3D12Device* d, UINT64 size, D3D12_HEAP_TYPE heap) {
     D3D12_HEAP_PROPERTIES hp{}; hp.Type=heap; hp.CreationNodeMask=1; hp.VisibleNodeMask=1;
@@ -127,6 +143,25 @@ float4 PSMain(P i):SV_TARGET { float l=0.25+0.75*saturate(dot(normalize(i.n),nor
     pd.DepthStencilState.StencilEnable=FALSE; pd.InputLayout={input,3}; pd.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
     pd.NumRenderTargets=1; pd.RTVFormats[0]=ColorFormat; pd.DSVFormat=DXGI_FORMAT_D32_FLOAT; pd.SampleDesc.Count=1;
     ComPtr<ID3D12PipelineState> pso; Check(device->CreateGraphicsPipelineState(&pd,IID_PPV_ARGS(&pso)),"Create graphics pipeline failed");
+    // Native solid-color overlay pipeline for XWe::UI draw-list primitives.
+    const char* uiShader=R"(
+    struct V{float2 p:POSITION;float4 c:COLOR;};struct P{float4 p:SV_POSITION;float4 c:COLOR;};
+    P VSMain(V v){P o;o.p=float4(v.p,0,1);o.c=v.c;return o;}float4 PSMain(P i):SV_TARGET{return i.c;}
+    )";
+    ComPtr<ID3DBlob> uivs,uips,uierr;Check(D3DCompile(uiShader,std::strlen(uiShader),nullptr,nullptr,nullptr,"VSMain","vs_5_1",D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&uivs,&uierr),"Compile UI VS failed");
+    uierr.Reset();Check(D3DCompile(uiShader,std::strlen(uiShader),nullptr,nullptr,nullptr,"PSMain","ps_5_1",D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&uips,&uierr),"Compile UI PS failed");
+    D3D12_ROOT_SIGNATURE_DESC urd{};urd.Flags=D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;ComPtr<ID3DBlob> urb,ure;
+    Check(D3D12SerializeRootSignature(&urd,D3D_ROOT_SIGNATURE_VERSION_1,&urb,&ure),"Serialize UI root signature failed");ComPtr<ID3D12RootSignature> urs;
+    Check(device->CreateRootSignature(0,urb->GetBufferPointer(),urb->GetBufferSize(),IID_PPV_ARGS(&urs)),"Create UI root signature failed");
+    D3D12_INPUT_ELEMENT_DESC uin[]={{"POSITION",0,DXGI_FORMAT_R32G32_FLOAT,0,0,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0},{"COLOR",0,DXGI_FORMAT_R32G32B32A32_FLOAT,0,8,D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0}};
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC upd{};upd.pRootSignature=urs.Get();upd.VS={uivs->GetBufferPointer(),uivs->GetBufferSize()};upd.PS={uips->GetBufferPointer(),uips->GetBufferSize()};upd.BlendState=pd.BlendState;
+    auto& ubrt=upd.BlendState.RenderTarget[0];ubrt.BlendEnable=TRUE;ubrt.SrcBlend=D3D12_BLEND_SRC_ALPHA;ubrt.DestBlend=D3D12_BLEND_INV_SRC_ALPHA;ubrt.BlendOp=D3D12_BLEND_OP_ADD;ubrt.SrcBlendAlpha=D3D12_BLEND_ONE;ubrt.DestBlendAlpha=D3D12_BLEND_INV_SRC_ALPHA;ubrt.BlendOpAlpha=D3D12_BLEND_OP_ADD;ubrt.RenderTargetWriteMask=D3D12_COLOR_WRITE_ENABLE_ALL;
+    upd.SampleMask=UINT_MAX;upd.RasterizerState=pd.RasterizerState;upd.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;upd.DepthStencilState.DepthEnable=FALSE;upd.DepthStencilState.DepthWriteMask=D3D12_DEPTH_WRITE_MASK_ZERO;upd.DepthStencilState.StencilEnable=FALSE;upd.InputLayout={uin,2};upd.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;upd.NumRenderTargets=1;upd.RTVFormats[0]=ColorFormat;upd.SampleDesc.Count=1;
+    ComPtr<ID3D12PipelineState> uiPso;Check(device->CreateGraphicsPipelineState(&upd,IID_PPV_ARGS(&uiPso)),"Create UI PSO failed");
+    constexpr UINT64 UiBufferBytes=1024*1024;auto uiBuffer=Buffer(device.Get(),UiBufferBytes,D3D12_HEAP_TYPE_UPLOAD);void* uiMapped=nullptr;Check(uiBuffer->Map(0,nullptr,&uiMapped),"Map UI VB failed");
+    D3D12_VERTEX_BUFFER_VIEW uiVbv{uiBuffer->GetGPUVirtualAddress(),static_cast<UINT>(UiBufferBytes),sizeof(UiVertex)};
+    XWe::UI::Context uiContext;XWe::UI::XWePanel uiPanel("XWe Renderer",{18,18,290,190});XWe::UI::XWeLabel uiBackend("D3D12 | overlay");XWe::UI::XWeButton uiReload("Reload (demo)");XWe::UI::XWeButton uiMode("Toggle UI-only mode");XWe::Rendering::FrameMode frameMode=XWe::Rendering::FrameMode::SceneAndUI;XWe::UI::XWeCheckbox uiVsync("VSync");bool uiVsyncValue=true;XWe::UI::XWeFloatSlider uiExposure("Exposure",0.f,4.f);float uiExposureValue=1.f;std::vector<UiVertex> uiVertices;uiVertices.reserve(4096);bool wasMouseDown=false;
+
 
     const UINT64 vbSize=static_cast<UINT64>(mesh.vertices.size()*sizeof(Vertex));
     const UINT64 ibSize=static_cast<UINT64>(mesh.indices.size()*sizeof(std::uint32_t));
@@ -179,7 +214,11 @@ float4 PSMain(P i):SV_TARGET { float l=0.25+0.75*saturate(dot(normalize(i.n),nor
         list->SetGraphicsRootSignature(root.Get()); ID3D12DescriptorHeap* heaps[]={srvHeap.Get()}; list->SetDescriptorHeaps(1,heaps);
         list->SetGraphicsRootDescriptorTable(0,srvHeap->GetGPUDescriptorHandleForHeapStart());
         list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST); list->IASetVertexBuffers(0,1,&vbv); list->IASetIndexBuffer(&ibv);
-        list->DrawIndexedInstanced(static_cast<UINT>(mesh.indices.size()),1,0,0,0);
+        if(XWe::Rendering::ShouldRenderScene(frameMode))list->DrawIndexedInstanced(static_cast<UINT>(mesh.indices.size()),1,0,0,0);
+        POINT mp{};GetCursorPos(&mp);ScreenToClient(hwnd,&mp);RECT cr{};GetClientRect(hwnd,&cr);bool md=(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;
+        uiContext.begin(static_cast<uint32_t>(cr.right),static_cast<uint32_t>(cr.bottom),{{float(mp.x),float(mp.y)},md,md&&!wasMouseDown});
+        uiPanel.begin(uiContext);uiBackend.draw(uiContext);if(uiMode.draw(uiContext))frameMode=XWe::Rendering::ShouldRenderScene(frameMode)?XWe::Rendering::FrameMode::UIOnly:XWe::Rendering::FrameMode::SceneAndUI;uiContext.label(XWe::Rendering::ShouldRenderScene(frameMode)?"Scene + UI":"UI-only: scene rendering disabled");(void)uiReload.draw(uiContext);uiVsync.draw(uiContext,uiVsyncValue);uiExposure.draw(uiContext,uiExposureValue);
+        BuildUiVertices(uiContext.end(),uiVertices);if(!uiVertices.empty()){UINT64 bytes=uiVertices.size()*sizeof(UiVertex);if(bytes>UiBufferBytes)throw std::runtime_error("XWe UI vertex buffer overflow");std::memcpy(uiMapped,uiVertices.data(),size_t(bytes));list->SetPipelineState(uiPso.Get());list->SetGraphicsRootSignature(urs.Get());list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);list->IASetVertexBuffers(0,1,&uiVbv);list->DrawInstanced(static_cast<UINT>(uiVertices.size()),1,0,0);list->SetPipelineState(pso.Get());}wasMouseDown=md;
         barrier.Transition.StateBefore=D3D12_RESOURCE_STATE_RENDER_TARGET; barrier.Transition.StateAfter=D3D12_RESOURCE_STATE_PRESENT; list->ResourceBarrier(1,&barrier);
         Check(list->Close(),"Close frame command list failed"); ID3D12CommandList* lists[]={list.Get()}; queue->ExecuteCommandLists(1,lists);
         Check(swap->Present(1,0),"Present failed"); waitGpu(); frame=swap->GetCurrentBackBufferIndex();

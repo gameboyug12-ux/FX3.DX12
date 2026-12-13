@@ -186,7 +186,16 @@ namespace XWe
             throw new NativeSdkException(status, string.IsNullOrEmpty(message) ? status.ToString() : message);
         }
 
-        private static string ReadUtf8(IntPtr pointer, int maximumBytes)\n        {\n            int length = 0;\n            while (length < maximumBytes && Marshal.ReadByte(pointer, length) != 0) ++length;\n            byte[] bytes = new byte[length];\n            if (length != 0) Marshal.Copy(pointer, bytes, 0, length);\n            return System.Text.Encoding.UTF8.GetString(bytes);\n        }\n\n        private static void WithUtf8(string value, Action<IntPtr> action)
+        private static string ReadUtf8(IntPtr pointer, int maximumBytes)
+        {
+            int length = 0;
+            while (length < maximumBytes && Marshal.ReadByte(pointer, length) != 0) ++length;
+            byte[] bytes = new byte[length];
+            if (length != 0) Marshal.Copy(pointer, bytes, 0, length);
+            return System.Text.Encoding.UTF8.GetString(bytes);
+        }
+
+        private static void WithUtf8(string value, Action<IntPtr> action)
         {
             byte[] bytes = System.Text.Encoding.UTF8.GetBytes(value + "\0");
             IntPtr memory = Marshal.AllocHGlobal(bytes.Length);

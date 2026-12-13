@@ -2,6 +2,7 @@
   "name": "fx3dx12",
   "version-string": "0.5.6",
   "dependencies": [
-    "libpng"
+    "libpng",
+    "directxtex"
   ]
 }

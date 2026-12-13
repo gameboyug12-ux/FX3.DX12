@@ -24,7 +24,7 @@ from .native_viewport import EditorViewport
 from .panels import OutlinerPanel, InspectorPanel, ConsolePanel, ContentBrowserPanel
 from .project import ProjectManager
 from .tool_windows import MaterialLab, ScriptWorkbench, PhysicsWorkbench, ProjectSettingsDialog
-from .material_library import MaterialLibraryDialog
+from .material_library import MaterialLibraryDialog\nfrom .texture_object_editors import TextureEditor, ObjectEditor
 from .workspace_panels import (
     PlaceActorsPanel, WorldSettingsPanel, LayersPanel, AssetDetailsPanel,
     StatisticsPanel, WorkspaceCommandPanel, ViewportToolbar
@@ -69,14 +69,14 @@ class FX3Editor(QMainWindow):
         self.project_dir = pathlib.Path.cwd()
         self.project = ProjectManager()
         self.commands = CommandStack(self._command_changed)
-        self.setWindowTitle("XWE Editor 0.5.3")
+        self.setWindowTitle("XWE Editor 0.5.7_s")
         self.resize(1600, 980)
         self._create_panels()
         self._create_actions()
         self._create_layout()
         self._connect()
         self.refresh_all()
-        self.log("XWE Editor 0.5.3 initialized")
+        self.log("XWE Editor 0.5.7_s initialized")
         self.viewport.runtimeError.connect(lambda message: self.log(message, "ERROR"))
 
     def log(self, message, level="INFO"):
@@ -178,7 +178,7 @@ class FX3Editor(QMainWindow):
         self._action(tools_menu, "Physics Settings", "", self.open_physics_settings)
         self._action(tools_menu, "Project Settings", "", self.open_project_settings)
         self._action(tools_menu, "Material Lab", "", self.open_material_lab)
-        self._action(tools_menu, "Material & Texture Library…", "", self.open_material_library)
+        self._action(tools_menu, "Material & Texture Library…", "", self.open_material_library)\n        self._action(tools_menu, "PNG Texture Editor…", "", self.open_texture_editor)\n        self._action(tools_menu, "OBJ Object Editor…", "", self.open_object_editor)
         self._action(tools_menu, "Command Palette…", "Ctrl+Shift+P", self.open_command_palette)
 
         toolbar = QToolBar("Main Toolbar")
@@ -191,7 +191,7 @@ class FX3Editor(QMainWindow):
             button.clicked.connect(callback)
             toolbar.addWidget(button)
         toolbar.addSeparator()
-        toolbar.addWidget(QLabel("  XWE ENGINE  •  0.5.3  "))
+        toolbar.addWidget(QLabel("  XWE ENGINE  •  0.5.7_s  "))
 
     def _connect(self):
         self.outliner.selectionChanged.connect(self.select_actor)
@@ -224,7 +224,7 @@ class FX3Editor(QMainWindow):
         self.layers.set_scene(self.scene)
         self.statistics.update_scene(self.scene, self.selected_id, len(scan_assets(self.project_dir)))
         name = self.scene.path.name if self.scene.path else "Untitled"
-        self.setWindowTitle(f"XWE Editor 0.5.3 — {name}{' *' if self.scene.dirty else ''}")
+        self.setWindowTitle(f"XWE Editor 0.5.7_s — {name}{' *' if self.scene.dirty else ''}")
         self.statusBar().showMessage(f"{len(self.scene.objects)} actors | {'Modified' if self.scene.dirty else 'Saved'}")
 
     def select_actor(self, object_id):
@@ -324,7 +324,7 @@ class FX3Editor(QMainWindow):
     def open_scene(self):
         if not self._confirm_discard(): return
         path, _ = QFileDialog.getOpenFileName(self, "Open FX3 Scene", str(self.project_dir),
-                                               "FX3 Scene (*.fx3scene *.json)")
+                                               "XWE World Scene (*.xweworldscene);;Legacy FX3 Scene (*.fx3scene);;JSON (*.json)")
         if not path: return
         try:
             self.scene.load(path)
@@ -340,10 +340,10 @@ class FX3Editor(QMainWindow):
         path = self.scene.path
         if save_as or path is None:
             chosen, _ = QFileDialog.getSaveFileName(self, "Save FX3 Scene",
-                str(self.project_dir / "Main.fx3scene"), "FX3 Scene (*.fx3scene)")
+                str(self.project_dir / "Main.xweworldscene"), "XWE World Scene (*.xweworldscene);;Legacy FX3 Scene (*.fx3scene)")
             if not chosen: return False
             path = pathlib.Path(chosen)
-            if path.suffix.lower() != ".fx3scene": path = path.with_suffix(".fx3scene")
+            if path.suffix.lower() not in (".xweworldscene", ".fx3scene"): path = path.with_suffix(".xweworldscene")
         try:
             self.scene.save(path)
             self.refresh_all()
@@ -416,7 +416,7 @@ class FX3Editor(QMainWindow):
         if action:
             action()
 
-    def open_project(self):
+    def open_texture_editor(self):\n        dlg = TextureEditor(parent=self)\n        dlg.exec()\n\n    def open_object_editor(self):\n        dlg = ObjectEditor(parent=self)\n        dlg.exec()\n\n    def open_project(self):
         path = QFileDialog.getExistingDirectory(self, "Open Project Folder", str(self.project_dir))
         if not path:
             return
@@ -452,7 +452,7 @@ class FX3Editor(QMainWindow):
     def open_asset(self, path):
         self.log(f"Selected asset: {path}")
         suffix = pathlib.Path(path).suffix.lower()
-        if suffix in (".fx3scene", ".json"):
+        if suffix in (".xweworldscene", ".fx3scene", ".json"):
             try:
                 self.scene.load(path)
                 self.selected_id = None

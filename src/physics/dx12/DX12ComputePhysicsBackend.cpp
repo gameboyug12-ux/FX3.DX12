@@ -203,7 +203,8 @@ HRESULT DX12ComputePhysicsBackend::EnsureCapacity(std::uint32_t required) noexce
 
 HRESULT DX12ComputePhysicsBackend::Step(
     PhysicsObjectRegistry& registry, float dt, Gameplay::Vec3 gravity) noexcept {
-    if (!IsInitialized() || !mapped_constants_ || !std::isfinite(dt) || dt <= 0.0f)
+    if (!IsInitialized() || !mapped_constants_ || !std::isfinite(dt) || dt <= 0.0f || dt > 0.25f ||
+        !std::isfinite(gravity.x) || !std::isfinite(gravity.y) || !std::isfinite(gravity.z))
         return E_INVALIDARG;
     try {
         auto snapshot = registry.BuildGpuBodySnapshot();

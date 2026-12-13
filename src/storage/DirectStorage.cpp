@@ -3,6 +3,7 @@
 #include <d3d12.h>
 #include <cstring>
 #include <vector>
+#include <limits>
 
 namespace XWe::Storage {
 HRESULT DirectStorage::Initialize(ID3D12Device* device, UINT capacity, bool force_fallback) noexcept {
@@ -58,18 +59,26 @@ HRESULT DirectStorage::Enqueue(const DirectStorageRequest& request) noexcept {
     CloseHandle(file);
     if (FAILED(result)) return result;
 
+    const D3D12_RESOURCE_DESC destDesc = request.destination->GetDesc();
+    if (destDesc.Dimension != D3D12_RESOURCE_DIMENSION_BUFFER ||
+        request.destination_offset > destDesc.Width ||
+        request.byte_count > destDesc.Width - request.destination_offset ||
+        request.destination_offset > (std::numeric_limits<SIZE_T>::max)() ||
+        request.byte_count > (std::numeric_limits<SIZE_T>::max)() - static_cast<SIZE_T>(request.destination_offset))
+        return E_INVALIDARG;
+
+    D3D12_HEAP_PROPERTIES heapProperties{};
+    D3D12_HEAP_FLAGS heapFlags{};
+    result = request.destination->GetHeapProperties(&heapProperties, &heapFlags);
+    if (FAILED(result)) return result;
+    // This synchronous CPU-copy fallback can only write upload-heap resources.
+    // Default heaps require a command-list copy path; readback heaps are CPU read-only.
+    if (heapProperties.Type != D3D12_HEAP_TYPE_UPLOAD) return E_INVALIDARG;
+
     void* mapped = nullptr;
     D3D12_RANGE readRange{0, 0};
     result = request.destination->Map(0, &readRange, &mapped);
     if (FAILED(result)) return result;
-
-    const D3D12_RESOURCE_DESC destDesc = request.destination->GetDesc();
-    if (destDesc.Dimension != D3D12_RESOURCE_DIMENSION_BUFFER ||
-        request.destination_offset > destDesc.Width ||
-        request.byte_count > destDesc.Width - request.destination_offset) {
-        request.destination->Unmap(0, nullptr);
-        return E_INVALIDARG;
-    }
 
     std::memcpy(static_cast<std::uint8_t*>(mapped) + request.destination_offset,
         bytes.data(), request.byte_count);

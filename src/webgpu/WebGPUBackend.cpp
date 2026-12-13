@@ -14,7 +14,7 @@ struct WebGPUDeviceState {
 void SetError(char* dst, uint32_t cap, const char* msg) {
     if (!dst || cap == 0) return;
     std::strncpy(dst, msg, cap - 1);
-    dst[cap - 1] = '\\0';
+    dst[cap - 1] = '\0';
 }
 void Destroy(WebGPUDeviceState* s) {
     if (!s) return;
@@ -67,7 +67,7 @@ XWeWebGPUCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBac
     info.api_minor = 0;
     if (props.name) std::strncpy(info.device_name, props.name, sizeof(info.device_name) - 1);
     *out_info = info;
-    if (error_text && error_capacity) error_text[0] = '\\0';
+    if (error_text && error_capacity) error_text[0] = '\0';
     return s;
 }
 extern "C" XWE_WEBGPU_API void XWeWebGPUDestroyDevice(XWeWebGPUDeviceHandle h) {

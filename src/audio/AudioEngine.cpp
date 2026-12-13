@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <limits>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +27,7 @@
 #include <Mmdeviceapi.h>
 #include <Functiondiscoverykeys_devpkey.h>
 #include <wrl/client.h>
+#include <ksmedia.h>
 #pragma comment(lib, "ole32.lib")
 #endif
 
@@ -84,7 +86,8 @@ bool LoadWavPcm(const std::string& path, Clip& clip) {
     if (format == 0xFFFE) return false; // extensible format is intentionally rejected in v1
     if ((format != 1 && format != 3) || channels == 0 || channels > 8 ||
         rate < 8000 || rate > 192000 || (bits != 8 && bits != 16 && bits != 24 && bits != 32) ||
-        (format == 3 && bits != 32) || blockAlign == 0 || data.empty() ||
+        (format == 3 && bits != 32) || blockAlign == 0 ||
+        blockAlign != channels * (bits / 8) || data.empty() ||
         data.size() % blockAlign != 0) return false;
 
     const std::size_t count = data.size() / (bits / 8);
@@ -150,7 +153,7 @@ bool LoadOggVorbis(const std::string& path, Clip& clip) {
 }
 #endif
 
-float Clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
+float Clamp01(float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 0.0f; }
 }
 
 struct AudioEngine::Impl {
@@ -169,7 +172,9 @@ struct AudioEngine::Impl {
     std::atomic<AudioHandle> nextHandle{1};
     std::array<float, 4> busVolumes{1.0f, 0.8f, 0.8f, 1.0f};
     bool initialized = false;
-    bool stopping = false;
+    std::atomic<bool> stopping{false};
+    bool comInitialized = false;
+    bool outputFloat = false;
     std::thread mixer;
     Vec3 listener{}, forward{0.0f, 0.0f, 1.0f}, up{0.0f, 1.0f, 0.0f};
 #ifdef _WIN32
@@ -181,7 +186,8 @@ struct AudioEngine::Impl {
 #endif
 
     float BusVolume(AudioBus bus) const {
-        return busVolumes[static_cast<std::size_t>(bus)];
+        const auto index = static_cast<std::size_t>(bus);
+        return index < busVolumes.size() ? busVolumes[index] : 0.0f;
     }
 
     void Mix(float* output, std::size_t frames, std::uint16_t outChannels) {
@@ -244,11 +250,12 @@ struct AudioEngine::Impl {
 
 #ifdef _WIN32
     void RunWasapi() {
-        while (!stopping) {
+        while (!stopping.load(std::memory_order_acquire)) {
             const DWORD wait = WaitForSingleObject(audioEvent, 100);
             if (wait != WAIT_OBJECT_0) continue;
             UINT32 padding = 0;
             if (FAILED(audioClient->GetCurrentPadding(&padding))) continue;
+            if (padding >= bufferFrames) continue;
             const UINT32 frames = bufferFrames - padding;
             if (!frames) continue;
             BYTE* bytes = nullptr;
@@ -256,7 +263,7 @@ struct AudioEngine::Impl {
             const auto channels = mixFormat->nChannels;
             std::vector<float> mix(static_cast<std::size_t>(frames) * channels);
             Mix(mix.data(), frames, channels);
-            if (mixFormat->wFormatTag == WAVE_FORMAT_IEEE_FLOAT) {
+            if (outputFloat) {
                 std::memcpy(bytes, mix.data(), mix.size() * sizeof(float));
             } else if (mixFormat->wBitsPerSample == 16) {
                 auto* out = reinterpret_cast<std::int16_t*>(bytes);
@@ -266,6 +273,16 @@ struct AudioEngine::Impl {
                 auto* out = reinterpret_cast<std::int32_t*>(bytes);
                 for (std::size_t i=0; i<mix.size(); ++i)
                     out[i] = static_cast<std::int32_t>(mix[i] * 2147483647.0f);
+            } else if (mixFormat->wBitsPerSample == 24) {
+                for (std::size_t i=0; i<mix.size(); ++i) {
+                    const auto sample = static_cast<std::int32_t>(std::lround(mix[i] * 8388607.0f));
+                    bytes[i*3] = static_cast<BYTE>(sample & 0xff);
+                    bytes[i*3+1] = static_cast<BYTE>((sample >> 8) & 0xff);
+                    bytes[i*3+2] = static_cast<BYTE>((sample >> 16) & 0xff);
+                }
+            } else if (mixFormat->wBitsPerSample == 8) {
+                for (std::size_t i=0; i<mix.size(); ++i)
+                    bytes[i] = static_cast<BYTE>(std::clamp(std::lround(mix[i] * 127.5f + 128.0f), 0l, 255l));
             } else {
                 std::memset(bytes, 0, mix.size() * mixFormat->wBitsPerSample / 8);
             }
@@ -302,6 +319,16 @@ bool AudioEngine::Initialize(const AudioSettings& settings) {
                                             reinterpret_cast<void**>(impl_->audioClient.GetAddressOf()));
     if (SUCCEEDED(hr)) hr = impl_->audioClient->GetMixFormat(&impl_->mixFormat);
     if (SUCCEEDED(hr)) {
+        impl_->settings.sampleRate = impl_->mixFormat->nSamplesPerSec;
+        impl_->settings.channels = impl_->mixFormat->nChannels;
+        impl_->outputFloat = impl_->mixFormat->wFormatTag == WAVE_FORMAT_IEEE_FLOAT;
+        if (impl_->mixFormat->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
+            impl_->mixFormat->cbSize >= sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX)) {
+            const auto* extensible = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(impl_->mixFormat);
+            impl_->outputFloat = IsEqualGUID(extensible->SubFormat, KSDATAFORMAT_SUBTYPE_IEEE_FLOAT) != FALSE;
+        }
+    }
+    if (SUCCEEDED(hr)) {
         REFERENCE_TIME duration = 1000000;
         hr = impl_->audioClient->Initialize(AUDCLNT_SHAREMODE_SHARED,
             AUDCLNT_STREAMFLAGS_EVENTCALLBACK, duration, 0, impl_->mixFormat, nullptr);
@@ -323,7 +350,8 @@ bool AudioEngine::Initialize(const AudioSettings& settings) {
         if (uninitializeCom) CoUninitialize();
         return false;
     }
-    impl_->stopping = false;
+    impl_->comInitialized = uninitializeCom;
+    impl_->stopping.store(false, std::memory_order_release);
     impl_->mixer = std::thread([p=impl_.get()] { p->RunWasapi(); });
     impl_->initialized = true;
     return true;
@@ -335,7 +363,7 @@ bool AudioEngine::Initialize(const AudioSettings& settings) {
 void AudioEngine::Shutdown() noexcept {
     if (!impl_ || !impl_->initialized) return;
 #ifdef _WIN32
-    impl_->stopping = true;
+    impl_->stopping.store(true, std::memory_order_release);
     if (impl_->audioEvent) SetEvent(impl_->audioEvent);
     if (impl_->mixer.joinable()) impl_->mixer.join();
     impl_->audioClient->Stop();
@@ -344,7 +372,8 @@ void AudioEngine::Shutdown() noexcept {
     if (impl_->mixFormat) CoTaskMemFree(impl_->mixFormat);
     impl_->mixFormat = nullptr;
     impl_->renderClient.Reset(); impl_->audioClient.Reset();
-    CoUninitialize();
+    if (impl_->comInitialized) CoUninitialize();
+    impl_->comInitialized = false;
 #endif
     std::lock_guard lock(impl_->mutex);
     impl_->voices.clear(); impl_->clips.clear();
@@ -383,9 +412,9 @@ AudioHandle AudioEngine::Play(const std::string& id, const SoundOptions& options
     if (handle == InvalidAudioHandle) handle = impl_->nextHandle.fetch_add(1);
     auto safe = options;
     safe.volume = Clamp01(safe.volume);
-    safe.pitch = std::clamp(safe.pitch, 0.125f, 8.0f);
-    safe.minDistance = std::max(0.0f, safe.minDistance);
-    safe.maxDistance = std::max(safe.minDistance + 0.001f, safe.maxDistance);
+    safe.pitch = std::isfinite(safe.pitch) ? std::clamp(safe.pitch, 0.125f, 8.0f) : 1.0f;
+    safe.minDistance = std::isfinite(safe.minDistance) ? std::max(0.0f, safe.minDistance) : 1.0f;
+    safe.maxDistance = std::isfinite(safe.maxDistance) ? std::max(safe.minDistance + 0.001f, safe.maxDistance) : 100.0f;
     impl_->voices.push_back({handle, found->second, safe});
     return handle;
 }
@@ -412,7 +441,8 @@ void AudioEngine::SetVolume(AudioHandle handle, float volume) noexcept {
 void AudioEngine::SetBusVolume(AudioBus bus, float volume) noexcept {
     if (!impl_) return;
     std::lock_guard lock(impl_->mutex);
-    impl_->busVolumes[static_cast<std::size_t>(bus)] = Clamp01(volume);
+    const auto index = static_cast<std::size_t>(bus);
+    if (index < impl_->busVolumes.size()) impl_->busVolumes[index] = Clamp01(volume);
 }
 void AudioEngine::SetMasterVolume(float volume) noexcept {
     if (!impl_) return;

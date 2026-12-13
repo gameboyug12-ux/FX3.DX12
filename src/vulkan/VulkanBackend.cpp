@@ -5,6 +5,35 @@
 #include <cstring>
 #include <new>
 #include <vector>
+#include <string>
+
+#ifndef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+#define VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME "VK_KHR_portability_enumeration"
+#endif
+#ifndef VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME
+#define VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME "VK_KHR_portability_subset"
+#endif
+#ifndef VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR
+#define VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR 0x00000001
+#endif
+
+namespace {
+bool HasInstanceExtension(const char* name) {
+    uint32_t count=0; if(vkEnumerateInstanceExtensionProperties(nullptr,&count,nullptr)!=VK_SUCCESS) return false;
+    std::vector<VkExtensionProperties> props(count);
+    if(vkEnumerateInstanceExtensionProperties(nullptr,&count,props.data())!=VK_SUCCESS) return false;
+    for(const auto& p:props) if(std::strcmp(p.extensionName,name)==0) return true;
+    return false;
+}
+bool HasDeviceExtension(VkPhysicalDevice physical,const char* name) {
+    uint32_t count=0; if(vkEnumerateDeviceExtensionProperties(physical,nullptr,&count,nullptr)!=VK_SUCCESS) return false;
+    std::vector<VkExtensionProperties> props(count);
+    if(vkEnumerateDeviceExtensionProperties(physical,nullptr,&count,props.data())!=VK_SUCCESS) return false;
+    for(const auto& p:props) if(std::strcmp(p.extensionName,name)==0) return true;
+    return false;
+}
+}
+
 
 namespace {
 struct VulkanDevice {
@@ -53,6 +82,13 @@ XWeVkCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackend
     VkInstanceCreateInfo instance_info{};
     instance_info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     instance_info.pApplicationInfo = &app;
+    std::vector<const char*> instance_extensions;
+    if (HasInstanceExtension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)) {
+        instance_extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+        instance_info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+    }
+    instance_info.enabledExtensionCount = static_cast<uint32_t>(instance_extensions.size());
+    instance_info.ppEnabledExtensionNames = instance_extensions.empty() ? nullptr : instance_extensions.data();
     VkResult result = vkCreateInstance(&instance_info, nullptr, &state->instance);
     if (result != VK_SUCCESS) {
         SetError(error_text, error_capacity, "vkCreateInstance failed");
@@ -119,6 +155,12 @@ XWeVkCreateDevice(const XWeRenderDeviceCreateDesc* create_info, XWeRenderBackend
     device_info.queueCreateInfoCount = 1;
     device_info.pQueueCreateInfos = &queue_info;
     device_info.pEnabledFeatures = &features;
+    std::vector<const char*> device_extensions;
+    // MoltenVK exposes portability-subset devices; Vulkan requires this extension to be enabled.
+    if (HasDeviceExtension(state->physical, VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME))
+        device_extensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
+    device_info.enabledExtensionCount = static_cast<uint32_t>(device_extensions.size());
+    device_info.ppEnabledExtensionNames = device_extensions.empty() ? nullptr : device_extensions.data();
     result = vkCreateDevice(state->physical, &device_info, nullptr, &state->device);
     if (result != VK_SUCCESS) {
         SetError(error_text, error_capacity, "vkCreateDevice failed");
