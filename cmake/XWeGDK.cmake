@@ -11,7 +11,8 @@ set(XWE_GDK_INCLUDE_DIR "${XWE_GDK_ROOT}/windows/include"
     CACHE PATH "Microsoft GDK 2610 Windows headers")
 set(XWE_GDK_LIBRARY_DIR "${XWE_GDK_ROOT}/windows/lib/x64"
     CACHE PATH "Microsoft GDK 2610 x64 libraries")
-option(XWE_GDK_CONSOLE_TARGET "Build the GDK plugin for an Xbox console target (D3D12.x)" OFF)\nset(XWE_GDK_LIBRARIES "xgameruntime;xgameplatform" CACHE STRING
+option(XWE_GDK_CONSOLE_TARGET "Build the GDK plugin for an Xbox console target (D3D12.x)" OFF)
+set(XWE_GDK_LIBRARIES "xgameruntime;xgameplatform" CACHE STRING
     "GDK runtime/platform libraries; override for the installed SDK")
 
 if(NOT EXISTS "${XWE_GDK_INCLUDE_DIR}")
@@ -60,7 +61,11 @@ if(NOT TARGET xwedx12_gdk)
     target_include_directories(xwedx12_gdk PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
     target_compile_features(xwedx12_gdk PRIVATE cxx_std_20)
     target_compile_definitions(xwedx12_gdk PRIVATE XWE_RENDER_BUILD XWE_GDK_ENABLED=1 XWE_GDK_VERSION=2610)
-    if(XWE_GDK_CONSOLE_TARGET)\n        target_link_libraries(xwedx12_gdk PRIVATE xwe_gdk_platform XWe::GDK d3d12_x)\n    else()\n        target_link_libraries(xwedx12_gdk PRIVATE xwe_gdk_platform XWe::GDK d3d12)\n    endif()
+    if(XWE_GDK_CONSOLE_TARGET)
+        target_link_libraries(xwedx12_gdk PRIVATE xwe_gdk_platform XWe::GDK d3d12_x)
+    else()
+        target_link_libraries(xwedx12_gdk PRIVATE xwe_gdk_platform XWe::GDK d3d12)
+    endif()
     set_property(TARGET xwedx12_gdk PROPERTY VS_GLOBAL_GDKCrossPlatform "true")
     if(MSVC)
         target_compile_options(xwedx12_gdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
