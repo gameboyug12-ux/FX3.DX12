@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FX3MissionPackage version="1" packageId="campaign.demo" name="Demo Campaign">
+  <Scripts>
+    <Script id="script.intro.start" language="XWS" compiled="true" artifact="scripts/intro_start.xwb" entryPoint="OnMissionStart"/>
+    <Script id="script.intro.complete" language="XWS" compiled="true" artifact="scripts/intro_complete.xwb" entryPoint="OnMissionComplete"/>
+  </Scripts>
   <Missions>
     <Mission id="mission.intro" name="First Contact" order="0" type="story">
       <Description>Introduce the player to the mission loop.</Description>
       <Briefing>Reach the checkpoint and secure the area.</Briefing>
+      <ScriptRefs>
+        <ScriptRef scriptId="script.intro.start" event="OnMissionStart"/>
+        <ScriptRef scriptId="script.intro.complete" event="OnMissionComplete"/>
+      </ScriptRefs>
       <Dependencies/>
       <Objectives>
         <Objective id="obj.reach" type="reach" order="0" required="true">
@@ -23,6 +31,9 @@
     <Mission id="mission.followup" name="Aftermath" order="1" type="story">
       <Description>Follow-on mission unlocked by completion.</Description>
       <Briefing>Investigate the site.</Briefing>
+      <ScriptRefs>
+        <ScriptRef scriptId="script.intro.start" event="OnMissionStart"/>
+      </ScriptRefs>
       <Dependencies><Dependency missionId="mission.intro"/></Dependencies>
       <Objectives>
         <Objective id="obj.investigate" type="interact" order="0" required="true">
