@@ -36,7 +36,7 @@ if(WIN32)
     endif()
 endif()
 
-project(FX3DX12 VERSION 0.5.7 DESCRIPTION "FX3.DX12 engine release 0.5.7_s" LANGUAGES CXX)
+project(FX3DX12 VERSION 0.5.8 DESCRIPTION "FX3.DX12 engine release 0.5.8_s" LANGUAGES CXX)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Only 64-bit builds are supported.")
@@ -105,7 +105,7 @@ target_compile_features(xwe_ui_abi PUBLIC cxx_std_20)
 add_library(xwe_rhi_abi2 STATIC src/rendering/CommonRenderABI2.cpp)
 target_include_directories(xwe_rhi_abi2 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_rhi_abi2 PUBLIC cxx_std_20)
-target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD
+target_compile_definitions(xwe_rhi_abi2 PRIVATE XWE_RHI2_BUILD)
 
 option(XWE_BUILD_RHI2_NULL_BACKEND "Build ABI v2 null/headless provider" ON)
 if(XWE_BUILD_RHI2_NULL_BACKEND)
