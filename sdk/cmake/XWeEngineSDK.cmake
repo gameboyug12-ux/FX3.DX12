@@ -1,0 +1,55 @@
+# XWe Engine SDK packaging helper.
+# Included by the root CMakeLists after engine targets have been declared.
+
+option(XWE_SDK_INSTALL "Enable install rules for static engine SDK archives and public headers" ON)
+
+set(XWE_ENGINE_SDK_TARGETS
+    xwe_ui_abi xwe_rhi_abi2 xwe_rhi2_null xwe_rhi2_d3d12_wrapper xwe_rhi2_metal_wrapper xwe_render_abi3 xwe_ral
+    xwehal xwe_sdk xwe_core xwe_dx xwedx12 xwedx11 xwe_render
+    xwe_resource xwe_assets xwe_game_renderer xwe_gameplay xwe_worldstream
+    xwe_physics_dx12 xwe_physics_bullet xwe_script xwe_script_c xwe_audio
+    xwevk xwe_moltenvk xwe_webgpu xwe_managed_runtime
+    xwe_lua54 xwe_lua_mission xwe_lua_mission_sdk
+)
+
+add_custom_target(xwe_engine_sdk)
+add_custom_target(xwe_engine_sdk_all)
+
+foreach(_xwe_sdk_target IN LISTS XWE_ENGINE_SDK_TARGETS)
+    if(TARGET ${_xwe_sdk_target})
+        get_target_property(_xwe_type ${_xwe_sdk_target} TYPE)
+        if(_xwe_type STREQUAL "STATIC_LIBRARY")
+            add_dependencies(xwe_engine_sdk ${_xwe_sdk_target})
+            add_dependencies(xwe_engine_sdk_all ${_xwe_sdk_target})
+            list(APPEND _XWE_SDK_INSTALL_TARGETS ${_xwe_sdk_target})
+        elseif(_xwe_type STREQUAL "SHARED_LIBRARY")
+            message(STATUS "XWe SDK: ${_xwe_sdk_target} is shared; use -DXWE_BUILD_STATIC_ENGINE=ON for archive output")
+        endif()
+    endif()
+endforeach()
+
+# Stable archive layout: build/lib/<Config> on multi-config generators,
+# build/lib on single-config generators. MSVC produces .lib; Unix toolchains .a.
+foreach(_xwe_target IN LISTS _XWE_SDK_INSTALL_TARGETS)
+    set_target_properties(${_xwe_target} PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+    foreach(_cfg IN ITEMS Debug Release RelWithDebInfo MinSizeRel)
+        string(TOUPPER "${_cfg}" _cfg_upper)
+        set_target_properties(${_xwe_target} PROPERTIES
+            ARCHIVE_OUTPUT_DIRECTORY_${_cfg_upper} "${CMAKE_BINARY_DIR}/lib/${_cfg}")
+    endforeach()
+endforeach()
+
+if(XWE_SDK_INSTALL AND _XWE_SDK_INSTALL_TARGETS)
+    install(TARGETS ${_XWE_SDK_INSTALL_TARGETS}
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin)
+    install(DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../Include/XWe"
+        DESTINATION include)
+    install(FILES
+        "${CMAKE_CURRENT_LIST_FILE}"
+        DESTINATION lib/cmake/XWeEngineSDK)
+endif()
+
+message(STATUS "XWe Engine SDK archive targets: ${_XWE_SDK_INSTALL_TARGETS}")
