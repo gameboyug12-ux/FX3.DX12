@@ -58,3 +58,7 @@ These are illustrative API IDs and signatures, not implemented engine exports. A
 7. Only then change XML validator to verify registry/signatures against an engine manifest and mark runtime integration complete.
 
 Never treat the XML declaration as proof that a native exists or that an artifact is safe.
+
+## Presentation / cinematic extension
+
+The presentation-native proposal is documented separately in [XWS Mission Presentation & Cinematic Native API v1](xws-presentation-cinematic-api-v1.md). It proposes asynchronous animation/cutscene requests, opaque playback handles and yield/resume semantics. Those native IDs are also **not registered or executable in the current branch**; sequence assets should own camera, animation, audio and subtitle tracks, while mission scripts orchestrate timing and gameplay outcomes.
