@@ -25,6 +25,7 @@ CompileResult transpile(std::string_view source,const Options& o){
   if(!parsed.success){CompileResult r;r.diagnostics=std::move(parsed.diagnostics);return r;}
   // Token-level lowering: aliases are rewritten only when they are identifiers,
   // never as substrings (e.g. vec4_t remains untouched).
+  std::ostringstream out;
   auto mapType=[](const std::string& x)->std::string{
    if(x=="vec2")return "float2";if(x=="vec3")return "float3";if(x=="vec4")return "float4";
    if(x=="ivec2")return "int2";if(x=="ivec3")return "int3";if(x=="ivec4")return "int4";
