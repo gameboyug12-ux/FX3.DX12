@@ -16,6 +16,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - name: XWePak Python smoke tests
+        run: python -m unittest tests/python/test_xwepak.py
       - name: Configure portable core
         run: cmake -S . -B build -DBUILD_TESTING=ON -DXWE_BUILD_ENGINE=OFF -DXWE_BUILD_DX12_BACKEND=OFF -DXWE_BUILD_SHADERC=ON -DXWE_BUILD_VULKAN_BACKEND=OFF -DXWE_BUILD_WEBGPU_BACKEND=OFF
       - name: Build smoke targets
