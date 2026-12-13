@@ -2,7 +2,9 @@
 
 #include <stdint.h>
 
-#if defined(_WIN32)
+#if defined(XWE_RENDER_STATIC)
+#  define XWE_RENDER_API
+#elif defined(_WIN32)
 #  if defined(XWE_RENDER_BUILD)
 #    define XWE_RENDER_API __declspec(dllexport)
 #  else
