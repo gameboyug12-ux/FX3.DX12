@@ -121,6 +121,14 @@ class SceneDocument:
         self.path: pathlib.Path | None = None
         self.dirty = False
         self.metadata = {"name": "Untitled", "engine_version": "0.5.7_s"}
+        self.building_catalog = []
+        self.rt_precompute = {}
+        self.rt_policy = {}
+        self.platform_profiles = {
+            "PC": {"mode": "path_tracing", "features": {"DXR": True, "PathTracing": True, "RTReflections": True, "RTShadows": True, "Denoiser": True, "Upscaling": "auto"}, "fallback": "hybrid_rt_baked_raster"},
+            "XboxSeriesX": {"mode": "hybrid_rt_baked", "features": {"HardwareRT": "budgeted", "BakedGI": True, "Lightmaps": True, "ReflectionProbes": True, "DynamicRTReflections": "low_medium"}, "fallback": "baked_raster"},
+            "XboxSeriesS": {"mode": "baked_raster", "features": {"BakedGI": True, "Lightmaps": True, "ReflectionProbes": True, "RasterPBR": True, "DynamicRT": False}, "fallback": "raster_pbr"},
+        }
         self.new()
 
     def new(self):
@@ -185,7 +193,7 @@ class SceneDocument:
     def to_dict(self):
         self.validate()
         return {"format": SCENE_FORMAT, "version": SCENE_VERSION,
-                "metadata": self.metadata, "world": {"objects": [o.to_dict() for o in self.objects]},\n                "building_catalog": self.building_catalog, "rt_precompute": self.rt_precompute, "rt_policy": self.rt_policy}
+                "metadata": self.metadata, "world": {"objects": [o.to_dict() for o in self.objects]},\n                "building_catalog": self.building_catalog, "rt_precompute": self.rt_precompute, "rt_policy": self.rt_policy, "platform_profiles": self.platform_profiles}
 
     def save(self, filename: str | pathlib.Path | None = None):
         target = pathlib.Path(filename) if filename else self.path
@@ -203,6 +211,10 @@ class SceneDocument:
             root = ET.Element(SCENE_FORMAT, {"version": str(SCENE_VERSION),
                                              "engineVersion": str(self.metadata.get("engine_version", ""))})
             _write_value(root, "Metadata", self.metadata)
+            _write_value(root, "BuildingLibrary", self.building_catalog)
+            _write_value(root, "RTPrecompute", self.rt_precompute)
+            _write_value(root, "RayTracingPolicy", self.rt_policy)
+            _write_value(root, "PlatformProfiles", self.platform_profiles)
             world = ET.SubElement(root, "World")
             actors = ET.SubElement(world, "Actors")
             for obj in self.objects:
@@ -238,6 +250,11 @@ class SceneDocument:
                 raise ValueError("Unsupported XWEWorldScene version")
             metadata_node = root.find("Metadata")
             metadata = _read_value(metadata_node) if metadata_node is not None else {"name": target.stem}
+            building_node = root.find("BuildingLibrary"); rt_node = root.find("RTPrecompute"); policy_node = root.find("RayTracingPolicy"); profiles_node = root.find("PlatformProfiles")
+            loaded_buildings = _read_value(building_node) if building_node is not None else []
+            loaded_rt = _read_value(rt_node) if rt_node is not None else {}
+            loaded_policy = _read_value(policy_node) if policy_node is not None else {}
+            loaded_profiles = _read_value(profiles_node) if profiles_node is not None else None
             world = root.find("World/Actors")
             if world is None:
                 raise ValueError("XWEWorldScene is missing World/Actors")
@@ -280,6 +297,10 @@ class SceneDocument:
             else:
                 object_data = payload.get("objects", [])
             metadata = dict(payload.get("metadata") or {"name": target.stem})
+            loaded_buildings = payload.get("building_catalog", [])
+            loaded_rt = payload.get("rt_precompute", {})
+            loaded_policy = payload.get("rt_policy", {})
+            loaded_profiles = payload.get("platform_profiles")
             candidate = [SceneObject.from_dict(x) for x in object_data]
         old = self.objects
         self.objects = candidate
@@ -289,6 +310,10 @@ class SceneDocument:
             self.objects = old
             raise
         self.metadata = dict(metadata or {"name": target.stem})
+        self.building_catalog = loaded_buildings
+        self.rt_precompute = loaded_rt
+        self.rt_policy = loaded_policy
+        if loaded_profiles is not None: self.platform_profiles = loaded_profiles
         self.path = target
         self.dirty = False
 
