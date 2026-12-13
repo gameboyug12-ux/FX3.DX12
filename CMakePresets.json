@@ -25,6 +25,26 @@
         "XWE_GDK_ROOT": "C:/Program Files (x86)/Microsoft GDK/261000",
         "XWE_GDK_INCLUDE_DIR": "C:/Program Files (x86)/Microsoft GDK/261000/windows/include"
       }
+    },
+    {
+      "name": "xbox-scarlett-gdk2610",
+      "displayName": "Xbox Series X|S (Scarlett) GDK 2610",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/out/build/xbox-scarlett-gdk2610",
+      "toolchainFile": "${sourceDir}/cmake/gxdk_xs_toolchain.cmake",
+      "cacheVariables": {
+        "XdkEditionTarget": "261000",
+        "XWE_GDK_ROOT": "C:/Program Files (x86)/Microsoft GDK/261000",
+        "XWE_ENABLE_GDK_2610": "ON",
+        "XWE_BUILD_ENGINE": "OFF",
+        "XWE_BUILD_DX12_BACKEND": "OFF",
+        "XWE_BUILD_GAME0": "OFF",
+        "XWE_BUILD_DX12_WINDOW_DEMO": "OFF",
+        "XWE_BUILD_EDITOR": "OFF",
+        "XWE_BUILD_SHADERC": "OFF",
+        "BUILD_TESTING": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -36,6 +56,11 @@
     {
       "name": "gdk-2610-release",
       "configurePreset": "gdk-2610",
+      "configuration": "Release"
+    },
+    {
+      "name": "xbox-scarlett-gdk2610-release",
+      "configurePreset": "xbox-scarlett-gdk2610",
       "configuration": "Release"
     }
   ]
