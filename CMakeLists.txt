@@ -355,7 +355,7 @@ if(XWE_BUILD_ENGINE)
 
     option(XWE_BUILD_SCRIPT_C_ABI "Build stable C DLL ABI for mission bytecode" ON)
     if(XWE_BUILD_SCRIPT_C_ABI)
-        add_library(xwe_script_c SHARED src/scripting/ScriptCABI.cpp)
+        add_library(xwe_script_c ${XWE_LIBRARY_TYPE} src/scripting/ScriptCABI.cpp)
         target_include_directories(xwe_script_c PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
         target_compile_definitions(xwe_script_c PRIVATE XWE_SCRIPT_C_ABI_BUILD)
         target_compile_features(xwe_script_c PUBLIC cxx_std_20)
