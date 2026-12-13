@@ -63,7 +63,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(FX3_BUILD_RENDERER "Build the legacy standalone FX3 renderer" OFF)
 option(XWE_BUILD_ENGINE "Build XWe native modules" ON)
-option(XWE_BUILD_STATIC_ENGINE "Build engine modules as static libraries (.lib/.a) for final-game linking" OFF)
+option(XWE_BUILD_STATIC_ENGINE "Build engine modules as static libraries (.lib/.a) for final-game linking" ON
 if(XWE_BUILD_STATIC_ENGINE)
     set(XWE_LIBRARY_TYPE STATIC)
     message(STATUS "XWe: static-engine mode enabled; native modules will produce .lib/.a archives")
@@ -943,3 +943,7 @@ if(XWE_BUILD_SHADERC)
     target_link_libraries(xwe_shaderc PRIVATE xwe_render_abi3)
     set_target_properties(xwe_shaderc PROPERTIES OUTPUT_NAME "xwe-shaderc")
 endif()
+
+
+# Consolidated static Engine SDK targets, archive install rules and package helpers.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeEngineSDK.cmake")
