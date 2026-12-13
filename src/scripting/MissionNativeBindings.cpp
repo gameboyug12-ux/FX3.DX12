@@ -1,5 +1,5 @@
 #include "XWe/Scripting/MissionNativeBindings.hpp"
-#include <cmath>
+#include <algorithm>\n#include <cmath>
 #include <limits>
 #include <string>
 
