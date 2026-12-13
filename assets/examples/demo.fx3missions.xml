@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FX3MissionPackage version="1" packageId="campaign.demo" name="Demo Campaign">
-  <!-- Contract illustration only: these native IDs are not registered by the current runtime. -->
+  <!-- Contract illustration only: native IDs are not registered by current runtime. -->
   <NativeApi abi="1">
     <Require id="xwe.mission.objective.set_state" version="1"
              capability="mission.objective.write"/>
     <Require id="xwe.mission.event.emit" version="1"
              capability="mission.event.emit"/>
   </NativeApi>
-  <Scripts>
+  <Presentation>\n    <Cinematics><Cinematic id="cin.intro" asset="cinematics/intro.sequence" skippable="true" resumePolicy="return_to_gameplay"/></Cinematics>\n    <Animations><Animation id="anim.hero.greet" asset="characters/hero/greet.anim" skeleton="humanoid_v2"/></Animations>\n  </Presentation>\n  <NativeApi abi="1">\n    <Require id="xwe.presentation.animation.play" version="1" capability="presentation.animation"/>\n    <Require id="xwe.cinematic.play" version="1" capability="presentation.cinematic"/>\n    <Require id="xwe.presentation.await" version="1" capability="presentation.await"/>\n  </NativeApi>\n  <Scripts>
     <Script id="script.intro.start" language="XWS" compiled="true" artifact="scripts/intro_start.xwb" entryPoint="OnMissionStart"/>
     <Script id="script.intro.complete" language="XWS" compiled="true" artifact="scripts/intro_complete.xwb" entryPoint="OnMissionComplete"/>
   </Scripts>
