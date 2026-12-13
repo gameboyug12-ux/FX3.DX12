@@ -28,7 +28,7 @@ automatically and streams in 8 MiB buffers.
 
 ## Format and release notes
 
-- Container: ZIP64 with DEFLATE; the manifest is
+- Container: ZIP64 with DEFLATE level 9 by default (levels 1–9 configurable); the manifest is
   `META-INF/xwepak-manifest.json`.
 - Manifest: format/version, inventory, sizes and SHA-256 per asset.
 - Symbolic links are skipped during packing; archive extraction rejects
