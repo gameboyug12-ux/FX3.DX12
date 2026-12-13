@@ -848,7 +848,7 @@ endif()
 # only when their corresponding CMake options and dependencies are available.
 add_custom_target(XWe_ALL_NATIVE)
 set(_XWE_NATIVE_TARGETS
-    xwe_moltenvk xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
+    xwe_moltenvk xwe_rhi_abi2 xwe_ral FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk
     xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_worldstream
     xwe_physics_dx12 xwe_physics_bullet xwe_editor xwe_script xwevk
     xwe_webgpu xwe_managed_runtime xwe_audio xwe_game0
@@ -861,7 +861,7 @@ foreach(_target IN LISTS _XWE_NATIVE_TARGETS)
 endforeach()
 
 
-foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
+foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 xwe_ral FX3DX12 xwehal xwe_dx xwedx12 xwedx11 xwe_core xwe_sdk xwe_sdk_smoke xwe_render xwe_resource xwe_game_renderer xwe_gameplay xwe_euphoria_smoke xwe_worldstream xwe_weapon_smoke xwe_physics_dx12 xwe_physics_bullet xwe_physics_sandbox xwe_physics_registry_smoke xwe_editor xwe_script xwevk xwe_webgpu xwe_managed_runtime xwe_audio xwe_audio_smoke)
     if(TARGET ${target})
         set_target_properties(${target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/engine"
@@ -878,6 +878,13 @@ foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 FX3DX12 xwehal xwe_dx xwedx12 
         endforeach()
     endif()
 endforeach()
+
+# Stable backend-neutral Rendering Abstraction Layer (RAL) facade.
+add_library(xwe_ral STATIC src/rendering/RAL.cpp)
+target_include_directories(xwe_ral PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_compile_features(xwe_ral PUBLIC cxx_std_20)
+target_compile_definitions(xwe_ral PRIVATE XWE_RAL_BUILD)
+target_link_libraries(xwe_ral PUBLIC xwe_render_abi3)
 
 # Rendering ABI v3 and portable shader transpiler foundation.
 add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp src/rendering/dx12/XslFrontend.cpp src/rendering/XSLRayTracing.cpp)
