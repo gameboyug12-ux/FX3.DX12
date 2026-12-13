@@ -947,3 +947,4 @@ endif()
 
 # Consolidated static Engine SDK targets, archive install rules and package helpers.
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeEngineSDK.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeSDKHeaders.cmake")
