@@ -19,6 +19,22 @@
 # include <sys/stat.h>
 #endif
 extern "C" XWE_HAL_API uint32_t XWeHALGetAbiVersion(void) { return XWE_HAL_ABI_VERSION; }
+extern "C" XWE_HAL_API int32_t XWeHALGetCapabilities(XWeHALCapabilities* out) {
+ if (!out || out->struct_size < sizeof(XWeHALCapabilities)) return 0;
+ XWeHALCapabilities c{}; c.struct_size=sizeof(c); c.abi_version=XWE_HAL_ABI_VERSION;
+#if defined(_WIN32)
+ c.capability_flags=XWE_HAL_CAP_D3D12|XWE_HAL_CAP_DESKTOP_WINDOW; c.platform_family=1u;
+# if defined(XWE_GDK_ENABLED)
+ c.capability_flags|=XWE_HAL_CAP_GDK; c.gdk_version=XWE_GDK_VERSION; c.platform_family=2u;
+# endif
+#elif defined(__APPLE__)
+ c.platform_family=3u;
+#else
+ c.platform_family=4u;
+#endif
+ *out=c; return 1;
+}
+
 extern "C" XWE_HAL_API int32_t XWeHALGetSystemInfo(XWeHALSystemInfo* out) {
  if (!out || out->struct_size < sizeof(XWeHALSystemInfo)) return 0;
  XWeHALSystemInfo v{}; v.struct_size=sizeof(v); v.abi_version=XWE_HAL_ABI_VERSION;
