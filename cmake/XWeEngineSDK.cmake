@@ -4,9 +4,9 @@
 option(XWE_SDK_INSTALL "Enable install rules for static engine SDK archives and public headers" ON)
 
 set(XWE_ENGINE_SDK_TARGETS
-    xwe_ui_abi xwe_rhi_abi2 xwe_rhi2_null xwe_render_abi3 xwe_ral
+    xwe_ui_abi xwe_rhi_abi2 xwe_rhi2_null xwe_rhi2_d3d12_wrapper xwe_rhi2_metal_wrapper xwe_render_abi3 xwe_ral
     xwehal xwe_sdk xwe_core xwe_dx xwedx12 xwedx11 xwe_render
-    xwe_resource xwe_game_renderer xwe_gameplay xwe_worldstream
+    xwe_resource xwe_assets xwe_game_renderer xwe_gameplay xwe_worldstream
     xwe_physics_dx12 xwe_physics_bullet xwe_script xwe_script_c xwe_audio
     xwevk xwe_moltenvk xwe_webgpu xwe_managed_runtime
     xwe_lua54 xwe_lua_mission xwe_lua_mission_sdk
