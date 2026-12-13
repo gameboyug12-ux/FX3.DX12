@@ -338,7 +338,7 @@ if(XWE_BUILD_ENGINE)
         src/scripting/BinaryModule.cpp
         src/scripting/VirtualMachine.cpp
         src/scripting/EngineScriptSDK.cpp
-        src/scripting/WeaponNatives.cpp)
+        src/scripting/WeaponNatives.cpp\n        src/scripting/MissionNativeBindings.cpp)
     target_include_directories(xwe_script PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_script PRIVATE
