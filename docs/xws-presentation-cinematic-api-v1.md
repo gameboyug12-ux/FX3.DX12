@@ -67,3 +67,46 @@ Within mission XWS script logic, authored intent should call the registry by sta
 7. Tests: invalid assets/handles, cancellation, sequence completion, skip, timeout, scene teardown and re-entrant event prevention.
 
 No VM/native call may block the game/render thread while waiting for a cinematic. Treat XML and XWS scripts as untrusted input.
+
+
+## Function-style API (mission-facing)
+
+For script authors, expose the registry entries through typed XWS functions rather than requiring raw native-ID strings at each call site. The signatures below are the proposed public surface; exact XWS syntax must be finalized with the VM/compiler.
+
+```c
+// Animation playback
+PlaybackHandle PlayAnimation(EntityHandle actor, AnimationId animation,
+                            AnimationPlayOptions options);
+Status StopAnimation(PlaybackHandle playback, float fadeSeconds);
+bool IsAnimationPlaying(PlaybackHandle playback);
+
+// Cinematic / cutscene control
+SequenceHandle PlayCutscene(CinematicId cinematic, CutsceneOptions options);
+Status StopCutscene(SequenceHandle sequence, CutsceneStopReason reason);
+Status SkipCutscene(SequenceHandle sequence);
+bool IsCutscenePlaying(SequenceHandle sequence);
+
+// Async coordination — yields the mission coroutine, never blocks a game/render thread
+AwaitResult AwaitPresentation(PresentationHandle handle, uint timeoutMs);
+Status SetMissionCameraMode(CameraMode mode, CameraTrackId track);
+Status EmitMissionEvent(EventId eventId, EventPayload payload);
+```
+
+### Function-to-native mapping
+
+| Mission function | Registered native ID |
+|---|---|
+| `PlayAnimation` | `xwe.presentation.animation.play` |
+| `StopAnimation` | `xwe.presentation.animation.stop` |
+| `IsAnimationPlaying` | proposed query native (add `xwe.presentation.animation.is_playing`) |
+| `PlayCutscene` | `xwe.cinematic.play` |
+| `StopCutscene` | `xwe.cinematic.stop` |
+| `SkipCutscene` | proposed `xwe.cinematic.skip` |
+| `IsCutscenePlaying` | proposed `xwe.cinematic.is_playing` |
+| `AwaitPresentation` | `xwe.presentation.await` |
+| `SetMissionCameraMode` | `xwe.presentation.camera.set_mode` |
+| `EmitMissionEvent` | `xwe.mission.event.emit` |
+
+All handles are opaque, generation-checked and scoped to the active mission/world. Options use typed structs/enums (not arbitrary strings); invalid/stale handles return status codes. `AwaitPresentation` is coroutine/yield based and must support timeout, cancellation and interruption. The query/skip native IDs are additions to the proposal and require registration plus capability declarations.
+
+**Implementation status remains design-only:** these function names are API proposals, not currently callable XWS functions or compiled engine exports.
