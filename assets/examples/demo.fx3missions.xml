@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FX3MissionPackage version="1" packageId="campaign.demo" name="Demo Campaign">
+  <!-- Contract illustration only: these native IDs are not registered by the current runtime. -->
+  <NativeApi abi="1">
+    <Require id="xwe.mission.objective.set_state" version="1"
+             capability="mission.objective.write"/>
+    <Require id="xwe.mission.event.emit" version="1"
+             capability="mission.event.emit"/>
+  </NativeApi>
   <Scripts>
     <Script id="script.intro.start" language="XWS" compiled="true" artifact="scripts/intro_start.xwb" entryPoint="OnMissionStart"/>
     <Script id="script.intro.complete" language="XWS" compiled="true" artifact="scripts/intro_complete.xwb" entryPoint="OnMissionComplete"/>
@@ -31,14 +38,11 @@
     <Mission id="mission.followup" name="Aftermath" order="1" type="story">
       <Description>Follow-on mission unlocked by completion.</Description>
       <Briefing>Investigate the site.</Briefing>
-      <ScriptRefs>
-        <ScriptRef scriptId="script.intro.start" event="OnMissionStart"/>
-      </ScriptRefs>
+      <ScriptRefs><ScriptRef scriptId="script.intro.start" event="OnMissionStart"/></ScriptRefs>
       <Dependencies><Dependency missionId="mission.intro"/></Dependencies>
       <Objectives>
         <Objective id="obj.investigate" type="interact" order="0" required="true">
-          <Title>Inspect the evidence</Title>
-          <Target id="evidence.site"/>
+          <Title>Inspect the evidence</Title><Target id="evidence.site"/>
         </Objective>
       </Objectives>
     </Mission>
