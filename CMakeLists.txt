@@ -879,6 +879,11 @@ foreach(target IN ITEMS xwe_moltenvk xwe_rhi_abi2 xwe_ral FX3DX12 xwehal xwe_dx 
     endif()
 endforeach()
 
+# Rendering ABI v3 and portable shader transpiler foundation.
+add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp src/rendering/dx12/XslFrontend.cpp src/rendering/XSLRayTracing.cpp)
+target_include_directories(xwe_render_abi3 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_compile_features(xwe_render_abi3 PUBLIC cxx_std_20)
+
 # Stable backend-neutral Rendering Abstraction Layer (RAL) facade.
 add_library(xwe_ral STATIC src/rendering/RAL.cpp)
 target_include_directories(xwe_ral PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
@@ -886,10 +891,6 @@ target_compile_features(xwe_ral PUBLIC cxx_std_20)
 target_compile_definitions(xwe_ral PRIVATE XWE_RAL_BUILD)
 target_link_libraries(xwe_ral PUBLIC xwe_render_abi3)
 
-# Rendering ABI v3 and portable shader transpiler foundation.
-add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp src/rendering/dx12/XslFrontend.cpp src/rendering/XSLRayTracing.cpp)
-target_include_directories(xwe_render_abi3 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
-target_compile_features(xwe_render_abi3 PUBLIC cxx_std_20)
 
 # Portable unit tests for the parser and device-independent DXR descriptor checks.
 include(CTest)
