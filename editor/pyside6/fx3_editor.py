@@ -113,10 +113,15 @@ class FX3Editor(QMainWindow):
         self.doc = SceneDocument()
         self.selected_id = None
         self._loading = False
+        self._undo_stack = []
+        self._redo_stack = []
+        self._history_limit = 100
         self.setWindowTitle("FX3 PySide6 Editor 0.4.3")
         self.resize(1440, 900)
         self._make_actions()
         self._make_ui()
+        self._make_toolbar()
+        self._undo_stack.append(self._snapshot())
         self.refresh()
         self.log("PySide6 editor ready — FX3Scene v1")
 
@@ -145,6 +150,9 @@ class FX3Editor(QMainWindow):
         action(file_menu, "E&xit", "Alt+F4", self.close)
 
         edit_menu = bar.addMenu("&Edit")
+        action(edit_menu, "Undo", "Ctrl+Z", self.undo)
+        action(edit_menu, "Redo", "Ctrl+Y", self.redo)
+        edit_menu.addSeparator()
         action(edit_menu, "Delete Selected", "Delete", self.delete_selected)
         action(edit_menu, "Apply Transform", "Ctrl+Enter", self.apply_transform)
         action(edit_menu, "Apply Material", "Ctrl+Shift+M", self.apply_material)
@@ -189,6 +197,62 @@ class FX3Editor(QMainWindow):
             "FX3 PySide6 Scene Editor\\nBranch: release/0.5.8_s\\n"
             "Scene authoring UI; viewport is a document preview, not a live DX12 renderer."
         )
+
+
+    def _make_toolbar(self):
+        toolbar = self.addToolBar("Main")
+        toolbar.setMovable(False)
+        for label, callback in [
+            ("New", self.new_scene), ("Open", self.open_scene), ("Save", self.save_scene),
+            ("Undo", self.undo), ("Redo", self.redo), ("Delete", self.delete_selected),
+            ("Add Mesh", lambda: self.add_object("Mesh", "mesh")),
+            ("Import OBJ", self.import_obj),
+        ]:
+            act = QAction(label, self)
+            act.triggered.connect(lambda _checked=False, fn=callback: fn())
+            toolbar.addAction(act)
+
+    def _snapshot(self):
+        return json.dumps([asdict(o) for o in self.doc.objects], sort_keys=True)
+
+    def _record_history(self):
+        state = self._snapshot()
+        if self._undo_stack and self._undo_stack[-1] == state:
+            return
+        self._undo_stack.append(state)
+        if len(self._undo_stack) > self._history_limit:
+            self._undo_stack.pop(0)
+        self._redo_stack.clear()
+
+    def _restore_snapshot(self, state):
+        self.doc.objects = [SceneObject(**item) for item in json.loads(state)]
+        self.doc.dirty = True
+        self.selected_id = None
+        self.refresh()
+        self.log("Restored scene state")
+
+    def undo(self):
+        if len(self._undo_stack) < 2:
+            self.statusBar().showMessage("Nothing to undo")
+            return
+        self._redo_stack.append(self._snapshot())
+        self._undo_stack.pop()
+        self._restore_snapshot(self._undo_stack[-1])
+
+    def redo(self):
+        if not self._redo_stack:
+            self.statusBar().showMessage("Nothing to redo")
+            return
+        state = self._redo_stack.pop()
+        self._undo_stack.append(state)
+        self._restore_snapshot(state)
+
+    def selected_objects(self):
+        ids = {item.data(0, Qt.ItemDataRole.UserRole) for item in self.tree.selectedItems()
+               if item.data(0, Qt.ItemDataRole.UserRole)}
+        if not ids and self.selected_id:
+            ids.add(self.selected_id)
+        return [obj for obj in self.doc.objects if obj.id in ids]
 
     def _make_ui(self):
         root = QWidget()
@@ -415,38 +479,46 @@ class FX3Editor(QMainWindow):
         self.update_title()
 
     def add_object(self, name, kind):
+        self._record_history()
         obj = self.doc.add(name, kind)
         self.selected_id = obj.id
         self.refresh(obj.id)
         self.log(f"Created {kind}: {name}")
 
     def delete_selected(self):
-        obj = self.selected()
-        if not obj:
+        objects = self.selected_objects()
+        if not objects:
             return
-        self.doc.remove(obj.id)
+        self._record_history()
+        names = [o.name for o in objects]
+        for obj in objects:
+            self.doc.remove(obj.id)
         self.selected_id = None
         self.refresh()
-        self.log(f"Deleted {obj.name}")
+        self.log(f"Deleted {len(names)} selected object(s)")
 
     def apply_transform(self):
-        obj = self.selected()
-        if not obj:
+        objects = self.selected_objects()
+        if not objects:
             return
-        obj.position = [s.value() for s in self.transform["Position"]]
-        obj.rotation = [s.value() for s in self.transform["Rotation"]]
-        obj.scale = [s.value() for s in self.transform["Scale"]]
+        self._record_history()
+        for obj in objects:
+            obj.position = [s.value() for s in self.transform["Position"]]
+            obj.rotation = [s.value() for s in self.transform["Rotation"]]
+            obj.scale = [s.value() for s in self.transform["Scale"]]
         self.mark_dirty()
-        self.log(f"Updated transform: {obj.name}")
+        self.log(f"Updated transforms for {len(objects)} object(s)")
 
     def apply_material(self):
-        obj = self.selected()
-        if not obj:
+        objects = self.selected_objects()
+        if not objects:
             return
-        obj.material.update({"base_color": self.color_value, "metallic": self.metal.value(),
-                             "roughness": self.rough.value()})
+        self._record_history()
+        for obj in objects:
+            obj.material.update({"base_color": self.color_value, "metallic": self.metal.value(),
+                                 "roughness": self.rough.value()})
         self.mark_dirty()
-        self.log(f"Applied material to {obj.name}")
+        self.log(f"Applied material to {len(objects)} object(s)")
 
     def choose_color(self):
         color = QColorDialog.getColor(QColor(self.color_value), self, "Base color")
@@ -461,6 +533,7 @@ class FX3Editor(QMainWindow):
             return
         path, _ = QFileDialog.getOpenFileName(self, "Assign texture", "", "Images (*.png *.jpg *.jpeg *.bmp *.tga);;All files (*)")
         if path:
+            self._record_history()
             obj.material["texture"] = path
             self.texture_label.setText(path)
             self.mark_dirty()
@@ -469,6 +542,7 @@ class FX3Editor(QMainWindow):
     def clear_texture(self):
         obj = self.selected()
         if obj:
+            self._record_history()
             obj.material["texture"] = ""
             self.texture_label.setText("No texture assigned")
             self.mark_dirty()
@@ -495,6 +569,7 @@ class FX3Editor(QMainWindow):
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "OBJ import failed", str(exc))
             return
+        self._record_history()
         obj = self.doc.add(pathlib.Path(path).stem, "mesh", path)
         self.selected_id = obj.id
         self.refresh(obj.id)
@@ -528,6 +603,7 @@ class FX3Editor(QMainWindow):
         if not self.maybe_save():
             return
         self.doc.new()
+        self._undo_stack = [self._snapshot()]; self._redo_stack.clear()
         self.selected_id = None
         self.refresh()
         self.log("Created new scene")
@@ -540,6 +616,7 @@ class FX3Editor(QMainWindow):
             return
         try:
             self.doc.load(path)
+            self._undo_stack = [self._snapshot()]; self._redo_stack.clear()
             self.selected_id = None
             self.refresh()
             self.log(f"Opened {path}")
