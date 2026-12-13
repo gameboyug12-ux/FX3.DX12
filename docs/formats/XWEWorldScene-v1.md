@@ -82,3 +82,35 @@ The native XML scene includes an extensible building catalog and an RT precomput
 Building records are typed maps so project-specific fields (footprints, floors, variants, collision, LODs, procedural parameters) can be added compatibly. The RT manifest can reference static BVH/BLAS acceleration caches, lightmaps, irradiance probes and denoiser guides. Format names are identifiers only: binary artifact readers and bake tools are not implemented by this serialization change. Runtime/editor consumers should validate scene and asset hashes, bake version and renderer compatibility, and rebuild stale artifacts.
 
 The asset browser recognizes `.xwrtcache`, `.xwlightmap`, and `.xwprobe` as bake artifacts.
+
+
+## Hybrid RT policy (dynamic + baked + raster lighting)
+
+Scenes can declare per-actor RT routing. The policy is intentionally declarative; the renderer decides supported features and gracefully falls back when hardware, shader permutation or bake data is unavailable.
+
+```xml
+<RayTracingPolicy>
+  <Policy type="map">
+    <Entry key="dynamic" type="map">
+      <Entry key="enabled" type="bool">true</Entry>
+      <Entry key="actors" type="list"><Item type="str">hero_vehicle</Item><Item type="str">glass_shopfront_12</Item></Entry>
+      <Entry key="features" type="list"><Item type="str">reflections</Item><Item type="str">contact_shadows</Item></Entry>
+      <Entry key="quality" type="str">high</Entry>
+    </Entry>
+    <Entry key="static" type="map">
+      <Entry key="enabled" type="bool">true</Entry>
+      <Entry key="actors" type="list"><Item type="str">city_block_*</Item></Entry>
+      <Entry key="features" type="list"><Item type="str">baked_indirect</Item><Item type="str">static_reflections</Item></Entry>
+      <Entry key="cache" type="str">Baked/Downtown.xwrtcache</Entry>
+    </Entry>
+    <Entry key="lighting" type="map">
+      <Entry key="mode" type="str">hybrid</Entry>
+      <Entry key="dynamic_lights" type="bool">true</Entry>
+      <Entry key="baked_gi" type="bool">true</Entry>
+      <Entry key="fallback" type="str">raster</Entry>
+    </Entry>
+  </Policy>
+</RayTracingPolicy>
+```
+
+Recommended routing: a small, explicitly selected set of hero objects, moving vehicles, selected glass/water and important dynamic shadow casters may use real-time DXR. Most static buildings/environment use baked indirect illumination, static reflection data and static acceleration structures. Ordinary objects use raster PBR with shadow maps/SSAO or probe-based lighting, without per-pixel RT. Actor lists may contain exact IDs or documented project glob patterns; glob expansion belongs to the scene resolver, not XML parsing. Avoid assigning an actor to mutually conflicting modes; dynamic RT takes precedence, then static bake, then raster fallback.
