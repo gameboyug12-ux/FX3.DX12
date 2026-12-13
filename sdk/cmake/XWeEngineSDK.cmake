@@ -14,6 +14,15 @@ set(XWE_ENGINE_SDK_TARGETS
 
 add_custom_target(xwe_engine_sdk)
 add_custom_target(xwe_engine_sdk_all)
+add_custom_target(xwe_sdk_build
+    COMMENT "Build all available static XWe Engine SDK archives"
+)
+add_custom_target(xwe_sdk_package
+    COMMAND "${CMAKE_COMMAND}" --install "${CMAKE_BINARY_DIR}" --config "$<CONFIG>"
+    DEPENDS xwe_engine_sdk
+    COMMENT "Install/package XWe Engine SDK headers and libraries"
+    VERBATIM
+)
 
 foreach(_xwe_sdk_target IN LISTS XWE_ENGINE_SDK_TARGETS)
     if(TARGET ${_xwe_sdk_target})
@@ -21,6 +30,7 @@ foreach(_xwe_sdk_target IN LISTS XWE_ENGINE_SDK_TARGETS)
         if(_xwe_type STREQUAL "STATIC_LIBRARY")
             add_dependencies(xwe_engine_sdk ${_xwe_sdk_target})
             add_dependencies(xwe_engine_sdk_all ${_xwe_sdk_target})
+            add_dependencies(xwe_sdk_build ${_xwe_sdk_target})
             list(APPEND _XWE_SDK_INSTALL_TARGETS ${_xwe_sdk_target})
         elseif(_xwe_type STREQUAL "SHARED_LIBRARY")
             message(STATUS "XWe SDK: ${_xwe_sdk_target} is shared; use -DXWE_BUILD_STATIC_ENGINE=ON for archive output")
@@ -53,3 +63,4 @@ if(XWE_SDK_INSTALL AND _XWE_SDK_INSTALL_TARGETS)
 endif()
 
 message(STATUS "XWe Engine SDK archive targets: ${_XWE_SDK_INSTALL_TARGETS}")
+message(STATUS "SDK targets: xwe_sdk_build (compile archives), xwe_sdk_package (install SDK)")
