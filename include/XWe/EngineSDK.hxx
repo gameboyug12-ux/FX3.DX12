@@ -1,3 +1,4 @@
 #pragma once
-// Umbrella companion header: include this from native game/plugin code.
+// Public standalone Engine SDK companion header. It intentionally includes
+// only stable SDK-facing datatypes and does not pull engine src headers.
 #include "XWe/SDKTypes.hxx"
