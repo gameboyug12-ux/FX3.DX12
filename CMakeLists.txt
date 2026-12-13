@@ -883,7 +883,7 @@ endforeach()
 add_library(xwe_render_abi3 STATIC src/rendering/RenderingABI3.cpp src/rendering/ShaderTranspiler.cpp src/rendering/dx12/XslFrontend.cpp src/rendering/XSLRayTracing.cpp)
 target_include_directories(xwe_render_abi3 PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
 target_compile_features(xwe_render_abi3 PUBLIC cxx_std_20)
-target_compile_definitions(xwe_render_abi3 PRIVATE XWE_RENDER_ABI3_BUILD)
+target_compile_definitions(xwe_render_abi3 PUBLIC XWE_RENDER_ABI3_STATIC PRIVATE XWE_RENDER_ABI3_BUILD)
 
 # Stable backend-neutral Rendering Abstraction Layer (RAL) facade.
 add_library(xwe_ral STATIC src/rendering/RAL.cpp)
