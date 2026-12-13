@@ -1,0 +1,38 @@
+# Optional Microsoft Gaming GDK 2610 integration.
+# This configures SDK discovery/link settings; it does not by itself port Win32
+# windowing, swapchain, input, packaging, or deployment code to Xbox.
+if(NOT WIN32)
+    message(FATAL_ERROR "Microsoft GDK integration is supported only from Windows host builds.")
+endif()
+
+set(XWE_GDK_ROOT "C:/Program Files (x86)/Microsoft GDK/261000"
+    CACHE PATH "Microsoft Gaming GDK 2610 installation root")
+set(XWE_GDK_INCLUDE_DIR "${XWE_GDK_ROOT}/windows/include"
+    CACHE PATH "Microsoft GDK 2610 Windows headers")
+set(XWE_GDK_LIBRARY_DIR "${XWE_GDK_ROOT}/windows/lib/x64"
+    CACHE PATH "Microsoft GDK 2610 x64 libraries")
+set(XWE_GDK_LIBRARIES "" CACHE STRING
+    "Optional semicolon-separated GDK libraries to link (leave empty for headers/config only)")
+
+if(NOT EXISTS "${XWE_GDK_INCLUDE_DIR}")
+    message(FATAL_ERROR "GDK headers not found at '${XWE_GDK_INCLUDE_DIR}'. Set XWE_GDK_ROOT to your GDK 2610 install.")
+endif()
+
+add_library(xwe_gdk INTERFACE)
+add_library(XWe::GDK ALIAS xwe_gdk)
+target_include_directories(xwe_gdk INTERFACE "${XWE_GDK_INCLUDE_DIR}")
+if(EXISTS "${XWE_GDK_LIBRARY_DIR}")
+    target_link_directories(xwe_gdk INTERFACE "${XWE_GDK_LIBRARY_DIR}")
+else()
+    message(WARNING "GDK library directory not found: ${XWE_GDK_LIBRARY_DIR}; header/configuration integration only.")
+endif()
+if(XWE_GDK_LIBRARIES)
+    target_link_libraries(xwe_gdk INTERFACE ${XWE_GDK_LIBRARIES})
+endif()
+target_compile_definitions(xwe_gdk INTERFACE
+    XWE_GDK_ENABLED=1
+    XWE_GDK_VERSION=2610
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX)
+
+message(STATUS "XWe: Microsoft GDK 2610 integration enabled (${XWE_GDK_ROOT})")
