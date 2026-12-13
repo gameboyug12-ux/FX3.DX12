@@ -3,6 +3,8 @@
  * XWe public C ABI export/import helpers.
  * Define XWE_ABI_STATIC for consumers of static archives.
  * Define XWE_ABI_BUILD in the module that implements the exported ABI.
+ * Public headers may expose declarations with XWE_C_ABI; use XWE_ABI_EXPORT
+ * on declarations inside an existing extern-C block.
  */
 #if defined(_WIN32)
 #  if defined(XWE_ABI_STATIC)
