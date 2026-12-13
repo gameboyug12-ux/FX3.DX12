@@ -40,3 +40,17 @@ target_include_directories(xwe_lua_mission PUBLIC
 target_compile_features(xwe_lua_mission PUBLIC cxx_std_20)
 target_link_libraries(xwe_lua_mission PUBLIC xwe_lua54)
 message(STATUS "XWe: upstream Lua 5.4.8 full C ABI enabled (static)")
+
+# C++ convenience SDK archive. On MSVC this produces xwe_lua_mission_sdk.lib;
+# on ELF platforms it produces libxwe_lua_mission_sdk.a.
+add_library(xwe_lua_mission_sdk STATIC src/scripting/LuaMissionSDK.cpp)
+target_include_directories(xwe_lua_mission_sdk PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include ${_XWE_LUA54_SRC})
+target_compile_features(xwe_lua_mission_sdk PUBLIC cxx_std_20)
+target_link_libraries(xwe_lua_mission_sdk PUBLIC xwe_lua_mission)
+set_target_properties(xwe_lua_mission_sdk PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib
+    ARCHIVE_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/lib/Debug
+    ARCHIVE_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/lib/Release
+    ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO ${CMAKE_BINARY_DIR}/lib/RelWithDebInfo
+    ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL ${CMAKE_BINARY_DIR}/lib/MinSizeRel)
