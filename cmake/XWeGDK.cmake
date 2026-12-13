@@ -50,3 +50,17 @@ if(NOT TARGET xwe_gdk_platform)
         target_link_libraries(xwe_gdk_platform PUBLIC ${XWE_GDK_LIBRARIES})
     endif()
 endif()
+
+# Native GDK D3D12 backend plugin. Shares the renderer ABI and D3D12 device
+# contract with desktop, but intentionally contains no HWND/swapchain code.
+if(NOT TARGET xwedx12_gdk)
+    add_library(xwedx12_gdk SHARED src/dx12/GDKDX12BackendPlugin.cpp)
+    set_target_properties(xwedx12_gdk PROPERTIES OUTPUT_NAME "xwedx12_gdk" PREFIX "")
+    target_include_directories(xwedx12_gdk PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_features(xwedx12_gdk PRIVATE cxx_std_20)
+    target_compile_definitions(xwedx12_gdk PRIVATE XWE_RENDER_BUILD XWE_GDK_ENABLED=1 XWE_GDK_VERSION=2610)
+    target_link_libraries(xwedx12_gdk PRIVATE xwe_gdk_platform XWe::GDK d3d12)
+    if(MSVC)
+        target_compile_options(xwedx12_gdk PRIVATE /W4 /permissive- /Zc:__cplusplus)
+    endif()
+endif()
