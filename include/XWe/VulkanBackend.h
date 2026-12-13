@@ -2,7 +2,9 @@
 
 #include "XWe/RenderBackend.h"
 
-#if defined(_WIN32)
+#if defined(XWE_VK_STATIC)
+#  define XWE_VK_API
+#elif defined(_WIN32)
 #  if defined(XWE_VK_BUILD)
 #    define XWE_VK_API __declspec(dllexport)
 #  else
