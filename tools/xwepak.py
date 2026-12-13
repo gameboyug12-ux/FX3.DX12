@@ -57,16 +57,16 @@ def enumerate_files(root: Path):
             yield rel, path
 
 
-def write_package(source: Path, output: Path):
+def write_package(source: Path, output: Path, compression_level: int = 9):
     entries = []
     files = list(enumerate_files(source))
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=compression_level, allowZip64=True) as z:
         for rel, path in files:
             entries.append({"path": rel, "size": path.stat().st_size, "sha256": digest_file(path)})
             z.write(path, rel)
         manifest = {
             "format": FORMAT, "version": VERSION, "hash": "SHA-256",
-            "compression": "ZIP_DEFLATED", "file_count": len(entries),
+            "compression": f"DEFLATE-{compression_level}", "file_count": len(entries),
             "files": entries,
         }
         z.writestr(MANIFEST, json.dumps(manifest, sort_keys=True, separators=(",", ":")))
@@ -194,7 +194,7 @@ def main(argv=None):
     p = sub.add_parser("pack")
     p.add_argument("source", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument("--split-size", type=int, default=0, help="maximum bytes per volume; 0 disables splitting")
+    p.add_argument("--split-size", type=int, default=0, help="maximum bytes per volume; 0 disables splitting")\n    p.add_argument("--compression-level", type=int, choices=range(1, 10), default=9, help="DEFLATE level 1 (fast) to 9 (smaller, slower); default 9")
     for cmd in ("verify", "list"):
         q = sub.add_parser(cmd); q.add_argument("package", type=Path)
     u = sub.add_parser("unpack"); u.add_argument("package", type=Path); u.add_argument("destination", type=Path)
@@ -204,7 +204,7 @@ def main(argv=None):
             if not args.source.is_dir():
                 raise ValueError("source must be a directory")
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            write_package(args.source, args.output)
+            write_package(args.source, args.output, args.compression_level)
             parts = split_file(args.output, args.split_size) if args.split_size else [args.output]
             print(f"Created {len(parts)} volume(s):")
             for part in parts: print(f"  {part} ({part.stat().st_size} bytes)")
