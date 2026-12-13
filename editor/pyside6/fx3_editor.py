@@ -121,36 +121,72 @@ class FX3Editor(QMainWindow):
         self.log("PySide6 editor ready — FX3Scene v1")
 
     def _make_actions(self):
+        """Build conventional, shortcut-enabled editor menus with safe callbacks."""
         bar = self.menuBar()
-        file_menu = bar.addMenu("&File")
-        for label, shortcut, callback in [
-            ("New Scene", "Ctrl+N", self.new_scene), ("Open…", "Ctrl+O", self.open_scene),
-            ("Save", "Ctrl+S", self.save_scene), ("Save As…", "", lambda: self.save_scene(True))
-        ]:
-            action = QAction(label, self)
+
+        def action(menu, label, shortcut=None, callback=None, checkable=False):
+            act = QAction(label, self)
             if shortcut:
-                action.setShortcut(shortcut)
-            action.triggered.connect(lambda _checked=False, fn=callback: fn())
-            file_menu.addAction(action)
+                act.setShortcut(shortcut)
+                act.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
+            act.setCheckable(checkable)
+            if callback:
+                act.triggered.connect(lambda _checked=False, fn=callback: fn())
+            menu.addAction(act)
+            return act
+
+        file_menu = bar.addMenu("&File")
+        action(file_menu, "&New Scene", "Ctrl+N", self.new_scene)
+        action(file_menu, "&Open…", "Ctrl+O", self.open_scene)
         file_menu.addSeparator()
-        quit_action = QAction("Exit", self)
-        quit_action.triggered.connect(lambda _checked=False: self.close())
-        file_menu.addAction(quit_action)
-        engine_menu = bar.addMenu("&Engine")
-        run_engine = QAction("Run Engine DLL Test", self)
-        run_engine.triggered.connect(lambda _checked=False: self.run_engine_test())
-        engine_menu.addAction(run_engine)
+        action(file_menu, "&Save", "Ctrl+S", self.save_scene)
+        action(file_menu, "Save &As…", "Ctrl+Shift+S", lambda: self.save_scene(True))
+        file_menu.addSeparator()
+        action(file_menu, "E&xit", "Alt+F4", self.close)
+
+        edit_menu = bar.addMenu("&Edit")
+        action(edit_menu, "Delete Selected", "Delete", self.delete_selected)
+        action(edit_menu, "Apply Transform", "Ctrl+Enter", self.apply_transform)
+        action(edit_menu, "Apply Material", "Ctrl+Shift+M", self.apply_material)
+        edit_menu.addSeparator()
+        action(edit_menu, "Select All Objects", "Ctrl+A", self.select_all_objects)
+
         scene_menu = bar.addMenu("&Scene")
-        for label, callback in [
-            ("Add Empty", lambda: self.add_object("Empty", "empty")),
-            ("Add Mesh", lambda: self.add_object("Mesh", "mesh")),
-            ("Add Camera", lambda: self.add_object("Camera", "camera")),
-            ("Add Directional Light", lambda: self.add_object("Directional Light", "directional_light")),
-            ("Import OBJ…", self.import_obj), ("Delete Selected", self.delete_selected)
-        ]:
-            action = QAction(label, self)
-            action.triggered.connect(lambda _checked=False, fn=callback: fn())
-            scene_menu.addAction(action)
+        action(scene_menu, "Add Empty", None, lambda: self.add_object("Empty", "empty"))
+        action(scene_menu, "Add Mesh", None, lambda: self.add_object("Mesh", "mesh"))
+        action(scene_menu, "Add Camera", None, lambda: self.add_object("Camera", "camera"))
+        action(scene_menu, "Add Directional Light", None,
+               lambda: self.add_object("Directional Light", "directional_light"))
+        scene_menu.addSeparator()
+        action(scene_menu, "Import OBJ…", None, self.import_obj)
+
+        asset_menu = bar.addMenu("&Assets")
+        action(asset_menu, "Import Wavefront OBJ…", None, self.import_obj)
+        action(asset_menu, "Assign Texture to Selected…", None, self.assign_texture)
+        action(asset_menu, "Clear Selected Texture", None, self.clear_texture)
+        action(asset_menu, "Browse Selected Mesh…", None, self.browse_mesh)
+
+        tools_menu = bar.addMenu("&Tools")
+        action(tools_menu, "Run Engine DLL Test…", None, self.run_engine_test)
+
+        help_menu = bar.addMenu("&Help")
+        action(help_menu, "About FX3 Editor", None, self.show_about)
+
+    def select_all_objects(self):
+        self.tree.setCurrentItem(self.tree.topLevelItem(0))
+        root = self.tree.topLevelItem(0)
+        if root:
+            root.setExpanded(True)
+            for i in range(root.childCount()):
+                root.child(i).setSelected(True)
+        self.statusBar().showMessage(f"{len(self.doc.objects)} scene objects")
+
+    def show_about(self):
+        QMessageBox.about(
+            self, "About FX3 PySide6 Editor",
+            "FX3 PySide6 Scene Editor\\nBranch: release/0.5.8_s\\n"
+            "Scene authoring UI; viewport is a document preview, not a live DX12 renderer."
+        )
 
     def _make_ui(self):
         root = QWidget()
