@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FX3MissionPackage version="1" packageId="campaign.demo" name="Demo Campaign">
+  <Missions>
+    <Mission id="mission.intro" name="First Contact" order="0" type="story">
+      <Description>Introduce the player to the mission loop.</Description>
+      <Briefing>Reach the checkpoint and secure the area.</Briefing>
+      <Dependencies/>
+      <Objectives>
+        <Objective id="obj.reach" type="reach" order="0" required="true">
+          <Title>Reach the checkpoint</Title>
+          <Description>Move to the marked location.</Description>
+          <Target id="checkpoint.alpha"/>
+          <Parameters><Parameter name="radius" value="5.0"/></Parameters>
+        </Objective>
+        <Objective id="obj.secure" type="eliminate" order="1" required="true">
+          <Title>Secure the area</Title>
+          <Target id="hostile.group.alpha"/>
+        </Objective>
+      </Objectives>
+      <Rewards><Reward type="credits" amount="250"/></Rewards>
+      <Metadata><Tag>tutorial</Tag></Metadata>
+    </Mission>
+    <Mission id="mission.followup" name="Aftermath" order="1" type="story">
+      <Description>Follow-on mission unlocked by completion.</Description>
+      <Briefing>Investigate the site.</Briefing>
+      <Dependencies><Dependency missionId="mission.intro"/></Dependencies>
+      <Objectives>
+        <Objective id="obj.investigate" type="interact" order="0" required="true">
+          <Title>Inspect the evidence</Title>
+          <Target id="evidence.site"/>
+        </Objective>
+      </Objectives>
+    </Mission>
+  </Missions>
+</FX3MissionPackage>
