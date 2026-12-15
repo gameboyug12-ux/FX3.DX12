@@ -120,7 +120,7 @@ class SceneDocument:
         self.objects: list[SceneObject] = []
         self.path: pathlib.Path | None = None
         self.dirty = False
-        self.metadata = {"name": "Untitled", "engine_version": "0.5.7_s"}
+        self.metadata = {"name": "Untitled", "engine_version": "0.5.8_s"}
         self.building_catalog = []
         self.rt_precompute = {}
         self.rt_policy = {}
@@ -193,7 +193,12 @@ class SceneDocument:
     def to_dict(self):
         self.validate()
         return {"format": SCENE_FORMAT, "version": SCENE_VERSION,
-                "metadata": self.metadata, "world": {"objects": [o.to_dict() for o in self.objects]},\n                "building_catalog": self.building_catalog, "rt_precompute": self.rt_precompute, "rt_policy": self.rt_policy, "platform_profiles": self.platform_profiles}
+                "metadata": self.metadata,
+                "world": {"objects": [o.to_dict() for o in self.objects]},
+                "building_catalog": self.building_catalog,
+                "rt_precompute": self.rt_precompute,
+                "rt_policy": self.rt_policy,
+                "platform_profiles": self.platform_profiles}
 
     def save(self, filename: str | pathlib.Path | None = None):
         target = pathlib.Path(filename) if filename else self.path
