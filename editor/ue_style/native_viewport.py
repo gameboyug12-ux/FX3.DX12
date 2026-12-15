@@ -193,7 +193,7 @@ class EditorViewport(QOpenGLWidget):
                     f"{actual.majorVersion()}.{actual.minorVersion()} "
                     f"(profile={actual.profile()})"
                 )
-            self._ctx = moderngl.create_context(require=330)
+            self._ctx = moderngl.create_context(standalone=False, require=330)
             self._ctx.enable(moderngl.DEPTH_TEST)
             self._program = self._ctx.program(vertex_shader=_VERTEX_SHADER, fragment_shader=_FRAGMENT_SHADER)
             self._cube_buffer = self._ctx.buffer(_cube_vertices())
