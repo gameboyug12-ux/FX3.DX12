@@ -1,4 +1,4 @@
-# FX3 Editor 0.5.7_s — UE-style PySide6 editor suite
+# FX3 Editor 0.5.8_s — UE-style PySide6 editor suite
 
 A dockable PySide6 editor workspace styled around the familiar Unreal Editor workflow. This is an independent XWE editor, not Unreal Engine and not feature-equivalent to UE 5.5.
 
@@ -43,9 +43,9 @@ The main window theme now uses a refined dark slate palette, dock-title treatmen
 **Parity note:** matching UE5.5 visually/workflow-wise is an iterative target, not a claim of feature parity. XWE still lacks full Unreal-grade asset import pipelines, Blueprint graph authoring, production gizmos/manipulators, viewport camera/picking integration, complete Play-in-Editor, profiling, and broad plugin ecosystem.
 
 
-## Release branch 0.5.7_s
+## Release branch 0.5.8_s
 
-The Python editor package version and main-window branding are synchronized to `0.5.7_s`. Launch with `python -m editor.ue_style.main` (or the repository's `run_editor.bat`). The app is a PySide6 desktop suite; install dependencies from `editor/pyside6/requirements.txt` first.
+The Python editor package version and main-window branding are synchronized to `0.5.8_s`. Launch with `python -m editor.ue_style.main` (or the repository's `run_editor.bat`). The app is a PySide6 desktop suite; install dependencies from `editor/pyside6/requirements.txt` first.
 
 
 ## Texture Editor and Object Editor
@@ -60,3 +60,16 @@ Scope: texture editor is a basic raster paint/edit utility (not a layered Photos
 ## PyOpenGL OBJ viewport
 
 Install dependencies with `python -m pip install -r editor/ue_style/requirements.txt`. In the OBJ Object Editor choose **OpenGL View** to launch the interactive PyOpenGL preview (left-drag orbit, right-drag pan, mouse wheel zoom, W toggles wireframe). It is a compatibility-profile preview widget and is separate from the native DX12 runtime renderer.
+
+
+## 0.5.8_s startup repair and local validation
+
+The Windows launcher is `editor\\ue_style\\run_editor.bat`. It resolves the repository root independently of the current working directory, prefers the Python launcher, checks the Python GUI/viewport dependencies, and installs the declared package requirements when they are missing.
+
+Run a source and scene-format smoke validation from the repository root:
+
+```powershell
+py -3 editor/ue_style/validate_editor.py
+```
+
+This checks Python syntax for every module in this package and exercises XML `.xweworldscene` and legacy JSON `.fx3scene` save/load round trips. It does not replace a Windows GUI launch test or a native D3D12 integration test.
