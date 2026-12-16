@@ -5,8 +5,6 @@
 #include <string>
 #if defined(XWE_ENABLE_LUA54)
 #include "XWe/Scripting/LuaMissionABI.h"
-#include <lua.h>
-#include <lauxlib.h>
 #endif
 namespace XWe::Scripting { namespace {
 std::string trim(std::string s){auto a=s.find_first_not_of(" \t\r");if(a==s.npos)return {};return s.substr(a,s.find_last_not_of(" \t\r")-a+1);}
