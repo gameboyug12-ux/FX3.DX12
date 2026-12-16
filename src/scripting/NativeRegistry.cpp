@@ -2,6 +2,7 @@
 #include "XWe/Scripting/Compiler.hpp"
 #include "XWe/Scripting/VirtualMachine.hpp"
 
+#include <algorithm>
 #include <mutex>
 #include <stdexcept>
 
@@ -24,6 +25,16 @@ namespace XWe::Scripting
     {
         std::shared_lock lock(mutex);
         return natives.contains(std::string(name));
+    }
+
+    std::vector<std::string> NativeRegistry::Names() const
+    {
+        std::shared_lock lock(mutex);
+        std::vector<std::string> names;
+        names.reserve(natives.size());
+        for (const auto& entry : natives) names.push_back(entry.first);
+        std::sort(names.begin(), names.end());
+        return names;
     }
 
     ScriptValue NativeRegistry::Invoke(std::string_view name, std::span<const ScriptValue> arguments) const
