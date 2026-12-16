@@ -39,10 +39,14 @@ std::vector<std::uint8_t> LuaMissionCompiler::CompileToLuaBytecode(std::string_v
     }
     std::vector<std::uint8_t> output;
     const auto writer=[](lua_State*,const void* data,std::size_t size,void* user)->int {
-        auto* bytes=static_cast<std::vector<std::uint8_t>*>(user);
-        const auto* first=static_cast<const std::uint8_t*>(data);
-        bytes->insert(bytes->end(),first,first+size);
-        return 0;
+        try {
+            auto* bytes=static_cast<std::vector<std::uint8_t>*>(user);
+            const auto* first=static_cast<const std::uint8_t*>(data);
+            bytes->insert(bytes->end(),first,first+size);
+            return 0;
+        } catch(...) {
+            return 1;
+        }
     };
     if(lua_dump(L,writer,&output,0)!=0){error="Lua bytecode serialization failed";output.clear();}
     xwe_lua_mission_destroy(L);
