@@ -58,3 +58,4 @@ std::vector<std::uint8_t> LuaMissionCompiler::CompileToLuaBytecode(std::string_v
     return {};
 #endif
 }
+}
