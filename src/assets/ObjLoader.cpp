@@ -50,8 +50,8 @@ Mesh Mesh::FromOBJ(std::string_view text,const ObjLoadOptions& options){
 Mesh Mesh::LoadOBJ(const std::string&path){return LoadOBJ(path,ObjLoadOptions{});}
 Mesh Mesh::LoadOBJ(const std::string&path,const ObjLoadOptions&options){
  std::ifstream f(path,std::ios::binary|std::ios::ate);if(!f)throw std::runtime_error("Unable to open OBJ: "+path);
- const auto end=f.tellg();if(end<0||static_cast<std::uintmax_t>(end)>options.maxInputBytes)throw std::runtime_error("OBJ file exceeds configured byte limit: "+path);
- std::string text(static_cast<std::size_t>(end),'\\0');f.seekg(0);if(!text.empty()&&!f.read(text.data(),static_cast<std::streamsize>(text.size())))throw std::runtime_error("Unable to read OBJ: "+path);
+ const auto end=f.tellg();const auto size=static_cast<std::streamoff>(end);if(size<0||static_cast<std::uintmax_t>(size)>options.maxInputBytes)throw std::runtime_error("OBJ file exceeds configured byte limit: "+path);
+ std::string text(static_cast<std::size_t>(size),'\\0');f.seekg(0);if(!text.empty()&&!f.read(text.data(),static_cast<std::streamsize>(text.size())))throw std::runtime_error("Unable to read OBJ: "+path);
  return FromOBJ(text,options);
 }
 }
