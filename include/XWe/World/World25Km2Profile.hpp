@@ -33,7 +33,8 @@ struct World25Km2Profile final {
     }
 
     [[nodiscard]] static constexpr std::uint32_t ChunksPerAxis() noexcept {
-        return static_cast<std::uint32_t>(WidthMeters / ChunkSizeMeters);
+        return static_cast<std::uint32_t>(
+            (WidthMeters + ChunkSizeMeters - 1.0) / ChunkSizeMeters);
     }
 
     [[nodiscard]] static constexpr std::uint32_t TotalChunks() noexcept {
@@ -41,7 +42,7 @@ struct World25Km2Profile final {
     }
 };
 
-static_assert(World25Km2Profile::ChunksPerAxis() == 39);
-static_assert(World25Km2Profile::TotalChunks() == 1'521);
+static_assert(World25Km2Profile::ChunksPerAxis() == 40);
+static_assert(World25Km2Profile::TotalChunks() == 1'600);
 
 } // namespace XWe::World
