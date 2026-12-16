@@ -1,5 +1,7 @@
 #include "XWe/Scripting/LuaMissionRuntime.hpp"
 #include "XWe/Scripting/MissionNativeBindings.hpp"
+#include "XWe/Scripting/MissionScriptDispatcher.hpp"
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -9,8 +11,23 @@ int main() {
     MissionNativeBindings missionBindings;
     if(!missionBindings.RegisterAll(registry)) return 1;
 
-    LuaMissionRuntime runtime(registry);
-    if(!runtime.IsReady()) return 2;
+    MissionScriptDispatcher* dispatcherPtr=nullptr;
+    if(!registry.Register("Game.EnqueueObjective", [&dispatcherPtr](std::span<const ScriptValue> args)->ScriptValue {
+        if(!args.empty()||!dispatcherPtr) return false;
+        return dispatcherPtr->Enqueue("OnObjectiveComplete");
+    })) return 2;
+
+    const std::array<std::string_view,6> allowed{
+        "Mission.SetCounter","Mission.GetCounter","Mission.SetFlag",
+        "Mission.GetFlag","Mission.CompleteObjective","Mission.ObjectiveComplete"
+    };
+    const std::array<std::string_view,7> allAllowed{
+        "Mission.SetCounter","Mission.GetCounter","Mission.SetFlag",
+        "Mission.GetFlag","Mission.CompleteObjective","Mission.ObjectiveComplete",
+        "Game.EnqueueObjective"
+    };
+    LuaMissionRuntime runtime(registry,allAllowed);
+    if(!runtime.IsReady()) return 3;
     runtime.SetMissionId("mission.lua.smoke");
 
     const std::string source=R"lua(
@@ -31,6 +48,7 @@ function OnMissionStart()
         n = n + 1
     end
     Mission.SetFlag("loop_ok", n == 3)
+    Game.EnqueueObjective()
 end
 
 function OnObjectiveComplete()
@@ -43,25 +61,30 @@ function CheckSandbox()
 end
 )lua";
     auto loaded=runtime.Execute(source);
-    if(!loaded.success) return 3;
-    auto started=runtime.Call("OnMissionStart");
-    if(!started.success) return 4;
-    auto count=registry.Invoke("Mission.GetCounter",std::array<ScriptValue,1>{std::string("enemies")});
-    if(!std::holds_alternative<std::int64_t>(count)||std::get<std::int64_t>(count)!=10) return 5;
-    auto flag=registry.Invoke("Mission.GetFlag",std::array<ScriptValue,1>{std::string("loop_ok")});
-    if(!std::holds_alternative<bool>(flag)||!std::get<bool>(flag)) return 6;
+    if(!loaded.success) return 4;
 
-    auto objective=runtime.Call("OnObjectiveComplete");
-    if(!objective.success||!std::holds_alternative<std::int64_t>(objective.returnValue)||std::get<std::int64_t>(objective.returnValue)!=42) return 7;
+    MissionScriptDispatcher dispatcher(runtime,8);
+    dispatcherPtr=&dispatcher;
+    if(!dispatcher.Bind("OnMissionStart","OnMissionStart")) return 5;
+    if(!dispatcher.Bind("OnObjectiveComplete","OnObjectiveComplete")) return 6;
+    if(dispatcher.Bind("bad.event","OnMissionStart")) return 7;
+    if(!dispatcher.Enqueue("OnMissionStart")||dispatcher.Pending()!=1) return 8;
+    auto events=dispatcher.Drain(2);
+    if(events.size()!=2||dispatcher.Pending()!=0) return 9;
+    if(!events[0].result.success||!events[1].result.success) return 10;
+
+    auto count=registry.Invoke("Mission.GetCounter",std::array<ScriptValue,1>{std::string("enemies")});
+    if(!std::holds_alternative<std::int64_t>(count)||std::get<std::int64_t>(count)!=10) return 11;
+    auto flag=registry.Invoke("Mission.GetFlag",std::array<ScriptValue,1>{std::string("loop_ok")});
+    if(!std::holds_alternative<bool>(flag)||!std::get<bool>(flag)) return 12;
     auto complete=registry.Invoke("Mission.ObjectiveComplete",std::array<ScriptValue,1>{std::string("reach_checkpoint")});
-    if(!std::holds_alternative<bool>(complete)||!std::get<bool>(complete)) return 8;
+    if(!std::holds_alternative<bool>(complete)||!std::get<bool>(complete)) return 13;
 
     auto sandbox=runtime.Call("CheckSandbox");
-    if(!sandbox.success||!std::holds_alternative<bool>(sandbox.returnValue)||!std::get<bool>(sandbox.returnValue)) return 9;
-
+    if(!sandbox.success||!std::holds_alternative<bool>(sandbox.returnValue)||!std::get<bool>(sandbox.returnValue)) return 14;
     auto missing=runtime.Call("MissingMissionCallback");
-    if(missing.success) return 10;
+    if(missing.success) return 15;
     auto syntax=runtime.Execute("function broken(\n");
-    if(syntax.success||syntax.message.empty()) return 11;
+    if(syntax.success||syntax.message.empty()) return 16;
     return 0;
 }
