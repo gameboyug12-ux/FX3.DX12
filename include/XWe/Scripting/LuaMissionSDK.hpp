@@ -2,9 +2,6 @@
 #include <memory>
 #include <string>
 #include <string_view>
-#include <lua.h>
-#include <lauxlib.h>
-#include <lualib.h>
 #include "XWe/Scripting/LuaMissionABI.h"
 
 namespace XWe::Scripting {
