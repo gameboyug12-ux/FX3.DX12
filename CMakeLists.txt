@@ -40,6 +40,7 @@ project(FX3DX12 VERSION 0.5.8 DESCRIPTION "FX3.DX12 engine release 0.5.8_s" LANG
 
 # Optional upstream Lua 5.4 full C ABI, vendored-at-configure and statically linked.
 option(XWE_ENABLE_LUA54 "Build upstream Lua 5.4 sandbox runtime for mission scripts" ON)
+option(XWE_BUILD_SCRIPT_TESTS "Build scripting compiler and Lua mission runtime tests" OFF)
 if(XWE_ENABLE_LUA54)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeLua54.cmake)
 endif()
@@ -378,7 +379,6 @@ if(XWE_BUILD_ENGINE)
         target_compile_options(xwe_script PRIVATE /W4 /permissive- /Zc:__cplusplus)
     endif()
 
-    option(XWE_BUILD_SCRIPT_TESTS "Build XWS compiler/bytecode/VM SDK smoke test" OFF)
     if(XWE_BUILD_SCRIPT_TESTS)
         enable_testing()
         add_executable(xwe_script_smoke tests/scripting/XwsSdkSmoke.cpp)
@@ -388,12 +388,6 @@ if(XWE_BUILD_ENGINE)
         target_link_libraries(xwe_script_smoke PRIVATE xwe_script)
         add_test(NAME xwe_script_sdk_smoke COMMAND xwe_script_smoke)
 
-        if(XWE_ENABLE_LUA54)
-            add_executable(xwe_lua_mission_smoke tests/scripting/LuaMissionRuntimeTests.cpp)
-            target_compile_features(xwe_lua_mission_smoke PRIVATE cxx_std_20)
-            target_link_libraries(xwe_lua_mission_smoke PRIVATE xwe_script)
-            add_test(NAME xwe_lua_mission_runtime COMMAND xwe_lua_mission_smoke)
-        endif()
     endif()
 
     option(XWE_BUILD_WORLD_TESTS "Build world partition smoke test" OFF)
@@ -897,6 +891,30 @@ if(XWE_ENABLE_GDK_2610)
             target_link_libraries(${_gdk_target} PRIVATE XWe::GDK)
         endif()
     endforeach()
+endif()
+
+# Isolated Lua mission runtime test target. It deliberately avoids the full game
+# engine graph so scripting can be compiled/tested even when unrelated render/audio
+# modules are disabled or still under development.
+if(XWE_BUILD_SCRIPT_TESTS AND XWE_ENABLE_LUA54)
+    enable_testing()
+    add_executable(xwe_lua_mission_unit
+        tests/scripting/LuaMissionRuntimeTests.cpp
+        src/scripting/NativeRegistry.cpp
+        src/scripting/Compiler.cpp
+        src/scripting/BinaryModule.cpp
+        src/scripting/VirtualMachine.cpp
+        src/scripting/MissionNativeBindings.cpp
+        src/scripting/MissionScriptDispatcher.cpp
+        src/scripting/LuaMissionCompiler.cpp
+        src/scripting/LuaMissionRuntime.cpp)
+    target_include_directories(xwe_lua_mission_unit PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_compile_definitions(xwe_lua_mission_unit PRIVATE
+        XWE_SCRIPT_STATIC XWE_ENABLE_LUA54=1)
+    target_compile_features(xwe_lua_mission_unit PRIVATE cxx_std_20)
+    target_link_libraries(xwe_lua_mission_unit PRIVATE xwe_lua_mission_sdk)
+    add_test(NAME xwe_lua_mission_runtime_unit COMMAND xwe_lua_mission_unit)
 endif()
 
 # Aggregate native build entry point. Optional SDK-dependent targets are included
