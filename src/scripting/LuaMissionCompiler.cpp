@@ -23,6 +23,7 @@ std::vector<std::uint8_t> LuaMissionCompiler::CompileToXwb(std::string_view src,
  auto op=line.find('('),cl=line.rfind(')');if(op==line.npos||cl==line.npos||cl<op||!trim(line.substr(cl+1)).empty()){error="Line "+std::to_string(n)+": expected native call or assignment.";return {};}x<<"native "<<trim(line.substr(0,op))<<line.substr(op)<<"\n";
  }
  auto c=XwsCompiler{}.Compile(x.str());if(!c.success){error="Translated XWS line "+std::to_string(c.line)+": "+c.message;return {};}try{return XwbModule::Serialize(c.module);}catch(const std::exception&e){error=e.what();return {};}
+}
 
 std::vector<std::uint8_t> LuaMissionCompiler::CompileToLuaBytecode(std::string_view source,std::string& error)const {
     error.clear();
@@ -56,6 +57,4 @@ std::vector<std::uint8_t> LuaMissionCompiler::CompileToLuaBytecode(std::string_v
     error="Lua 5.4 support is disabled; configure with XWE_ENABLE_LUA54=ON";
     return {};
 #endif
-}
-}
 }
