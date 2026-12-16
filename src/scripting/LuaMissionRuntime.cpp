@@ -118,14 +118,16 @@ ScriptResult luaError(lua_State* L) {
 }
 
 struct LuaMissionRuntime::Impl {
-    explicit Impl(NativeRegistry& r):registry(r) {
+    explicit Impl(NativeRegistry& r,std::span<const std::string_view> allowed):registry(r) {
         if(!sdk.state()) return;
-        for(const auto& name:registry.Names()) installNative(sdk.state(),registry,name);
+        for(const auto& name:allowed) {
+            if(registry.Contains(name)) installNative(sdk.state(),registry,std::string(name));
+        }
     }
     NativeRegistry& registry;
     LuaMissionSDK sdk;
 };
-LuaMissionRuntime::LuaMissionRuntime(NativeRegistry& registry):impl_(std::make_unique<Impl>(registry)){}
+LuaMissionRuntime::LuaMissionRuntime(NativeRegistry& registry,std::span<const std::string_view> allowed):impl_(std::make_unique<Impl>(registry,allowed)){}
 LuaMissionRuntime::~LuaMissionRuntime()=default;
 LuaMissionRuntime::LuaMissionRuntime(LuaMissionRuntime&&) noexcept=default;
 LuaMissionRuntime& LuaMissionRuntime::operator=(LuaMissionRuntime&&) noexcept=default;
