@@ -27,6 +27,7 @@ namespace XWe::Scripting
         bool Register(std::string name, NativeFunction function);
         bool Unregister(std::string_view name);
         bool Contains(std::string_view name) const;
+        std::vector<std::string> Names() const;
         ScriptValue Invoke(std::string_view name, std::span<const ScriptValue> arguments) const;
 
     private:
