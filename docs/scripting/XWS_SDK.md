@@ -60,7 +60,7 @@ Constants are tagged variant values (null, bool, int64, double, UTF-8 string). I
 
 ## Build and smoke test
 
-The engine build produces `xwe_script.dll` with the SDK exports. Configure with:
+The engine build produces `xwe_script.lib` by default (`xwe_script.dll` when `XWE_BUILD_STATIC_ENGINE=OFF`). Lua mission support is enabled by default and adds `xwe_lua54`, `xwe_lua_mission` and `xwe_lua_mission_sdk` static archives. The SDK package installs the scripting headers and Lua 5.4 C headers. Configure with:
 
 ```powershell
 -DXWE_BUILD_SCRIPT_TESTS=ON
