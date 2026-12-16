@@ -1,6 +1,4 @@
-#include <lua.h>
-#include <lauxlib.h>
-#include <lualib.h>
+#include "XWe/Scripting/LuaMissionABI.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
