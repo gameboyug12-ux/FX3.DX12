@@ -1,10 +1,10 @@
 #pragma once
-#include <lua.h>
-#include <lauxlib.h>
-#include <lualib.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
 /* Creates a Lua 5.4 state with base/table/string/math/utf8 only.
    IO, OS, package, debug and dynamic source/file loaders are not exposed. */
 lua_State* xwe_lua_mission_create(void);
