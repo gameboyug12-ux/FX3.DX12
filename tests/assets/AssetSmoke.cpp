@@ -1,6 +1,7 @@
 #include "XWe/Assets/Mesh.hpp"
 #include "XWe/Assets/XWTX.hpp"
 #include <filesystem>
+#include <exception>
 #include <fstream>
 #include <string>
 
