@@ -86,5 +86,13 @@ end
     if(missing.success) return 15;
     auto syntax=runtime.Execute("function broken(\n");
     if(syntax.success||syntax.message.empty()) return 16;
+    auto budget=runtime.Execute("while true do end");
+    if(budget.success||budget.message.find("instruction budget")==std::string::npos) return 17;
+    LuaMissionRuntime deniedRuntime(registry);
+    if(!deniedRuntime.IsReady()) return 18;
+    auto deniedLoad=deniedRuntime.Execute("function TryNative() Mission.SetFlag('denied', true) end");
+    if(!deniedLoad.success) return 19;
+    auto deniedCall=deniedRuntime.Call("TryNative");
+    if(deniedCall.success) return 20;
     return 0;
 }
