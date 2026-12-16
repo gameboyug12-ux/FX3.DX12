@@ -39,7 +39,7 @@ endif()
 project(FX3DX12 VERSION 0.5.8 DESCRIPTION "FX3.DX12 engine release 0.5.8_s" LANGUAGES CXX)
 
 # Optional upstream Lua 5.4 full C ABI, vendored-at-configure and statically linked.
-option(XWE_ENABLE_LUA54 "Build upstream Lua 5.4 ABI for native mission scripts" OFF)
+option(XWE_ENABLE_LUA54 "Build upstream Lua 5.4 sandbox runtime for mission scripts" ON)
 if(XWE_ENABLE_LUA54)
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/XWeLua54.cmake)
 endif()
@@ -347,13 +347,19 @@ if(XWE_BUILD_ENGINE)
         src/scripting/EngineScriptSDK.cpp
         src/scripting/WeaponNatives.cpp
         src/scripting/MissionNativeBindings.cpp
-        src/scripting/LuaMissionRuntime.cpp
         src/scripting/LuaMissionCompiler.cpp)
     target_include_directories(xwe_script PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
     target_compile_definitions(xwe_script PRIVATE
         ${FX3_COMMON_DEFINITIONS} XWE_SCRIPT_BUILD)
     target_compile_features(xwe_script PUBLIC cxx_std_20)
+    if(XWE_ENABLE_LUA54)
+        target_sources(xwe_script PRIVATE src/scripting/LuaMissionRuntime.cpp)
+        target_compile_definitions(xwe_script PRIVATE XWE_ENABLE_LUA54=1)
+        target_link_libraries(xwe_script PRIVATE xwe_lua_mission_sdk)
+    else()
+        target_sources(xwe_script PRIVATE src/scripting/LuaMissionRuntimeStub.cpp)
+    endif()
 
     option(XWE_BUILD_SCRIPT_C_ABI "Build stable C DLL ABI for mission bytecode" ON)
     if(XWE_BUILD_SCRIPT_C_ABI)
