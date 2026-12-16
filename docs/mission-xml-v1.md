@@ -1,7 +1,7 @@
 # FX3 Multi-Mission XML Package v1
 
 Extension: `.fx3missions.xml` (UTF-8). One package contains one or more ordered missions.
-This is a portable authoring/interchange format. It can declare compiled XWS .xwb artifacts and requested native-call capabilities; the current engine/editor does not load or execute bytecode or dispatch native calls.
+This is a portable authoring/interchange format. It can declare compiled XWS `.xwb` or Lua 5.4 `.luac` artifacts and requested native-call capabilities. XWe 0.6.0 implements the XWS VM and a separate sandboxed Lua 5.4 mission runtime plus a queued event dispatcher; the XML package loader does not yet automatically resolve artifacts or bind ScriptRefs.
 
 ## Structure
 
@@ -9,7 +9,7 @@ This is a portable authoring/interchange format. It can declare compiled XWS .xw
 <?xml version="1.0" encoding="UTF-8"?>
 <FX3MissionPackage version="1" packageId="campaign.demo" name="Demo Campaign">
   <Scripts>
-    <Script id="script.intro.start" language="XWS" compiled="true" artifact="scripts/intro_start.xwb" entryPoint="OnMissionStart"/>
+    <Script id="script.intro.start" language="Lua54" compiled="true" artifact="scripts/intro_start.luac" entryPoint="OnMissionStart"/>
   </Scripts>
   <Missions>
     <Mission id="mission.intro" name="First Contact" order="0" type="story">
@@ -48,8 +48,8 @@ This is a portable authoring/interchange format. It can declare compiled XWS .xw
 - `Mission` IDs are non-empty and unique package-wide; names are required.
 - Each mission must have at least one `Objective`; objective IDs are non-empty and unique within that mission.
 - Objective `type` is required. `order`, `required`, `Target`, `Parameters`, dependencies and rewards are optional.
-- Optional package-level `<Scripts>` contains compiled script declarations: unique `id`, `language="XWS"`, `compiled="true"`, and an `artifact` path ending in `.xwb`; `entryPoint` is an optional symbolic entrypoint.
-- A mission may contain `<ScriptRefs>` with `scriptId` and `event`; references must resolve to a declared script. These are binding metadata only; no runtime dispatcher is currently implemented.\n- Optional `<NativeApi abi=\"1\">` lists required native IDs, versions and capabilities. This is a declarative request only; see [XWS Native Call ABI v1](xws-native-call-abi-v1.md). The IDs in that proposal are not presently registered/callable.
+- Optional package-level `<Scripts>` contains compiled script declarations: unique `id`, `compiled="true"`, and an artifact path. `language="XWS"` requires `.xwb`; `language="Lua54"` requires `.luac`. `entryPoint` is an optional symbolic entrypoint. Lua bytecode must be compiled with the same Lua 5.4.8 build configuration as the target game.
+- A mission may contain `<ScriptRefs>` with `scriptId` and `event`; references must resolve to a declared script. XWe provides `MissionScriptDispatcher` to bind event names to Lua callback functions and drain a bounded event queue. The XML package parser does not yet create these bindings automatically; the host must resolve and bind them.\n- Optional `<NativeApi abi=\"1\">` lists required native IDs, versions and capabilities. This is a declarative request only; see [XWS Native Call ABI v1](xws-native-call-abi-v1.md). The IDs in that proposal are not presently registered/callable.
 - Dependencies must reference existing mission IDs and should form a DAG (no cycles). The editor's current basic validator checks root/version, mission IDs/names, and objective IDs/types; it does not yet verify dependency graph semantics.
 - XML text is escaped normally (`&amp;`, `&lt;`, `&gt;`). Treat external XML as untrusted; do not enable DTD/entity expansion.
 - Unknown elements/attributes should be preserved by future full editor implementations; current validator only checks the required structural subset and does not rewrite files.
