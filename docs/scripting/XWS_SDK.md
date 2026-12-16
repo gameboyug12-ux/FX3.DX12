@@ -67,3 +67,97 @@ The engine build produces `xwe_script.dll` with the SDK exports. Configure with:
 ```
 
 Then build `xwe_script` and `xwe_script_smoke`, and run CTest. Windows/MSVC validation must be performed on a Windows x64 machine with the repository's DXC prerequisite.
+
+
+## Lua 5.4 mission runtime
+
+XWe 0.6.0 also ships a real Lua 5.4.8 mission runtime. This is separate from
+the compact XWS language and its XWB VM:
+
+- `.xws` → XWS compiler → `.xwb` → XWS VM.
+- `.lua` → Lua 5.4 compiler → `.luac` → Lua 5.4 mission runtime.
+
+The Lua runtime is built by default with `XWE_ENABLE_LUA54=ON` and statically
+links the upstream Lua 5.4.8 C library. `LuaMissionCompiler::CompileToLuaBytecode`
+compiles source into a Lua binary chunk; `LuaMissionRuntime::Execute` accepts
+source text or a compiled Lua chunk. The runtime keeps one Lua state alive so
+callbacks declared by a loaded script can be called later:
+
+```cpp
+#include "XWe/Scripting/LuaMissionCompiler.hpp"
+#include "XWe/Scripting/LuaMissionRuntime.hpp"
+#include "XWe/Scripting/MissionNativeBindings.hpp"
+#include "XWe/Scripting/MissionScriptDispatcher.hpp"
+
+using namespace XWe::Scripting;
+NativeRegistry registry;
+MissionNativeBindings missionBindings;
+missionBindings.RegisterAll(registry);
+
+const std::string_view allowed[] = {
+    "Mission.SetFlag", "Mission.GetFlag",
+    "Mission.SetCounter", "Mission.GetCounter",
+    "Mission.CompleteObjective", "Mission.ObjectiveComplete"
+};
+LuaMissionRuntime runtime(registry, allowed);
+std::string error;
+auto bytecode = LuaMissionCompiler{}.CompileToLuaBytecode(luaSource, error);
+runtime.SetMissionId("mission.first_contact");
+runtime.Execute(std::string_view(
+    reinterpret_cast<const char*>(bytecode.data()), bytecode.size()));
+
+MissionScriptDispatcher events(runtime);
+events.Bind("OnMissionStart", "OnMissionStart");
+events.Bind("OnObjectiveComplete", "OnObjectiveComplete");
+events.Enqueue("OnMissionStart");
+auto results = events.Drain();
+```
+
+A mission script can define normal Lua 5.4 callbacks:
+
+```lua
+local hostiles = 3
+
+function OnMissionStart()
+    Mission.SetCounter("hostiles_remaining", hostiles)
+    Mission.SetFlag("checkpoint_reached", false)
+end
+
+function OnObjectiveComplete(objectiveId)
+    if objectiveId == "obj.reach" then
+        Mission.SetFlag("checkpoint_reached", true)
+    end
+end
+```
+
+### Sandbox and execution policy
+
+The mission state opens only base, table, string, math, coroutine and UTF-8
+libraries. It removes `io`, `os`, `package`, `debug`, `dofile`,
+`loadfile`, `load`, `require` and `collectgarbage`. Lua state allocations
+are capped at 64 MiB. Each chunk/callback has a 1,000,000-instruction budget,
+and native calls accept at most 64 scalar arguments (nil, boolean, number or
+string; strings are limited to 1 MiB).
+
+Native exposure is deny-by-default: the host passes an explicit list of
+registered native names to `LuaMissionRuntime`. Only those functions are
+installed in the Lua environment. A failed native call returns `nil, error`;
+C++ exceptions are contained at the bridge boundary.
+
+`MissionScriptDispatcher` maps game-owned event names to Lua callback names.
+It uses a bounded queue (default 256), dispatches on the game thread, and
+drains callbacks without recursive dispatch. Callbacks can enqueue follow-up
+events which are processed by a later queue iteration.
+
+Lua 5.4 binary chunks are version/build/target sensitive. Build mission
+bytecode with the same Lua 5.4.8 toolchain configuration as the target game;
+keep source `.lua` files in the project for rebuilds and diagnostics.
+
+### Remaining integration work
+
+The runtime, compiler, native bridge and event dispatcher are implemented.
+The `.fx3missions.xml` package parser is not yet wired to automatically resolve
+script artifacts, verify XML `NativeApi` declarations against the allowlist,
+or bind `ScriptRefs` at load time. The game/host currently reads package
+metadata and calls the runtime/dispatcher APIs explicitly. XWS `.xwb` and Lua
+`.luac` remain distinct artifact formats.
