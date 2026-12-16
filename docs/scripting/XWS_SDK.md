@@ -132,7 +132,7 @@ end
 
 ### Sandbox and execution policy
 
-The mission state opens only base, table, string, math, coroutine and UTF-8
+The mission state opens only base, table, string, math and UTF-8
 libraries. It removes `io`, `os`, `package`, `debug`, `dofile`,
 `loadfile`, `load`, `require` and `collectgarbage`. Lua state allocations
 are capped at 64 MiB. Each chunk/callback has a 1,000,000-instruction budget,
