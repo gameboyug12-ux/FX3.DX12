@@ -151,3 +151,47 @@ A scene may carry per-platform rendering profiles while sharing one world/actor 
 ```
 
 Profiles are descriptive XML metadata for the renderer configuration system. Actual Xbox support, GPU feature availability, SDK/GDK integration, memory and performance validation must be implemented and verified in the corresponding platform build. PC path tracing is optional and should fall back gracefully to hybrid RT or baked/raster modes.
+
+
+## Runtime streaming extension (XWe 0.6.0)
+
+The editor document remains game-agnostic. XWe's chunk streamer consumes an
+optional `Streaming` section containing chunk coordinates and generic asset
+references. This extension is intentionally independent of map dimensions and
+gameplay rules; the game supplies its own world configuration and chooses which
+chunk descriptors to emit.
+
+```xml
+<XWEWorldScene version="1" engineVersion="0.6.0" name="Example">
+  <World>
+    <Actors>
+      <Actor id="station" name="Station" type="StaticMesh">
+        <Transform>
+          <Position x="120" y="0" z="80"/>
+          <Rotation x="0" y="0" z="0"/>
+          <Scale x="1" y="1" z="1"/>
+        </Transform>
+        <Mesh src="assets/models/station.obj"/>
+      </Actor>
+    </Actors>
+  </World>
+  <Streaming>
+    <Chunk x="0" z="0">
+      <Object id="station" kind="mesh" path="models/station.obj"
+              required="true" x="120" y="0" z="80"/>
+    </Chunk>
+  </Streaming>
+</XWEWorldScene>
+```
+
+The 0.6.0 runtime loader validates the root/version and chunk coordinate
+syntax, then delegates asset resolution to the host callback. It does not yet
+parse the complete editor actor/component graph, serialize scenes, or perform
+OBJ-to-GPU upload itself. Asset paths are resolved against the caller-provided
+asset root. Hosts must constrain that root to the project/package sandbox.
+The `Streaming` chunk list may be a bootstrap subset; the game can provide
+additional descriptors from its own world manifest.
+
+Game-specific map dimensions, chunk size policy, biomes, mission zones and
+spawn rules belong in the game project (for example, GameNull's
+`world_config.json`), not in XWe's public engine headers.
