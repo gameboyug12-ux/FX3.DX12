@@ -46,7 +46,7 @@ extern "C" lua_State* xwe_lua_mission_create(void) {
 extern "C" void xwe_lua_mission_destroy(lua_State* L) {
     if(!L) return;
     void* user=nullptr;
-    lua_getallocf(L,nullptr,&user);
+    lua_getallocf(L,&user);
     lua_close(L);
     delete static_cast<MissionAllocator*>(user);
 }
