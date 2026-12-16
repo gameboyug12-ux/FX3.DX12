@@ -3,6 +3,7 @@
 #include <lualib.h>
 #include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <new>
 
 namespace {
