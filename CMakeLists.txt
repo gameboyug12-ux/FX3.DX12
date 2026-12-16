@@ -402,6 +402,7 @@ if(XWE_BUILD_ENGINE)
         target_include_directories(xwe_world_scene_smoke PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/include")
         target_compile_features(xwe_world_scene_smoke PRIVATE cxx_std_20)
+        target_compile_definitions(xwe_world_scene_smoke PRIVATE XWE_WORLD_BUILD)
         add_test(NAME xwe_world_scene_runtime COMMAND xwe_world_scene_smoke)
     endif()
 
