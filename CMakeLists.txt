@@ -347,6 +347,7 @@ if(XWE_BUILD_ENGINE)
         src/scripting/EngineScriptSDK.cpp
         src/scripting/WeaponNatives.cpp
         src/scripting/MissionNativeBindings.cpp
+        src/scripting/MissionScriptDispatcher.cpp
         src/scripting/LuaMissionCompiler.cpp)
     target_include_directories(xwe_script PUBLIC
         "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
