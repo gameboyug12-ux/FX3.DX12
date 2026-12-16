@@ -394,6 +394,15 @@ if(XWE_BUILD_ENGINE)
             "${CMAKE_CURRENT_SOURCE_DIR}/include")
         target_compile_features(xwe_neighborhood_planner_smoke PRIVATE cxx_std_20)
         add_test(NAME xwe_neighborhood_planner COMMAND xwe_neighborhood_planner_smoke)
+
+        add_executable(xwe_world_scene_smoke
+            tests/world/WorldSceneSmoke.cpp
+            src/world/XWeWorldScene.cpp
+            src/world/WorldPartition.cpp)
+        target_include_directories(xwe_world_scene_smoke PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_features(xwe_world_scene_smoke PRIVATE cxx_std_20)
+        add_test(NAME xwe_world_scene_runtime COMMAND xwe_world_scene_smoke)
     endif()
 
     option(XWE_BUILD_SDK_TESTS "Build native Engine SDK smoke test" OFF)
