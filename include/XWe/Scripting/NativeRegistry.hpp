@@ -10,7 +10,9 @@
 #include <variant>
 #include <vector>
 
-#if defined(XWE_SCRIPT_BUILD)
+#if defined(XWE_SCRIPT_STATIC)
+#define XWE_SCRIPT_API
+#elif defined(XWE_SCRIPT_BUILD)
 #define XWE_SCRIPT_API __declspec(dllexport)
 #else
 #define XWE_SCRIPT_API __declspec(dllimport)
