@@ -1,7 +1,7 @@
 #include "XWe/Scripting/LuaMissionRuntime.hpp"
 namespace XWe::Scripting {
 struct LuaMissionRuntime::Impl {};
-LuaMissionRuntime::LuaMissionRuntime(NativeRegistry& r):impl_(std::make_unique<Impl>()){(void)r;}
+LuaMissionRuntime::LuaMissionRuntime(NativeRegistry& r,std::span<const std::string_view> allowed):impl_(std::make_unique<Impl>()){(void)r;(void)allowed;}
 LuaMissionRuntime::~LuaMissionRuntime()=default;
 LuaMissionRuntime::LuaMissionRuntime(LuaMissionRuntime&&) noexcept=default;
 LuaMissionRuntime& LuaMissionRuntime::operator=(LuaMissionRuntime&&) noexcept=default;
