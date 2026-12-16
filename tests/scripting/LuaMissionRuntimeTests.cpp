@@ -1,4 +1,5 @@
 #include "XWe/Scripting/LuaMissionRuntime.hpp"
+#include "XWe/Scripting/LuaMissionCompiler.hpp"
 #include "XWe/Scripting/MissionNativeBindings.hpp"
 #include "XWe/Scripting/MissionScriptDispatcher.hpp"
 #include <array>
@@ -17,10 +18,6 @@ int main() {
         return dispatcherPtr->Enqueue("OnObjectiveComplete");
     })) return 2;
 
-    const std::array<std::string_view,6> allowed{
-        "Mission.SetCounter","Mission.GetCounter","Mission.SetFlag",
-        "Mission.GetFlag","Mission.CompleteObjective","Mission.ObjectiveComplete"
-    };
     const std::array<std::string_view,7> allAllowed{
         "Mission.SetCounter","Mission.GetCounter","Mission.SetFlag",
         "Mission.GetFlag","Mission.CompleteObjective","Mission.ObjectiveComplete",
@@ -60,8 +57,11 @@ function CheckSandbox()
     return io == nil and os == nil and debug == nil and package == nil
 end
 )lua";
-    auto loaded=runtime.Execute(source);
-    if(!loaded.success) return 4;
+    std::string compileError;
+    auto bytecode=LuaMissionCompiler{}.CompileToLuaBytecode(source,compileError);
+    if(bytecode.empty()||!compileError.empty()) return 4;
+    auto loaded=runtime.Execute(std::string_view(reinterpret_cast<const char*>(bytecode.data()),bytecode.size()));
+    if(!loaded.success) return 5;
 
     MissionScriptDispatcher dispatcher(runtime,8);
     dispatcherPtr=&dispatcher;
