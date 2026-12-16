@@ -7,7 +7,8 @@
 namespace XWe::Scripting {
 class XWE_SCRIPT_API LuaMissionRuntime final {
 public:
-    explicit LuaMissionRuntime(NativeRegistry& registry);
+    explicit LuaMissionRuntime(NativeRegistry& registry,
+        std::span<const std::string_view> allowedNatives = {});
     ~LuaMissionRuntime();
     LuaMissionRuntime(const LuaMissionRuntime&) = delete;
     LuaMissionRuntime& operator=(const LuaMissionRuntime&) = delete;
