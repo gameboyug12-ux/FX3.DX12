@@ -1,6 +1,6 @@
 # XWS Native Calls — Engine API Contract v1
 
-Status: **design contract / not wired to runtime**. The current branch has no XWS VM, .xwb loader/verifier, mission event dispatcher, or stable mission-native registration ABI. These names are therefore reserved contract identifiers, not callable exports today.
+Status: **partially implemented contract**. XWe has an XWS compiler/XWB v1 VM and a name-based `NativeRegistry`; Lua 5.4 mission scripts can call explicitly allowlisted registry functions through `LuaMissionRuntime`. `MissionScriptDispatcher` provides a bounded callback queue. The proposed stable C ABI, XML capability verification, and automatic package-to-runtime binding are not yet implemented.
 
 ## Security model
 
@@ -45,7 +45,7 @@ Status: **design contract / not wired to runtime**. The current branch has no XW
 | `xwe.world.get_entity` | stable entity ID | Returns validated opaque entity handle or NOT_FOUND |
 | `xwe.world.entity.is_valid` | entity handle | Read-only validity query |
 
-These are illustrative API IDs and signatures, not implemented engine exports. A concrete ABI should use fixed-width POD structs, explicit ABI/version fields, caller-owned buffers with size negotiation, opaque handles, and status codes (OK, INVALID_ARGUMENT, DENIED, NOT_FOUND, ABI_MISMATCH, INTERNAL_ERROR).
+These identifiers remain proposed contracts, not built-in exports. The implemented Lua bridge currently exposes host-registered names (for example `Mission.SetFlag` and `Mission.CompleteObjective`) only when explicitly allowlisted by the host. A stable C ABI should use fixed-width POD structs, explicit ABI/version fields, caller-owned buffers with size negotiation, opaque handles, and status codes (OK, INVALID_ARGUMENT, DENIED, NOT_FOUND, ABI_MISMATCH, INTERNAL_ERROR).
 
 ## Implementation gates
 
