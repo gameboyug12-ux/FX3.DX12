@@ -57,6 +57,21 @@ if(XWE_SDK_INSTALL AND _XWE_SDK_INSTALL_TARGETS)
         RUNTIME DESTINATION bin)
     install(DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../Include/XWe"
         DESTINATION include)
+    # Mission scripting public headers and the upstream Lua C headers are part
+    # of the static SDK contract when Lua 5.4 support is enabled.
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/XWe/Scripting/"
+        DESTINATION include/XWe/Scripting
+        FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+    if(XWE_ENABLE_LUA54)
+        install(FILES
+            "${_XWE_LUA54_SRC}/lua.h"
+            "${_XWE_LUA54_SRC}/lauxlib.h"
+            "${_XWE_LUA54_SRC}/lualib.h"
+            "${_XWE_LUA54_SRC}/luaconf.h"
+            DESTINATION include)
+        install(FILES "${xwe_lua54_upstream_SOURCE_DIR}/COPYRIGHT"
+            DESTINATION share/licenses/xwe-lua54)
+    endif()
     install(FILES
         "${CMAKE_CURRENT_LIST_FILE}"
         DESTINATION lib/cmake/XWeEngineSDK)
