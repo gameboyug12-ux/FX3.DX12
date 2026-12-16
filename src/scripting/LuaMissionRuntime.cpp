@@ -9,13 +9,16 @@
 
 namespace XWe::Scripting {
 namespace {
-void pushValue(lua_State* L, const ScriptValue& value) {
+bool pushValue(lua_State* L, const ScriptValue& value) {
     if (std::holds_alternative<std::monostate>(value)) lua_pushnil(L);
     else if (const auto* v=std::get_if<bool>(&value)) lua_pushboolean(L,*v);
     else if (const auto* v=std::get_if<std::int64_t>(&value)) lua_pushinteger(L,static_cast<lua_Integer>(*v));
     else if (const auto* v=std::get_if<double>(&value)) lua_pushnumber(L,static_cast<lua_Number>(*v));
-    else if (const auto* v=std::get_if<std::string>(&value)) lua_pushlstring(L,v->data(),v->size());
-    else lua_pushnil(L);
+    else if (const auto* v=std::get_if<std::string>(&value)) {
+        if(v->size()>1024u*1024u) return false;
+        lua_pushlstring(L,v->data(),v->size());
+    } else lua_pushnil(L);
+    return true;
 }
 bool readValue(lua_State* L,int index,ScriptValue& out) {
     switch(lua_type(L,index)) {
@@ -48,7 +51,7 @@ int nativeDispatch(lua_State* L) {
             args.push_back(std::move(value));
         }
         const ScriptValue result=registry->Invoke(std::string_view(name,nameSize),args);
-        pushValue(L,result);
+        if(!pushValue(L,result)){lua_pushnil(L);lua_pushliteral(L,"native return string exceeds 1 MiB");return 2;}
         return 1;
     } catch(const std::exception& e) {
         lua_pushnil(L); lua_pushstring(L,e.what()); return 2;
@@ -158,7 +161,9 @@ ScriptResult LuaMissionRuntime::Call(std::string_view function,std::span<const S
     lua_State* L=impl_->sdk.state(); lua_settop(L,0);
     std::string name(function); lua_getglobal(L,name.c_str());
     if(!lua_isfunction(L,-1)){lua_settop(L,0);result.message="Mission callback not found: "+name;return result;}
-    for(const auto& arg:arguments) pushValue(L,arg);
+    for(const auto& arg:arguments) {
+        if(!pushValue(L,arg)){lua_settop(L,0);result.message="Mission callback string argument exceeds 1 MiB";return result;}
+    }
     int remaining=1000000; *static_cast<int**>(lua_getextraspace(L))=&remaining;
     lua_sethook(L,&instructionHook,LUA_MASKCOUNT,1000);
     const int status=lua_pcall(L,static_cast<int>(arguments.size()),1,0);
