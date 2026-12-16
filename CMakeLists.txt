@@ -383,6 +383,13 @@ if(XWE_BUILD_ENGINE)
         target_compile_features(xwe_script_smoke PRIVATE cxx_std_20)
         target_link_libraries(xwe_script_smoke PRIVATE xwe_script)
         add_test(NAME xwe_script_sdk_smoke COMMAND xwe_script_smoke)
+
+        if(XWE_ENABLE_LUA54)
+            add_executable(xwe_lua_mission_smoke tests/scripting/LuaMissionRuntimeTests.cpp)
+            target_compile_features(xwe_lua_mission_smoke PRIVATE cxx_std_20)
+            target_link_libraries(xwe_lua_mission_smoke PRIVATE xwe_script)
+            add_test(NAME xwe_lua_mission_runtime COMMAND xwe_lua_mission_smoke)
+        endif()
     endif()
 
     option(XWE_BUILD_WORLD_TESTS "Build world partition smoke test" OFF)
