@@ -345,7 +345,8 @@ if(XWE_BUILD_ENGINE)
         src/scripting/BinaryModule.cpp
         src/scripting/VirtualMachine.cpp
         src/scripting/EngineScriptSDK.cpp
-        src/scripting/WeaponNatives.cpp\n        src/scripting/MissionNativeBindings.cpp
+        src/scripting/WeaponNatives.cpp
+        src/scripting/MissionNativeBindings.cpp
         src/scripting/LuaMissionRuntime.cpp
         src/scripting/LuaMissionCompiler.cpp)
     target_include_directories(xwe_script PUBLIC
