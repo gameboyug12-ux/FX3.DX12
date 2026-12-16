@@ -1,5 +1,9 @@
 include(FetchContent)
 
+if(NOT CMAKE_C_COMPILER_LOADED)
+    enable_language(C)
+endif()
+
 # Lua 5.4.8 upstream source archive. Build as a static C library so consumers
 # receive the complete Lua C ABI without a runtime lua54.dll dependency.
 FetchContent_Declare(xwe_lua54_upstream
@@ -30,6 +34,7 @@ add_library(xwe_lua54 STATIC
     ${_XWE_LUA54_SRC}/lutf8lib.c ${_XWE_LUA54_SRC}/linit.c)
 target_include_directories(xwe_lua54 PUBLIC ${_XWE_LUA54_SRC})
 target_compile_features(xwe_lua54 PRIVATE c_std_99)
+set_target_properties(xwe_lua54 PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
 set_target_properties(xwe_lua54 PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Mission convenience host: full Lua API remains available to C++ consumers;
