@@ -1,0 +1,23 @@
+name: Lua mission runtime tests
+
+on:
+  push:
+    branches: ["release/**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lua-mission:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure isolated Lua mission runtime
+        run: cmake -S . -B build -A x64 -DXWE_BUILD_ENGINE=OFF -DXWE_BUILD_DX12_BACKEND=OFF -DXWE_ENABLE_LUA54=ON -DXWE_BUILD_SCRIPT_TESTS=ON
+      - name: Build Lua mission runtime and tests
+        run: cmake --build build --config Release --target xwe_lua_mission_unit --parallel
+      - name: Run Lua mission tests
+        run: ctest --test-dir build -C Release -R xwe_lua_mission_runtime_unit --output-on-failure
