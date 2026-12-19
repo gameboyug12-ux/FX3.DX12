@@ -705,6 +705,15 @@ if(XWE_BUILD_ENGINE)
         target_compile_features(xwe_euphoria_smoke PRIVATE cxx_std_20)
         target_link_libraries(xwe_euphoria_smoke PRIVATE xwe_gameplay)
         add_test(NAME xwe_euphoria_response_smoke COMMAND xwe_euphoria_smoke)
+        # Standalone regression target avoids unrelated gameplay modules.
+        add_executable(xwe_active_ragdoll_regression
+            tests/animation/ActiveRagdollRegression.cpp
+            src/animation/XWeActiveRagdoll.cpp
+            src/animation/XWeEuphoriaController.cpp)
+        target_include_directories(xwe_active_ragdoll_regression PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+        target_compile_definitions(xwe_active_ragdoll_regression PRIVATE XWE_WORLD_BUILD)
+        target_compile_features(xwe_active_ragdoll_regression PRIVATE cxx_std_20)
+        add_test(NAME xwe_active_ragdoll_regression COMMAND xwe_active_ragdoll_regression)
     endif()
 
     option(XWE_BUILD_PHYSICS_TESTS "Build custom physics object registry smoke test" OFF)
@@ -1000,3 +1009,4 @@ endif()
 # Consolidated static Engine SDK targets, archive install rules and package helpers.
 include("${CMAKE_CURRENT_SOURCE_DIR}/sdk/cmake/XWeEngineSDK.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/sdk/cmake/XWeSDKHeaders.cmake")
+
